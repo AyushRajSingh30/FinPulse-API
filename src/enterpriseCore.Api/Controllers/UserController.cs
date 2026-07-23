@@ -1,0 +1,222 @@
+using Asp.Versioning;
+using EnterpriseCore.Exceptions;
+using EnterpriseCore.Logging;
+using EnterpriseCore.Model.ResponseDto;
+using EnterpriseCore.Model.RequestDto;
+using EnterpriseCore.Services.Interface;
+using Microsoft.AspNetCore.Mvc;
+using System.Diagnostics;
+using System.Net;
+using enterpriseCore.Api.Common;
+using enterpriseCore.Api.Authorization.Attributes;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+
+namespace EnterpriseCore.Controllers
+{
+    using ILogger = Serilog.ILogger;
+    using ILoggerProvider = Logging.ILoggerProvider;
+
+    [ApiVersion("1.0")]
+    [ApiController]
+    [Route("api/v{version:apiVersion}/[controller]")]
+    public class UserController : BaseController
+    {
+        private readonly IUserService _userService;
+        private readonly ILogger _logger;
+
+        public UserController(ILoggerProvider loggerHelper, IUserService userService)
+        {
+            _userService = userService;
+            _logger = loggerHelper.GetLogger<UserController>();
+        }
+
+        /// <summary>
+        /// Invites a user, generating an invite token and sending an email.
+        /// </summary>
+        [enterpriseCore.Api.Authorization.Attributes.Authorize]
+        [HttpPost("invite")]
+        public async Task<IActionResult> InviteUser([FromBody] InviteUserDto dto, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                LoggingHelper.LogRequestReceived(loggingProperties, new { Email = dto.Email }, _logger, nameof(InviteUser), watch);
+
+                await _userService.InviteUserAsync(loggingProperties, dto, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.InviteSentSuccess;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(InviteUser), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(InviteUser), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(InviteUser), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        /// <summary>
+        /// Accepts an invite using a valid token and password.
+        /// </summary>
+        [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+        [HttpPost("accept-invite")]
+        public async Task<IActionResult> AcceptInvite([FromBody] AcceptInviteDto dto, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                LoggingHelper.LogRequestReceived(loggingProperties, new { }, _logger, nameof(AcceptInvite), watch);
+
+                var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "0.0.0.0";
+
+                await _userService.AcceptInviteAsync(loggingProperties, dto, ipAddress, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.InviteAcceptedSuccess;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(AcceptInvite), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(AcceptInvite), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(AcceptInvite), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        /// <summary>
+        /// Asynchronously retrieves a user by their unique identifier.
+        /// </summary>
+        [enterpriseCore.Api.Authorization.Attributes.Authorize]
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetUserById(string id, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                LoggingHelper.LogRequestReceived(loggingProperties, new { id }, _logger, nameof(GetUserById), watch);
+
+                var user = await _userService.GetUserByIdAsync(loggingProperties, id, cancellationToken);
+                if (user == null)
+                {
+                    throw AppException.NotFound(string.Format(AppMessage.UserNotFoundFormat, id));
+                }
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.UserFetchSuccess;
+                response.Data = user;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(GetUserById), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(GetUserById), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(GetUserById), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        /// <summary>
+        /// Asynchronously updates an existing user, verifying email uniqueness if altered.
+        /// </summary>
+        [enterpriseCore.Api.Authorization.Attributes.Authorize]
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateUser(string id, [FromBody] UserUpdateDto dto, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                LoggingHelper.LogRequestReceived(loggingProperties, new { Email = dto.Email }, _logger, nameof(UpdateUser), watch);
+
+                var user = await _userService.UpdateUserAsync(loggingProperties, id, dto, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.UserUpdateSuccess;
+                response.Data = user;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(UpdateUser), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(UpdateUser), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(UpdateUser), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        /// <summary>
+        /// Asynchronously deletes an existing user by their unique identifier.
+        /// </summary>
+        [enterpriseCore.Api.Authorization.Attributes.Authorize]
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteUser(string id, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                LoggingHelper.LogRequestReceived(loggingProperties, new { userId = id }, _logger, nameof(DeleteUser), watch);
+
+                await _userService.DeleteUserAsync(loggingProperties, id, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.UserDeleteSuccess;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(DeleteUser), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(DeleteUser), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(DeleteUser), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError });
+        }
+    }
+}

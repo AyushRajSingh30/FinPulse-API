@@ -1,0 +1,110 @@
+using Azure.Storage.Blobs;
+using Azure.Storage.Blobs.Models;
+using enterpriseCore.Api.Authorization.Attributes;
+using enterpriseCore.Api.Common;
+using enterpriseCore.Api.Model.Common;
+using EnterpriseCore.Logging;
+using EnterpriseCore.Services.Interface;
+using System.Diagnostics;
+
+namespace EnterpriseCore.Services
+{
+    using ILogger = Serilog.ILogger;
+    using ILoggerProvider = Logging.ILoggerProvider;
+    public class AzureService : IAzureService
+    {
+        private readonly BlobServiceClient _blobServiceClient;
+        private readonly string _containerName;
+        private readonly IHostEnvironment _environment;
+        private readonly ILogger _logger;
+
+        public AzureService(BlobServiceClient blobServiceClient, IConfiguration configuration, IHostEnvironment environment, ILoggerProvider logger)
+        {
+            _blobServiceClient = blobServiceClient;
+            _containerName = configuration[Constants.Azure.StorageContainerName] ?? throw new ArgumentNullException("AzureStorage:ContainerName is not configured.");
+            _environment = environment;
+            _logger = logger.GetLogger<AzureService>();
+        }
+
+        [Authorize]
+        public async Task UploadBlobAsync(LoggingProperties loggingProperties, IFormFile file, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(UploadBlobAsync), watch.ElapsedMilliseconds);
+
+                var containerClient = await GetOrCreateContainerClientAsync(cancellationToken);
+                var blobClient = containerClient.GetBlobClient(file.FileName);
+
+                var options = new BlobUploadOptions
+                {
+                    HttpHeaders = new BlobHttpHeaders { ContentType = file.ContentType }
+                };
+
+                using (var stream = file.OpenReadStream())
+                {
+                    await blobClient.UploadAsync(stream, options, cancellationToken);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(UploadBlobAsync), ex.Message);
+
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(UploadBlobAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        [Authorize]
+        public async Task<bool> DeleteBlobAsync(LoggingProperties loggingProperties, string blobName, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(DeleteBlobAsync), watch.ElapsedMilliseconds);
+
+                var containerClient = await GetOrCreateContainerClientAsync(cancellationToken);
+                var blobClient = containerClient.GetBlobClient(blobName);
+                return await blobClient.DeleteIfExistsAsync(cancellationToken: cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(DeleteBlobAsync), ex.Message);
+
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(DeleteBlobAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        #region Private Method
+        /// <summary>
+        /// Gets an existing Azure Blob Container client or creates one if it does not exist (in non-production environments).
+        /// Uses DefaultAzureCredential in production and the configured connection string in development.
+        /// </summary>
+        /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+        /// <returns>A task that represents the asynchronous operation, returning the configured <see cref="BlobContainerClient"/>.</returns>
+        private async Task<BlobContainerClient> GetOrCreateContainerClientAsync(CancellationToken cancellationToken)
+        {
+            var containerClient = _blobServiceClient.GetBlobContainerClient(_containerName);
+            if (!_environment.IsProduction())
+            {
+                await containerClient.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
+            }
+            return containerClient;
+        }
+        #endregion
+    }
+}

@@ -1,0 +1,6 @@
+@EnterpriseCore_HostAddress = http://localhost:5220
+
+GET {{EnterpriseCore_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

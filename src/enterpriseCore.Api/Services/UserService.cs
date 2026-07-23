@@ -1,0 +1,412 @@
+using enterpriseCore.Api.Common;
+using enterpriseCore.Api.Model.Enum;
+using enterpriseCore.Api.Encryption;
+using enterpriseCore.Api.Model.Common;
+using enterpriseCore.Api.Model.Entity;
+using enterpriseCore.Api.Repository.Interfaces;
+using enterpriseCore.Api.Authorization.Jwt;
+using EnterpriseCore.Exceptions;
+using EnterpriseCore.Logging;
+using EnterpriseCore.Model.RequestDto;
+using EnterpriseCore.Services.Interface;
+using System.Diagnostics;
+using AutoMapper;
+
+namespace EnterpriseCore.Services
+{
+    using ILogger = Serilog.ILogger;
+    using ILoggerProvider = Logging.ILoggerProvider;
+
+    public class UserService : IUserService
+    {
+        private readonly IUserRepository _userRepository;
+        private readonly IUserOtpRepository _userOtpRepository;
+        private readonly IUserInvitedRepository _userInvitedRepository;
+        private readonly IEmailService _emailService;
+        private readonly IEncryption _encryption;
+        private readonly ILogger _logger;
+        private readonly IJwtUtils _jwtUtils;
+        private readonly IConfiguration _configuration;
+        private readonly IMapper _mapper;
+
+        public UserService(
+            IUserRepository userRepository,
+            IUserOtpRepository userOtpRepository,
+            IUserInvitedRepository userInvitedRepository,
+            IEmailService emailService,
+            IEncryption encryption,
+            IJwtUtils jwtUtils,
+            IConfiguration configuration,
+            IMapper mapper,
+            ILoggerProvider logger)
+        {
+            _userRepository = userRepository;
+            _userOtpRepository = userOtpRepository;
+            _userInvitedRepository = userInvitedRepository;
+            _emailService = emailService;
+            _encryption = encryption;
+            _jwtUtils = jwtUtils;
+            _configuration = configuration;
+            _mapper = mapper;
+            _logger = logger.GetLogger<UserService>();
+        }
+
+        public async Task InviteUserAsync(LoggingProperties loggingProperties, InviteUserDto dto, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(InviteUserAsync), watch.ElapsedMilliseconds);
+
+                if (!string.IsNullOrEmpty(dto.Email))
+                {
+                    dto.Email = dto.Email.Trim().ToLowerInvariant();
+                }
+
+                var user = await _userRepository.GetByEmailAsync(loggingProperties, dto.Email, cancellationToken);
+
+                if (user != null && user.Status == UserStatus.Active)
+                {
+                    throw AppException.Conflict("User already exists and is active.");
+                }
+
+                if (user == null)
+                {
+                    user = _mapper.Map<Users>(dto);
+                    user.Status = UserStatus.IsPending;
+                    user.CreatedOn = DateTime.UtcNow;
+                    user.ModifiedOn = DateTime.UtcNow;
+                    user.CreatedBy = loggingProperties.UserID;
+                    user.ModifiedBy = loggingProperties.UserID;
+
+                    await _userRepository.CreateAsync(loggingProperties, user, cancellationToken);
+                }
+
+                var token = _jwtUtils.GenerateInviteToken(dto.Email);
+
+                double.TryParse(_configuration[Constants.Jwt.InviteTokenTtl], out var inviteTtlMinutes);
+                if (inviteTtlMinutes <= 0) inviteTtlMinutes = 1440;
+                var expiresAt = DateTime.UtcNow.AddMinutes(inviteTtlMinutes);
+
+                var existingInvite = await _userInvitedRepository.GetByEmailAsync(loggingProperties, dto.Email, cancellationToken);
+                if (existingInvite != null)
+                {
+                    existingInvite.Token = token;
+                    existingInvite.ExpiresAt = expiresAt;
+                    existingInvite.ModifiedOn = DateTime.UtcNow;
+                    existingInvite.ModifiedBy = loggingProperties.UserID;
+                    await _userInvitedRepository.UpdateAsync(loggingProperties, existingInvite, cancellationToken);
+                }
+                else
+                {
+                    var userInvited = new UserInvited
+                    {
+                        UserId = user.Id,
+                        Email = dto.Email,
+                        Token = token,
+                        ExpiresAt = expiresAt,
+                        CreatedOn = DateTime.UtcNow,
+                        ModifiedOn = DateTime.UtcNow,
+                        CreatedBy = loggingProperties.UserID,
+                        ModifiedBy = loggingProperties.UserID
+                    };
+                    await _userInvitedRepository.CreateAsync(loggingProperties, userInvited, cancellationToken);
+                }
+
+                var acceptInviteUrlFormat = _configuration[Constants.Frontend.AcceptInviteUrl];
+                var inviteLink = string.Format(acceptInviteUrlFormat, token);
+                await _emailService.SendInviteEmailAsync(loggingProperties, dto.Email, inviteLink, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(InviteUserAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(InviteUserAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task AcceptInviteAsync(LoggingProperties loggingProperties, AcceptInviteDto dto, string ipAddress, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(AcceptInviteAsync), watch.ElapsedMilliseconds);
+
+                var authUser = _jwtUtils.ValidateInviteToken(dto.Token);
+                if (authUser == null || string.IsNullOrEmpty(authUser.UserId))
+                {
+                    throw AppException.Unauthorized(AppMessage.InvalidOrExpiredInviteToken);
+                }
+
+                var email = authUser.UserId; // ClaimsTypes.Email was mapped to UserId in ValidateInviteToken
+
+                var userInvited = await _userInvitedRepository.GetByEmailAsync(loggingProperties, email, cancellationToken);
+                if (userInvited == null || userInvited.Token != dto.Token)
+                {
+                    throw AppException.Unauthorized(AppMessage.InvalidInviteToken);
+                }
+
+                if (userInvited.ExpiresAt < DateTime.UtcNow)
+                {
+                    throw AppException.Unauthorized(AppMessage.InviteTokenExpired);
+                }
+
+                var user = await _userRepository.GetByEmailAsync(loggingProperties, email, cancellationToken);
+                if (user == null)
+                {
+                    throw AppException.NotFound(string.Format(AppMessage.UserNotFoundFormat, email));
+                }
+
+                user.Password = _encryption.EncryptString(dto.Password);
+                user.Status = UserStatus.Active;
+                user.ModifiedOn = DateTime.UtcNow;
+                user.AuthProvider = AuthProvider.Local;
+
+                await _userRepository.UpdateAsync(loggingProperties, user, cancellationToken);
+                await _userInvitedRepository.DeleteAsync(loggingProperties, userInvited.Id, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(AcceptInviteAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(AcceptInviteAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously retrieves a user by their ID.
+        /// </summary>
+        public async Task<Users?> GetUserByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(GetUserByIdAsync), watch.ElapsedMilliseconds);
+
+                return await _userRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(GetUserByIdAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(GetUserByIdAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously updates an existing user's information, checking for email conflicts.
+        /// </summary>
+        public async Task<Users> UpdateUserAsync(LoggingProperties loggingProperties, string id, UserUpdateDto dto, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(UpdateUserAsync), watch.ElapsedMilliseconds);
+
+                // Step 1: Find the existing user
+                var user = await _userRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+                if (user == null)
+                {
+                    throw AppException.NotFound(string.Format(AppMessage.UserNotFoundFormat, id));
+                }
+
+                // Step 2: Check for email conflicts if changing the email
+                if (!string.Equals(user.Email, dto.Email, StringComparison.OrdinalIgnoreCase))
+                {
+                    var userWithEmail = await _userRepository.GetByEmailAsync(loggingProperties, dto.Email, cancellationToken);
+                    if (userWithEmail != null)
+                    {
+                        throw AppException.Conflict(string.Format(AppMessage.UserEmailConflictFormat, dto.Email));
+                    }
+                }
+
+                // Step 3: Map values
+                _mapper.Map(dto, user);
+                user.ModifiedOn = DateTime.UtcNow;
+
+                await _userRepository.UpdateAsync(loggingProperties, user, cancellationToken);
+                return user;
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(UpdateUserAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(UpdateUserAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously deletes a user by their ID.
+        /// </summary>
+        public async Task<bool> DeleteUserAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(DeleteUserAsync), watch.ElapsedMilliseconds);
+
+                var deleted = await _userRepository.DeleteAsync(loggingProperties, id, cancellationToken);
+                if (!deleted)
+                {
+                    throw AppException.NotFound(string.Format(AppMessage.UserNotFoundFormat, id));
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(DeleteUserAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(DeleteUserAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously creates a new user, saving it to the database.
+        /// </summary>
+        public async Task<Users> CreateUserAsync(LoggingProperties loggingProperties, Users user, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(CreateUserAsync), watch.ElapsedMilliseconds);
+
+                await _userRepository.CreateAsync(loggingProperties, user, cancellationToken);
+                return user;
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(CreateUserAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(CreateUserAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously retrieves a user by their email address.
+        /// </summary>
+        public async Task<Users?> GetByEmailAsync(LoggingProperties loggingProperties, string email, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(GetByEmailAsync), watch.ElapsedMilliseconds);
+
+                var normalizedEmail = email?.Trim().ToLowerInvariant() ?? string.Empty;
+                return await _userRepository.GetByEmailAsync(loggingProperties, normalizedEmail, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(GetByEmailAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(GetByEmailAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously verifies a user's email address using an OTP.
+        /// </summary>
+        public async Task VerifyEmailAsync(LoggingProperties loggingProperties, VerifyOtpRequestDto request, string ipAddress, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(VerifyEmailAsync), watch.ElapsedMilliseconds);
+
+                // Step 1: Retrieve user by email
+                var user = await _userRepository.GetByEmailAsync(loggingProperties, request.Email, cancellationToken);
+                if (user == null)
+                {
+                    throw AppException.NotFound(string.Format(AppMessage.UserNotFoundFormat, request.Email));
+                }
+
+                // If user is already active, throw a Conflict/BadRequest
+                if (user.Status == UserStatus.Active)
+                {
+                    throw AppException.Conflict("User email is already verified and active.");
+                }
+
+                // Step 2: Retrieve active OTP for user
+                var userOtp = await _userOtpRepository.GetActiveOtpByUserIdAsync(loggingProperties, user.Id, cancellationToken);
+                if (userOtp == null)
+                {
+                    throw AppException.Unauthorized(AppMessage.InvalidOtp);
+                }
+
+                // Step 3: Validate OTP code
+                if (userOtp.OtpCode != request.OtpCode)
+                {
+                    userOtp.Attempts++;
+                    if (userOtp.Attempts >= 3)
+                    {
+                        await _userOtpRepository.DeleteAsync(loggingProperties, userOtp.Id, cancellationToken);
+                        throw AppException.Unauthorized(AppMessage.OtpAttemptsExceeded);
+                    }
+                    await _userOtpRepository.UpdateAsync(loggingProperties, userOtp, cancellationToken);
+                    throw AppException.Unauthorized(AppMessage.InvalidOtp);
+                }
+
+                // Step 4: OTP matches, delete OTP and activate user
+                await _userOtpRepository.DeleteAsync(loggingProperties, userOtp.Id, cancellationToken);
+
+                user.Status = UserStatus.Active;
+                user.ModifiedOn = DateTime.UtcNow;
+                await _userRepository.UpdateAsync(loggingProperties, user, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(VerifyEmailAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(VerifyEmailAsync), watch.ElapsedMilliseconds);
+            }
+        }
+    }
+}
