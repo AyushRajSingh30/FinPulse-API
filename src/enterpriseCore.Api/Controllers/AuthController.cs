@@ -411,7 +411,7 @@ namespace EnterpriseCore.Controllers
                 {
                     HttpOnly = true,
                     Secure = true,
-                    SameSite = SameSiteMode.None,
+                    SameSite = SameSiteMode.Strict,
                     Path = "/"
                 });
 
@@ -443,7 +443,7 @@ namespace EnterpriseCore.Controllers
             {
                 HttpOnly = true,
                 Secure = true,
-                SameSite = SameSiteMode.None, // Required for cross-site requests (localhost -> Azure)
+                SameSite = SameSiteMode.Strict, // Required for cross-site requests (localhost -> Azure)
                 Path = "/",                   // Required so all controller paths can read the cookie
                 Expires = System.DateTime.UtcNow.AddDays(ttlDays)
             };
