@@ -26,6 +26,7 @@ namespace leadtracker.Api.Common
             public const string RefreshTokens = "refreshTokens";
             public const string UserOtps = "userOtps";
             public const string UserInvited = "userInvited";
+            public const string Company = "company";
         }
 
         // JWT

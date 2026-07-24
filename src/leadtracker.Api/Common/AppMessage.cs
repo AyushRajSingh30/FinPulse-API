@@ -73,5 +73,13 @@ namespace leadtracker.Api.Common
         // Invite messages
         public const string InviteSentSuccess = "Invite sent successfully.";
         public const string InviteAcceptedSuccess = "Invite accepted successfully. You can now log in.";
+
+        // Company messages
+        public const string CompanyFetchSuccess = "Company retrieved successfully.";
+        public const string CompanyCreateSuccess = "Company registered successfully.";
+        public const string CompanyUpdateSuccess = "Company updated successfully.";
+        public const string CompanyDeleteSuccess = "Company deleted successfully.";
+        public const string CompanyNotFoundFormat = "Company with ID '{0}' not found.";
+        public const string CompanyConflictFormat = "Company with name or email '{0}' already exists.";
     }
 }
