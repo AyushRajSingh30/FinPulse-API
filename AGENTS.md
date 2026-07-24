@@ -1,4 +1,4 @@
-# Project Rules & Standards for EnterpriseCore
+# Project Rules & Standards for LeadTracker
 
 ## ASP.NET Core Web API Versioning Rule
 

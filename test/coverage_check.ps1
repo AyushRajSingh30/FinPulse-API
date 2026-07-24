@@ -4,7 +4,7 @@ if (-not $coverageFile) {
     exit 1
 }
 [xml]$xml = Get-Content $coverageFile
-$package = $xml.coverage.packages.package | Where-Object { $_.name -eq 'enterpriseCore.Api' }
+$package = $xml.coverage.packages.package | Where-Object { $_.name -eq 'leadtracker.Api' }
 if (-not $package) {
     $package = $xml.coverage.packages.package | Where-Object { $_.name -notlike '*test*' }
 }

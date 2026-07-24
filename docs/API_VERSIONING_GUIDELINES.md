@@ -4,7 +4,7 @@
 
 API Versioning is a critical governance pattern for web APIs. It enables API evolution, allowing new features, refactoring, and breaking changes to be introduced without breaking existing clients.
 
-In **EnterpriseCore API**, versioning is implemented using Microsoft's modern `Asp.Versioning.Http` and `Asp.Versioning.Mvc.ApiExplorer` libraries.
+In **LeadTracker API**, versioning is implemented using Microsoft's modern `Asp.Versioning.Http` and `Asp.Versioning.Mvc.ApiExplorer` libraries.
 
 ---
 
@@ -44,11 +44,11 @@ Use the matrix below to determine **which versioning rule and strategy to follow
 | **Scenario B: Internal Single Page Apps (SPA) & Mobile Clients** | **Header Versioning (`x-api-version`)** | Allows front-end apps to upgrade API versions via global HTTP interceptors without changing any route constants or API endpoints in client code. | Client Header: `x-api-version: 2.0` |
 | **Scenario C: Enterprise Microservices & Content Negotiation** | **Media Type / Accept Header** | Ideal for fine-grained resource representation versioning between internal services without route duplication. | Header: `Accept: application/json;v=2.0` |
 | **Scenario D: Developer Testing & Ad-Hoc Parameter Overrides** | **Query Parameter (`?api-version=X`)** | Allows rapid manual testing in web browsers and cURL without editing HTTP request headers. | `GET /api/azure/upload?api-version=1.0` |
-| **Scenario E: Enterprise Multi-Client Backend (EnterpriseCore Default)** | **Combined Multi-Reader Strategy** | Provides maximum flexibility by accepting versions via URL Segment, Header, OR Query String simultaneously. | `ApiVersionReader.Combine(...)` in `MvcSetup.cs` |
+| **Scenario E: Enterprise Multi-Client Backend (LeadTracker Default)** | **Combined Multi-Reader Strategy** | Provides maximum flexibility by accepting versions via URL Segment, Header, OR Query String simultaneously. | `ApiVersionReader.Combine(...)` in `MvcSetup.cs` |
 
 ---
 
-## 4. ASP.NET Core Configuration in EnterpriseCore
+## 4. ASP.NET Core Configuration in LeadTracker
 
 ### 4.1 Dependency Injection Configuration (`MvcSetup.cs`)
 
@@ -112,11 +112,11 @@ public class ProductsController : ControllerBase
 ### Rule 3: Separate Controller Per Version (Recommended for Large Refactors)
 Keep controllers isolated in versioned namespaces for maintainability.
 
-* `EnterpriseCore.Controllers.V1.AuthController`
-* `EnterpriseCore.Controllers.V2.AuthController`
+* `LeadTracker.Controllers.V1.AuthController`
+* `LeadTracker.Controllers.V2.AuthController`
 
 ```csharp
-namespace EnterpriseCore.Controllers.V2
+namespace LeadTracker.Controllers.V2
 {
     [ApiVersion("2.0")]
     [ApiController]
