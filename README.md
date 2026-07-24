@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/EnterpriseCore-API-0d1117?style=for-the-badge&logo=dotnet&logoColor=white" alt="EnterpriseCore API" />
+  <img src="https://img.shields.io/badge/LeadTracker-API-0d1117?style=for-the-badge&logo=dotnet&logoColor=white" alt="LeadTracker API" />
 </p>
 
-<h1 align="center">EnterpriseCore API</h1>
+<h1 align="center">LeadTracker API</h1>
 
 <p align="center">
   <strong>A production-ready, enterprise-grade .NET 10 Web API for secure authentication, user management, and cloud-native backend services.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/AyushRajSingh30/EnterpriseCore/actions"><img src="https://img.shields.io/github/actions/workflow/status/AyushRajSingh30/EnterpriseCore/main.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI%2FCD" alt="CI/CD Status" /></a>
+  <a href="https://github.com/AyushRajSingh30/LeadTracker/actions"><img src="https://img.shields.io/github/actions/workflow/status/AyushRajSingh30/LeadTracker/main.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI%2FCD" alt="CI/CD Status" /></a>
   <a href="#"><img src="https://img.shields.io/badge/coverage-%E2%89%A560%25-green?style=flat-square&logo=codecov&logoColor=white" alt="Code Coverage" /></a>
   <a href="https://dotnet.microsoft.com/download/dotnet/10.0"><img src="https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt=".NET 10" /></a>
   <a href="https://www.mongodb.com/"><img src="https://img.shields.io/badge/MongoDB-3.10-47A248?style=flat-square&logo=mongodb&logoColor=white" alt="MongoDB" /></a>
@@ -53,11 +53,11 @@
 
 ## Overview
 
-**EnterpriseCore** is a robust, scalable, and secure .NET 10 Web API backend engineered for enterprise-scale applications. It provides a comprehensive suite of backend services out of the box — including advanced multi-factor authentication flows (Email/Password, Google OAuth, Microsoft OAuth), secure user invitation workflows, Azure Blob Storage integration, structured diagnostic logging, and health monitoring.
+**LeadTracker** is a robust, scalable, and secure .NET 10 Web API backend engineered for enterprise-scale applications. It provides a comprehensive suite of backend services out of the box — including advanced multi-factor authentication flows (Email/Password, Google OAuth, Microsoft OAuth), secure user invitation workflows, Azure Blob Storage integration, structured diagnostic logging, and health monitoring.
 
 The codebase adheres to **Clean Architecture** principles, employing the **Repository Pattern**, rigorous **Dependency Injection**, and a well-defined separation of concerns between Controllers, Services, Repositories, and Domain Entities.
 
-### Why EnterpriseCore?
+### Why LeadTracker?
 
 | Capability | Description |
 |:---|:---|
@@ -182,8 +182,8 @@ The codebase adheres to **Clean Architecture** principles, employing the **Repos
 ## 📁 Project Structure
 
 ```text
-EnterpriseCore/
-├── 📄 enterpriseCore.Api.sln              # Solution file
+LeadTracker/
+├── 📄 leadtracker.Api.sln              # Solution file
 ├── 📄 README.md                           # This file
 ├── 📄 AGENTS.md                           # AI agent rules
 ├── 📄 .gitignore                          # Git exclusions
@@ -195,11 +195,11 @@ EnterpriseCore/
 │   └── API_VERSIONING_GUIDELINES.md       # API versioning decision matrix
 │
 ├── 📁 src/
-│   └── enterpriseCore.Api/                # Main API project
+│   └── leadtracker.Api/                # Main API project
 │       ├── Program.cs                     # Application bootstrap & DI pipeline
 │       ├── appsettings.json               # Base configuration
 │       ├── appsettings.Development.json   # Development overrides
-│       ├── enterpriseCore.Api.csproj       # Project dependencies
+│       ├── leadtracker.Api.csproj       # Project dependencies
 │       │
 │       ├── 📁 Authorization/              # Auth infrastructure
 │       │   ├── Attributes/                # Custom [Authorize], [AllowAnonymous]
@@ -261,8 +261,8 @@ EnterpriseCore/
 │
 └── 📁 test/
     ├── coverage_check.ps1                 # PowerShell coverage gate script (≥60%)
-    └── enterpriseCore.tests/              # Test project
-        ├── enterpriseCore.tests.csproj
+    └── leadtracker.tests/              # Test project
+        ├── leadtracker.tests.csproj
         ├── Controller/                    # Controller unit tests
         │   ├── AuthControllerTests.cs
         │   ├── UserControllerTests.cs
@@ -299,8 +299,8 @@ EnterpriseCore/
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/AyushRajSingh30/EnterpriseCore.git
-cd EnterpriseCore
+git clone https://github.com/AyushRajSingh30/LeadTracker.git
+cd LeadTracker
 
 # 2. Restore NuGet dependencies
 dotnet restore
@@ -315,7 +315,7 @@ The application uses a layered configuration system. Update `appsettings.Develop
 
 ```jsonc
 {
-  "ApplicationName": "EnterpriseCore",
+  "ApplicationName": "LeadTracker",
   "Environment": "Development",
   "Version": "1.0.0",
 
@@ -338,7 +338,7 @@ The application uses a layered configuration system. Update `appsettings.Develop
   // MongoDB Connection
   "MongoDb": {
     "DbConnectionUri": "mongodb://localhost:27017",
-    "DatabaseName": "EnterpriseCoreDB"
+    "DatabaseName": "LeadTrackerDB"
   },
 
   // Serilog Logging Configuration
@@ -357,7 +357,7 @@ The application uses a layered configuration system. Update `appsettings.Develop
       {
         "Name": "MongoDbBson",
         "Args": {
-          "databaseUrl": "mongodb://localhost:27017/EnterpriseCoreDB",
+          "databaseUrl": "mongodb://localhost:27017/LeadTrackerDB",
           "collectionName": "application-logs"
         }
       }
@@ -393,10 +393,10 @@ The application uses a layered configuration system. Update `appsettings.Develop
 
 ```bash
 # Run with default profile
-dotnet run --project src/enterpriseCore.Api/enterpriseCore.Api.csproj
+dotnet run --project src/leadtracker.Api/leadtracker.Api.csproj
 
 # Run with hot reload (development)
-dotnet watch run --project src/enterpriseCore.Api/enterpriseCore.Api.csproj
+dotnet watch run --project src/leadtracker.Api/leadtracker.Api.csproj
 ```
 
 Once the application is running:
@@ -532,7 +532,7 @@ curl -X POST https://localhost:7202/api/v1/auth/login \
 
 ## 🔀 API Versioning
 
-EnterpriseCore implements a **Combined Multi-Reader Strategy** supporting three versioning methods simultaneously:
+LeadTracker implements a **Combined Multi-Reader Strategy** supporting three versioning methods simultaneously:
 
 | Strategy | Usage | Example |
 |:---|:---|:---|
@@ -693,7 +693,7 @@ pwsh -ExecutionPolicy Bypass -File test/coverage_check.ps1
 The project enforces a **minimum 60% line coverage** threshold via the `coverage_check.ps1` script. The script:
 
 1. Parses the Cobertura XML coverage report
-2. Calculates overall line rate for the `enterpriseCore.Api` package
+2. Calculates overall line rate for the `leadtracker.Api` package
 3. Reports per-class coverage breakdown
 4. **Fails the CI pipeline** if coverage drops below 60%
 
@@ -763,7 +763,7 @@ The application is automatically deployed to **Azure App Service** on every push
 
 ```bash
 # Build release artifacts
-dotnet publish src/enterpriseCore.Api/enterpriseCore.Api.csproj -c Release -o ./publish
+dotnet publish src/leadtracker.Api/leadtracker.Api.csproj -c Release -o ./publish
 
 # Deploy to Azure (requires Azure CLI login)
 az webapp deployment source config-zip \
@@ -843,7 +843,7 @@ We welcome contributions! Please follow these guidelines:
 - Follow existing architectural patterns (Controller → Service → Repository)
 - All new controllers **must** have `[ApiVersion("X.Y")]` and versioned route attributes
 - All new endpoints **must** have corresponding unit tests
-- Code coverage must remain **≥60%** on the `enterpriseCore.Api` package
+- Code coverage must remain **≥60%** on the `leadtracker.Api` package
 - Run `dotnet format` before committing — the CI pipeline will reject unformatted code
 - Use Serilog structured logging with `LoggingProperties` correlation context
 
@@ -865,12 +865,12 @@ This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) f
 
 **Ayush Raj Singh** — [@AyushRajSingh30](https://github.com/AyushRajSingh30)
 
-**Project Repository:** [https://github.com/AyushRajSingh30/EnterpriseCore](https://github.com/AyushRajSingh30/EnterpriseCore)
+**Project Repository:** [https://github.com/AyushRajSingh30/LeadTracker](https://github.com/AyushRajSingh30/LeadTracker)
 
 ---
 
 <p align="center">
-  <strong>Built with ❤️ by the EnterpriseCore Team</strong>
+  <strong>Built with ❤️ by the LeadTracker Team</strong>
 </p>
 
 <p align="center">

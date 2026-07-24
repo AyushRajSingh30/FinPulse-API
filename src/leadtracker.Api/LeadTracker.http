@@ -1,0 +1,6 @@
+@LeadTracker_HostAddress = http://localhost:5220
+
+GET {{LeadTracker_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
