@@ -9,6 +9,7 @@ using LeadTracker.Logging;
 using LeadTracker.Model.RequestDto;
 using LeadTracker.Services.Interface;
 using System.Diagnostics;
+using AutoMapper;
 
 namespace LeadTracker.Services
 {
@@ -22,6 +23,7 @@ namespace LeadTracker.Services
         private readonly IEncryption _encryption;
         private readonly IUserService _userService;
         private readonly IEmailService _emailService;
+        private readonly IMapper _mapper;
         private readonly ILogger _logger;
 
         private static readonly List<string> DummyEmailList = new()
@@ -37,6 +39,7 @@ namespace LeadTracker.Services
             IEncryption encryption,
             IUserService userService,
             IEmailService emailService,
+            IMapper mapper,
             ILoggerProvider logger)
         {
             _companyRepository = companyRepository;
@@ -44,6 +47,7 @@ namespace LeadTracker.Services
             _encryption = encryption;
             _userService = userService;
             _emailService = emailService;
+            _mapper = mapper;
             _logger = logger.GetLogger<CompanyService>();
         }
 
@@ -56,84 +60,58 @@ namespace LeadTracker.Services
                     .Debug(LogMessages.MethodExecutionStart, nameof(RegisterCompanyAsync), watch.ElapsedMilliseconds);
 
                 // 1. Validate Company Name Uniqueness
-                var existingCompanyByName = await _companyRepository.GetByNameAsync(loggingProperties, dto.CompanyName, cancellationToken);
+                var existingCompanyByName = await _companyRepository.GetByNameAsync(loggingProperties, dto.Company.CompanyName, cancellationToken);
                 if (existingCompanyByName != null)
                 {
-                    throw AppException.Conflict(string.Format(AppMessage.CompanyConflictFormat, dto.CompanyName));
+                    throw AppException.Conflict(string.Format(AppMessage.CompanyConflictFormat, dto.Company.CompanyName));
                 }
 
                 // 2. Validate Company Email Uniqueness
-                var existingCompanyByEmail = await _companyRepository.GetByEmailAsync(loggingProperties, dto.CompanyEmail, cancellationToken);
+                var existingCompanyByEmail = await _companyRepository.GetByEmailAsync(loggingProperties, dto.Company.CompanyEmail, cancellationToken);
                 if (existingCompanyByEmail != null)
                 {
-                    throw AppException.Conflict(string.Format(AppMessage.CompanyConflictFormat, dto.CompanyEmail));
+                    throw AppException.Conflict(string.Format(AppMessage.CompanyConflictFormat, dto.Company.CompanyEmail));
                 }
 
                 // 3. Validate Primary User Email Uniqueness
-                var existingUser = await _userRepository.GetByEmailAsync(loggingProperties, dto.Email, cancellationToken);
+                var existingUser = await _userRepository.GetByEmailAsync(loggingProperties, dto.User.Email, cancellationToken);
                 if (existingUser != null)
                 {
-                    throw AppException.Conflict(string.Format(AppMessage.UserEmailConflictFormat, dto.Email));
+                    throw AppException.Conflict(string.Format(AppMessage.UserEmailConflictFormat, dto.User.Email));
                 }
 
-                // 4. Create Address
-                var address = new AddressDto
-                {
-                    Street1 = dto.Street1,
-                    Street2 = dto.Street2,
-                    Landmark = dto.Landmark,
-                    City = dto.City,
-                    State = dto.State,
-                    PinCode = dto.PinCode,
-                    Country = dto.Country,
-                    IsPrimary = true,
-                    CreatedOn = DateTime.UtcNow,
-                    ModifiedOn = DateTime.UtcNow,
-                    CreatedBy = loggingProperties.UserID,
-                    ModifiedBy = loggingProperties.UserID
-                };
+                // 4. Map Company details using AutoMapper
+                var company = _mapper.Map<Company>(dto.Company);
+                company.Status = CompanyStatus.IsActive;
+                company.StatusComment = "Initial Registration";
+                company.LogoUrl = string.Empty;
+                company.CreatedOn = DateTime.UtcNow;
+                company.ModifiedOn = DateTime.UtcNow;
+                company.CreatedBy = loggingProperties.UserID;
+                company.ModifiedBy = loggingProperties.UserID;
 
-                // 5. Create Company
-                var company = new Company
+                if (company.Address != null)
                 {
-                    CompanyName = dto.CompanyName,
-                    CompanyEmail = dto.CompanyEmail,
-                    PhoneCode = dto.CompanyPhoneCode,
-                    PhoneNumber = dto.CompanyPhoneNumber ?? string.Empty,
-                    Address = new List<AddressDto> { address },
-                    GstNumber = dto.GstNumber ?? string.Empty,
-                    Status = CompanyStatus.IsActive,
-                    StatusComment = "Initial Registration",
-                    LogoUrl = string.Empty,
-                    Currency = dto.Currency,
-                    CreatedOn = DateTime.UtcNow,
-                    ModifiedOn = DateTime.UtcNow,
-                    CreatedBy = loggingProperties.UserID,
-                    ModifiedBy = loggingProperties.UserID
-                };
+                    company.Address.CreatedOn = DateTime.UtcNow;
+                    company.Address.ModifiedOn = DateTime.UtcNow;
+                    company.Address.CreatedBy = loggingProperties.UserID;
+                    company.Address.ModifiedBy = loggingProperties.UserID;
+                }
 
                 await _companyRepository.CreateAsync(loggingProperties, company, cancellationToken);
 
-                // 6. Create Primary User (Admin)
-                var user = new Users
-                {
-                    FName = dto.FirstName,
-                    LName = dto.LastName,
-                    Email = dto.Email,
-                    Password = _encryption.EncryptString(dto.Password),
-                    Role = UserRole.Admin,
-                    Status = UserStatus.Active,
-                    PhoneCode = dto.PhoneCode,
-                    PhoneNumber = dto.PhoneNumber,
-                    CompanyId = company.Id,
-                    Designation = dto.Designation,
-                    CreatedOn = DateTime.UtcNow,
-                    ModifiedOn = DateTime.UtcNow,
-                    PasswordUpdateOn = DateTime.UtcNow,
-                    LastLogin = DateTime.UtcNow,
-                    CreatedBy = loggingProperties.UserID,
-                    ModifiedBy = loggingProperties.UserID
-                };
+                // 5. Map Primary User (Admin) details using AutoMapper
+                var user = _mapper.Map<Users>(dto.User);
+                user.Password = _encryption.EncryptString(dto.User.Password);
+                user.Role = UserRole.Admin;
+                user.Status = UserStatus.Active;
+                user.CompanyId = company.Id;
+                user.CreatedOn = DateTime.UtcNow;
+                user.ModifiedOn = DateTime.UtcNow;
+                user.PasswordUpdateOn = DateTime.UtcNow;
+                user.LastLogin = DateTime.UtcNow;
+                user.CreatedBy = loggingProperties.UserID;
+                user.ModifiedBy = loggingProperties.UserID;
 
                 try
                 {
@@ -157,10 +135,10 @@ namespace LeadTracker.Services
                     throw;
                 }
 
-                // 7. Send welcome emails (dummy emails as notification list)
+                // 6. Send welcome emails (dummy emails as notification list)
                 try
                 {
-                    await _emailService.SendInviteEmailAsync(loggingProperties, dto.Email, $"Welcome to {company.CompanyName}", cancellationToken);
+                    await _emailService.SendInviteEmailAsync(loggingProperties, dto.User.Email, $"Welcome to {company.CompanyName}", cancellationToken);
 
                     foreach (var dummyEmail in DummyEmailList)
                     {
@@ -250,52 +228,35 @@ namespace LeadTracker.Services
                 }
 
                 // 2. Validate Company Name Uniqueness if changed
-                if (!string.Equals(company.CompanyName, dto.CompanyName, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(company.CompanyName, dto.Company.CompanyName, StringComparison.OrdinalIgnoreCase))
                 {
-                    var existingByName = await _companyRepository.GetByNameAsync(loggingProperties, dto.CompanyName, cancellationToken);
+                    var existingByName = await _companyRepository.GetByNameAsync(loggingProperties, dto.Company.CompanyName, cancellationToken);
                     if (existingByName != null && existingByName.Id != id)
                     {
-                        throw AppException.Conflict(string.Format(AppMessage.CompanyConflictFormat, dto.CompanyName));
+                        throw AppException.Conflict(string.Format(AppMessage.CompanyConflictFormat, dto.Company.CompanyName));
                     }
                 }
 
                 // 3. Validate Company Email Uniqueness if changed
-                if (!string.Equals(company.CompanyEmail, dto.CompanyEmail, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(company.CompanyEmail, dto.Company.CompanyEmail, StringComparison.OrdinalIgnoreCase))
                 {
-                    var existingByEmail = await _companyRepository.GetByEmailAsync(loggingProperties, dto.CompanyEmail, cancellationToken);
+                    var existingByEmail = await _companyRepository.GetByEmailAsync(loggingProperties, dto.Company.CompanyEmail, cancellationToken);
                     if (existingByEmail != null && existingByEmail.Id != id)
                     {
-                        throw AppException.Conflict(string.Format(AppMessage.CompanyConflictFormat, dto.CompanyEmail));
+                        throw AppException.Conflict(string.Format(AppMessage.CompanyConflictFormat, dto.Company.CompanyEmail));
                     }
                 }
 
-                // 4. Update Company Fields
-                company.CompanyName = dto.CompanyName;
-                company.CompanyEmail = dto.CompanyEmail;
-                company.PhoneCode = dto.CompanyPhoneCode;
-                company.PhoneNumber = dto.CompanyPhoneNumber ?? string.Empty;
-                company.GstNumber = dto.GstNumber ?? string.Empty;
-                company.Currency = dto.Currency;
+                // 4. Update Company Fields using AutoMapper
+                _mapper.Map(dto.Company, company);
                 company.ModifiedOn = DateTime.UtcNow;
                 company.ModifiedBy = loggingProperties.UserID;
 
-                // Update primary address
-                var address = company.Address?.FirstOrDefault();
-                if (address == null)
+                if (company.Address != null)
                 {
-                    address = new AddressDto { IsPrimary = true };
-                    company.Address = new List<AddressDto> { address };
+                    company.Address.ModifiedOn = DateTime.UtcNow;
+                    company.Address.ModifiedBy = loggingProperties.UserID;
                 }
-
-                address.Street1 = dto.Street1;
-                address.Street2 = dto.Street2;
-                address.Landmark = dto.Landmark;
-                address.City = dto.City;
-                address.State = dto.State;
-                address.PinCode = dto.PinCode;
-                address.Country = dto.Country;
-                address.ModifiedOn = DateTime.UtcNow;
-                address.ModifiedBy = loggingProperties.UserID;
 
                 await _companyRepository.UpdateAsync(loggingProperties, company, cancellationToken);
 
@@ -304,27 +265,22 @@ namespace LeadTracker.Services
                 if (user != null)
                 {
                     // Check if User email changed and is in conflict with another user
-                    if (!string.Equals(user.Email, dto.Email, StringComparison.OrdinalIgnoreCase))
+                    if (!string.Equals(user.Email, dto.User.Email, StringComparison.OrdinalIgnoreCase))
                     {
-                        var existingUser = await _userRepository.GetByEmailAsync(loggingProperties, dto.Email, cancellationToken);
+                        var existingUser = await _userRepository.GetByEmailAsync(loggingProperties, dto.User.Email, cancellationToken);
                         if (existingUser != null && existingUser.Id != user.Id)
                         {
-                            throw AppException.Conflict(string.Format(AppMessage.UserEmailConflictFormat, dto.Email));
+                            throw AppException.Conflict(string.Format(AppMessage.UserEmailConflictFormat, dto.User.Email));
                         }
                     }
 
-                    user.FName = dto.FirstName;
-                    user.LName = dto.LastName;
-                    user.Email = dto.Email;
-                    user.PhoneCode = dto.PhoneCode;
-                    user.PhoneNumber = dto.PhoneNumber;
-                    user.Designation = dto.Designation;
+                    _mapper.Map(dto.User, user);
                     user.ModifiedOn = DateTime.UtcNow;
                     user.ModifiedBy = loggingProperties.UserID;
 
-                    if (!string.IsNullOrEmpty(dto.Password))
+                    if (!string.IsNullOrEmpty(dto.User.Password))
                     {
-                        user.Password = _encryption.EncryptString(dto.Password);
+                        user.Password = _encryption.EncryptString(dto.User.Password);
                         user.PasswordUpdateOn = DateTime.UtcNow;
                     }
 

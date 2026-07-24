@@ -59,25 +59,34 @@ namespace test.Controller
 
         private CompanyRegisterDto GetSampleDto() => new CompanyRegisterDto
         {
-            FirstName = "John",
-            LastName = "Doe",
-            Email = "admin@mycompany.com",
-            Designation = "Manager",
-            PhoneCode = "+1",
-            PhoneNumber = "1234567890",
-            Password = "Password123",
-            CompanyName = "My Company",
-            CompanyEmail = "info@mycompany.com",
-            CompanyPhoneCode = "+1",
-            CompanyPhoneNumber = "0987654321",
-            Street1 = "123 Main St",
-            Street2 = "Apt 4B",
-            Landmark = "Near Park",
-            City = "New York",
-            State = "NY",
-            PinCode = "10001",
-            Country = "USA",
-            Currency = "USD"
+            User = new UserCreateDto
+            {
+                FName = "John",
+                LName = "Doe",
+                Email = "admin@mycompany.com",
+                Designation = "Manager",
+                PhoneCode = "+1",
+                PhoneNumber = "1234567890",
+                Password = "Password123"
+            },
+            Company = new CompanyCreateDto
+            {
+                CompanyName = "My Company",
+                CompanyEmail = "info@mycompany.com",
+                PhoneCode = "+1",
+                PhoneNumber = "0987654321",
+                Address = new AddressDto
+                {
+                    Street1 = "123 Main St",
+                    Street2 = "Apt 4B",
+                    Landmark = "Near Park",
+                    City = "New York",
+                    State = "NY",
+                    PinCode = "10001",
+                    Country = "USA",
+                    IsPrimary = true
+                }
+            }
         };
 
         [Fact]
@@ -86,7 +95,7 @@ namespace test.Controller
             // Arrange
             var dto = GetSampleDto();
             SetupHttpContext("POST", "/api/v1/Company");
-            var company = new Company { Id = "c123", CompanyName = dto.CompanyName };
+            var company = new Company { Id = "c123", CompanyName = dto.Company.CompanyName };
 
             _mockCompanyService
                 .Setup(s => s.RegisterCompanyAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<CancellationToken>()))
@@ -174,7 +183,7 @@ namespace test.Controller
             string companyId = "c123";
             var dto = GetSampleDto();
             SetupHttpContext("PUT", $"/api/v1/Company/{companyId}");
-            var company = new Company { Id = companyId, CompanyName = dto.CompanyName };
+            var company = new Company { Id = companyId, CompanyName = dto.Company.CompanyName };
 
             _mockCompanyService
                 .Setup(s => s.UpdateCompanyAsync(It.IsAny<LoggingProperties>(), companyId, dto, It.IsAny<CancellationToken>()))

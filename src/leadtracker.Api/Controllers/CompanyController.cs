@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace LeadTracker.Controllers
 {
+    //using AllowAnonymousAttribute = leadtracker.Api.Authorization.Attributes;
     using ILogger = Serilog.ILogger;
     using ILoggerProvider = Logging.ILoggerProvider;
 
@@ -33,7 +34,7 @@ namespace LeadTracker.Controllers
         /// <summary>
         /// Registers a new company along with its primary admin user.
         /// </summary>
-        [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+        [leadtracker.Api.Authorization.Attributes.AllowAnonymous]
         [HttpPost]
         public async Task<IActionResult> RegisterCompany([FromBody] CompanyRegisterDto dto, CancellationToken cancellationToken)
         {
@@ -43,7 +44,7 @@ namespace LeadTracker.Controllers
 
             try
             {
-                LoggingHelper.LogRequestReceived(loggingProperties, new { CompanyName = dto.CompanyName, Email = dto.Email }, _logger, nameof(RegisterCompany), watch);
+                LoggingHelper.LogRequestReceived(loggingProperties, new { CompanyName = dto.Company.CompanyName, Email = dto.User.Email }, _logger, nameof(RegisterCompany), watch);
 
                 var company = await _companyService.RegisterCompanyAsync(loggingProperties, dto, cancellationToken);
 
@@ -158,7 +159,7 @@ namespace LeadTracker.Controllers
 
             try
             {
-                LoggingHelper.LogRequestReceived(loggingProperties, new { id, CompanyName = dto.CompanyName, Email = dto.Email }, _logger, nameof(UpdateCompany), watch);
+                LoggingHelper.LogRequestReceived(loggingProperties, new { id, CompanyName = dto.Company.CompanyName, Email = dto.User.Email }, _logger, nameof(UpdateCompany), watch);
 
                 var company = await _companyService.UpdateCompanyAsync(loggingProperties, id, dto, cancellationToken);
 

@@ -16,28 +16,23 @@ namespace leadtracker.Api.Model.Entity
         [BsonElement("companyEmail")]
         public string CompanyEmail { get; set; }
 
+        [BsonElement("phoneCode")]
+        public string PhoneCode { get; set; } = string.Empty;
+
         [BsonElement("phoneNumber")]
-        public string PhoneNumber { get; set; }
+        public string PhoneNumber { get; set; } = string.Empty;
 
         [BsonElement("address")]
-        public List<AddressDto> Address { get; set; }
-
-        [BsonElement("gstNumber")]
-        public string GstNumber { get; set; }
+        public AddressDto Address { get; set; } = null!;
 
         [BsonElement("status")]
         public CompanyStatus Status { get; set; }
 
         [BsonElement("statusComment")]
-        public string StatusComment { get; set; }
+        public string? StatusComment { get; set; }
 
         [BsonElement("logoUrl")]
-        public string LogoUrl { get; set; }
+        public string LogoUrl { get; set; } = string.Empty;
 
-        [BsonElement("phoneCode")]
-        public string? PhoneCode { get; set; }
-
-        [BsonElement("currency")]
-        public string? Currency { get; set; }
     }
 }
