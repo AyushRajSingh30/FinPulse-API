@@ -28,5 +28,9 @@ namespace leadtracker.Api.Model.Entity
         public string? ProfilePicture { get; set; }
         public string? PhoneCode { get; set; }
         public string? PhoneNumber { get; set; }
+
+        [BsonRepresentation(BsonType.ObjectId)]
+        public string? CompanyId { get; set; }
+        public string? Designation { get; set; }
     }
 }

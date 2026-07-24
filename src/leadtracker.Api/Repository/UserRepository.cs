@@ -1,6 +1,7 @@
 using leadtracker.Api.Common;
 using leadtracker.Api.Model.Common;
 using leadtracker.Api.Model.Entity;
+using leadtracker.Api.Model.Enum;
 using leadtracker.Api.Repository.Interfaces;
 using LeadTracker.Logging;
 using MongoDB.Driver;
@@ -164,6 +165,63 @@ namespace leadtracker.Api.Repository
             {
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionEnd, nameof(DeleteAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously finds the primary admin user for a company.
+        /// </summary>
+        public async Task<Users?> GetPrimaryUserByCompanyIdAsync(LoggingProperties loggingProperties, string companyId, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(GetPrimaryUserByCompanyIdAsync), watch.ElapsedMilliseconds);
+
+                var filter = Builders<Users>.Filter.And(
+                    Builders<Users>.Filter.Eq(u => u.CompanyId, companyId),
+                    Builders<Users>.Filter.Eq(u => u.Role, UserRole.Admin)
+                );
+                return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(GetPrimaryUserByCompanyIdAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(GetPrimaryUserByCompanyIdAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously retrieves all users associated with a company.
+        /// </summary>
+        public async Task<List<Users>> GetUsersByCompanyIdAsync(LoggingProperties loggingProperties, string companyId, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(GetUsersByCompanyIdAsync), watch.ElapsedMilliseconds);
+
+                var filter = Builders<Users>.Filter.Eq(u => u.CompanyId, companyId);
+                return await Collection.Find(filter).ToListAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(GetUsersByCompanyIdAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(GetUsersByCompanyIdAsync), watch.ElapsedMilliseconds);
             }
         }
     }

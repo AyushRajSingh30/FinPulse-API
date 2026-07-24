@@ -29,5 +29,15 @@ namespace leadtracker.Api.Repository.Interfaces
         /// Asynchronously deletes a user by their ID.
         /// </summary>
         Task<bool> DeleteAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Asynchronously finds the primary admin user for a company.
+        /// </summary>
+        Task<Users?> GetPrimaryUserByCompanyIdAsync(LoggingProperties loggingProperties, string companyId, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Asynchronously retrieves all users associated with a company.
+        /// </summary>
+        Task<List<Users>> GetUsersByCompanyIdAsync(LoggingProperties loggingProperties, string companyId, CancellationToken cancellationToken = default);
     }
 }

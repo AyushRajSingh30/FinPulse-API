@@ -25,5 +25,7 @@ namespace LeadTracker.Model.RequestDto
 
         [Required(ErrorMessage = AppMessage.PhoneNumberRequired)]
         public string PhoneNumber { get; set; } = string.Empty;
+
+        public string? Designation { get; set; } = string.Empty;
     }
 }
