@@ -1,5 +1,8 @@
 using leadtracker.Api.Model.Common;
 using leadtracker.Api.Model.Entity;
+using LeadTracker.Model.RequestDto;
+
+using leadtracker.Api.Model.ResponseDto;
 
 namespace leadtracker.Api.Repository.Interfaces
 {
@@ -39,5 +42,10 @@ namespace leadtracker.Api.Repository.Interfaces
         /// Asynchronously retrieves all users associated with a company.
         /// </summary>
         Task<List<Users>> GetUsersByCompanyIdAsync(LoggingProperties loggingProperties, string companyId, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Asynchronously retrieves all users matching the filter criteria along with total count.
+        /// </summary>
+        Task<(List<UserListDto> Items, long TotalCount)> GetUsersAsync(LoggingProperties loggingProperties, UserFilterDto filter, CancellationToken cancellationToken = default);
     }
 }

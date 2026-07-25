@@ -4,7 +4,7 @@ using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 namespace leadtracker.Api.Model.Entity
 {
-    public class Company: AuditableEntity
+    public class Company : AuditableEntity
     {
         [BsonId]
         [BsonRepresentation(BsonType.ObjectId)]
@@ -27,9 +27,6 @@ namespace leadtracker.Api.Model.Entity
 
         [BsonElement("status")]
         public CompanyStatus Status { get; set; }
-
-        [BsonElement("statusComment")]
-        public string? StatusComment { get; set; }
 
         [BsonElement("logoUrl")]
         public string LogoUrl { get; set; } = string.Empty;

@@ -288,5 +288,42 @@ namespace test.Controller
             var objectResult = Assert.IsType<ObjectResult>(result);
             Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
         }
+
+        [Fact]
+        public async Task GetUsers_ValidFilter_ReturnsOkWithUsers()
+        {
+            // Arrange
+            var filter = new UserFilterDto { SearchQuery = "John" };
+            SetupHttpContext("GET", "/api/v1/User");
+            var users = new List<Users> { new Users { Id = "123", FName = "John", LName = "Doe" } };
+            var listResponse = new leadtracker.Api.Model.ResponseDto.ListResponseDto
+            {
+                Items = users,
+                TotalCount = 1,
+                TotalPages = 1
+            };
+
+            _mockUserService
+                .Setup(s => s.GetUsersAsync(It.IsAny<LoggingProperties>(), filter, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(listResponse);
+
+            // Act
+            var result = await _controller.GetUsers(filter, CancellationToken.None);
+
+            // Assert
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.OK, objectResult.StatusCode);
+
+            var value = objectResult.Value;
+            Assert.NotNull(value);
+
+            var messageProp = value.GetType().GetProperty("message");
+            var isErrorProp = value.GetType().GetProperty("isError");
+            var dataProp = value.GetType().GetProperty("data");
+
+            Assert.Equal(AppMessage.UserFetchSuccess, (string?)messageProp.GetValue(value));
+            Assert.False((bool?)isErrorProp.GetValue(value));
+            Assert.Equal(listResponse, (leadtracker.Api.Model.ResponseDto.ListResponseDto?)dataProp.GetValue(value));
+        }
     }
 }

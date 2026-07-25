@@ -72,6 +72,7 @@ namespace LeadTracker.Controllers
         /// Retrieves all companies matching the filter criteria.
         /// </summary>
         [leadtracker.Api.Authorization.Attributes.Authorize]
+        [ValidatePagination]
         [HttpGet]
         public async Task<IActionResult> GetCompanies([FromQuery] CompanyFilterDto filter, CancellationToken cancellationToken)
         {
@@ -81,7 +82,7 @@ namespace LeadTracker.Controllers
 
             try
             {
-                LoggingHelper.LogRequestReceived(loggingProperties, new { CompanyName = filter.CompanyName, Email = filter.CompanyEmail, Status = filter.Status }, _logger, nameof(GetCompanies), watch);
+                LoggingHelper.LogRequestReceived(loggingProperties, new { SearchQuery = filter.SearchQuery, Status = filter.Status }, _logger, nameof(GetCompanies), watch);
 
                 var companies = await _companyService.GetCompaniesAsync(loggingProperties, filter, cancellationToken);
 

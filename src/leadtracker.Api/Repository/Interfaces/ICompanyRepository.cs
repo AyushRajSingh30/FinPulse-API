@@ -2,6 +2,8 @@ using leadtracker.Api.Model.Common;
 using leadtracker.Api.Model.Entity;
 using LeadTracker.Model.RequestDto;
 
+using leadtracker.Api.Model.ResponseDto;
+
 namespace leadtracker.Api.Repository.Interfaces
 {
     public interface ICompanyRepository
@@ -22,9 +24,9 @@ namespace leadtracker.Api.Repository.Interfaces
         Task<Company?> GetByEmailAsync(LoggingProperties loggingProperties, string email, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Asynchronously retrieves all companies matching the filter criteria.
+        /// Asynchronously retrieves all companies matching the filter criteria along with total count.
         /// </summary>
-        Task<List<Company>> GetCompaniesAsync(LoggingProperties loggingProperties, CompanyFilterDto filter, CancellationToken cancellationToken = default);
+        Task<(List<CompanyListDto> Items, long TotalCount)> GetCompaniesAsync(LoggingProperties loggingProperties, CompanyFilterDto filter, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Asynchronously creates a new company.

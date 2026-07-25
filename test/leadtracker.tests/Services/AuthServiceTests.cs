@@ -36,6 +36,7 @@ namespace test.Services
     public class AuthServiceTests
     {
         private readonly Mock<IUserRepository> _mockUserRepository;
+        private readonly Mock<ICompanyRepository> _mockCompanyRepository;
         private readonly Mock<IRefreshTokenRepository> _mockRefreshTokenRepository;
         private readonly Mock<IUserOtpRepository> _mockUserOtpRepository;
         private readonly Mock<IUserService> _mockUserService;
@@ -57,6 +58,7 @@ namespace test.Services
         public AuthServiceTests()
         {
             _mockUserRepository = new Mock<IUserRepository>();
+            _mockCompanyRepository = new Mock<ICompanyRepository>();
             _mockRefreshTokenRepository = new Mock<IRefreshTokenRepository>();
             _mockUserOtpRepository = new Mock<IUserOtpRepository>();
             _mockUserService = new Mock<IUserService>();
@@ -120,6 +122,7 @@ namespace test.Services
 
             _service = new AuthService(
                 _mockUserRepository.Object,
+                _mockCompanyRepository.Object,
                 _mockRefreshTokenRepository.Object,
                 _mockUserOtpRepository.Object,
                 _mockUserService.Object,
@@ -838,6 +841,42 @@ namespace test.Services
 
             _mockUserOtpRepository.Verify(r => r.DeleteAsync(loggingProperties, userOtp.Id, It.IsAny<CancellationToken>()), Times.Once);
             _mockUserRepository.Verify(r => r.UpdateAsync(loggingProperties, user, It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task VerifyEmailAsync_AdminUser_ActivatesCompanyAndReturnsAuthResponse()
+        {
+            // Arrange
+            var loggingProperties = new LoggingProperties();
+            var request = new VerifyOtpRequestDto { Email = "admin@company.com", OtpCode = "123456" };
+            var user = new Users { Id = "u1", Email = "admin@company.com", Role = UserRole.Admin, CompanyId = "c1", Status = UserStatus.Active };
+            var company = new Company { Id = "c1", CompanyName = "Test Co", Status = CompanyStatus.IsPending };
+            var tokenDto = new TokenDto { Token = "jwt-token", ValidTo = DateTime.UtcNow.AddHours(1) };
+            var refreshToken = new RefreshToken { Token = "ref-token" };
+
+            _mockUserRepository
+                .Setup(r => r.GetByEmailAsync(loggingProperties, request.Email, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(user);
+
+            _mockCompanyRepository
+                .Setup(r => r.GetByIdAsync(loggingProperties, "c1", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(company);
+
+            _mockJwtUtils
+                .Setup(j => j.GeneratedJwtToken(user))
+                .Returns(tokenDto);
+
+            _mockJwtUtils
+                .Setup(j => j.GenerateRefreshTokenAsync(It.IsAny<string>(), user, It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(refreshToken);
+
+            // Act
+            var result = await _service.VerifyEmailAsync(loggingProperties, request, "127.0.0.1", CancellationToken.None);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Equal(CompanyStatus.IsActive, company.Status);
+            _mockCompanyRepository.Verify(r => r.UpdateAsync(loggingProperties, It.Is<Company>(c => c.Id == "c1" && c.Status == CompanyStatus.IsActive), It.IsAny<CancellationToken>()), Times.Once);
         }
     }
 }

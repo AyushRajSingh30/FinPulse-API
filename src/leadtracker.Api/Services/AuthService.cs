@@ -23,6 +23,7 @@ namespace LeadTracker.Services
     public class AuthService : IAuthService
     {
         private readonly IUserRepository _userRepository;
+        private readonly ICompanyRepository _companyRepository;
         private readonly IRefreshTokenRepository _refreshTokenRepository;
         private readonly IUserOtpRepository _userOtpRepository;
         private readonly IUserService _userService;
@@ -37,6 +38,7 @@ namespace LeadTracker.Services
 
         public AuthService(
             IUserRepository userRepository,
+            ICompanyRepository companyRepository,
             IRefreshTokenRepository refreshTokenRepository,
             IUserOtpRepository userOtpRepository,
             IUserService userService,
@@ -50,6 +52,7 @@ namespace LeadTracker.Services
             IMapper mapper)
         {
             _userRepository = userRepository;
+            _companyRepository = companyRepository;
             _refreshTokenRepository = refreshTokenRepository;
             _userOtpRepository = userOtpRepository;
             _userService = userService;
@@ -97,7 +100,7 @@ namespace LeadTracker.Services
                 user.CreatedOn = DateTime.UtcNow;
                 user.ModifiedOn = DateTime.UtcNow;
                 user.AuthProvider = AuthProvider.Local;
-                user.Role = UserRole.Admin;
+                user.Role = UserRole.IndividualUser;
 
                 var externalUser = _configuration[Constants.SystemUsers.ExternalUser] ?? Guid.Empty.ToString();
                 user.CreatedBy = externalUser;
@@ -145,6 +148,17 @@ namespace LeadTracker.Services
                 if (user == null)
                 {
                     throw AppException.Unauthorized(AppMessage.UserNotFound);
+                }
+
+                if (user.Role == UserRole.Admin && !string.IsNullOrEmpty(user.CompanyId))
+                {
+                    var company = await _companyRepository.GetByIdAsync(loggingProperties, user.CompanyId, cancellationToken);
+                    if (company != null && company.Status != CompanyStatus.IsActive)
+                    {
+                        company.Status = CompanyStatus.IsActive;
+                        company.ModifiedOn = DateTime.UtcNow;
+                        await _companyRepository.UpdateAsync(loggingProperties, company, cancellationToken);
+                    }
                 }
 
                 return await GenerateAuthResponseAsync(loggingProperties, user, ipAddress, cancellationToken);
@@ -414,13 +428,15 @@ namespace LeadTracker.Services
                     var fName = nameParts.Length > 0 ? nameParts[0] : "";
                     var lName = nameParts.Length > 1 ? nameParts[1] : "";
 
+                    var externalUser = _configuration[Constants.SystemUsers.ExternalUser] ?? Guid.Empty.ToString();
+
                     user = new Users
                     {
                         FName = fName,
                         LName = lName,
                         Email = userInfo.Email,
                         Password = string.Empty,
-                        Role = UserRole.Admin,
+                        Role = UserRole.IndividualUser,
                         Status = UserStatus.Active,
                         IsLocked = false,
                         NumberOfAttempts = 0,
@@ -430,7 +446,9 @@ namespace LeadTracker.Services
                         LastLogin = DateTime.UtcNow,
                         AuthProvider = providerEnum,
                         ProviderUserId = userInfo.ProviderUserId,
-                        ProfilePicture = userInfo.ProfilePicture
+                        ProfilePicture = userInfo.ProfilePicture,
+                        CreatedBy = externalUser,
+                        ModifiedBy = externalUser
                     };
 
                     await _userService.CreateUserAsync(loggingProperties, user, cancellationToken);

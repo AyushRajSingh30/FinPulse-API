@@ -24,6 +24,7 @@ namespace leadtracker.Api.Common
         public const string PhoneCodeRequired = "Phone code is required.";
         public const string PhoneNumberRequired = "Phone number is required.";
         public const string RoleRequired = "User role is required";
+        public const string InvalidPaginationParameters = "Page number and page size must be greater than 0.";
 
         // Azure storage messages
         public const string BlobUploadSuccessFormat = "File '{0}' uploaded successfully.";

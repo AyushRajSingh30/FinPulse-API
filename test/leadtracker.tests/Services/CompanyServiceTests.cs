@@ -8,6 +8,7 @@ using LeadTracker.Logging;
 using LeadTracker.Model.RequestDto;
 using LeadTracker.Services;
 using leadtracker.Api.Model.Enum;
+using leadtracker.Api.Model.ResponseDto;
 using Moq;
 using System;
 using System.Net;
@@ -19,6 +20,7 @@ using ILogger = Serilog.ILogger;
 using ILoggerProvider = LeadTracker.Logging.ILoggerProvider;
 using LeadTracker.Services.Interface;
 using AutoMapper;
+using Microsoft.Extensions.Configuration;
 
 namespace test.Services
 {
@@ -28,10 +30,12 @@ namespace test.Services
         private readonly Mock<ILogger> _mockLogger;
         private readonly Mock<ICompanyRepository> _mockCompanyRepository;
         private readonly Mock<IUserRepository> _mockUserRepository;
+        private readonly Mock<IUserOtpRepository> _mockUserOtpRepository;
         private readonly Mock<IEncryption> _mockEncryption;
         private readonly Mock<IUserService> _mockUserService;
         private readonly Mock<IEmailService> _mockEmailService;
         private readonly Mock<IMapper> _mockMapper;
+        private readonly Mock<IConfiguration> _mockConfiguration;
         private readonly CompanyService _service;
         private readonly LoggingProperties _loggingProperties;
 
@@ -41,10 +45,14 @@ namespace test.Services
             _mockLogger = new Mock<ILogger>();
             _mockCompanyRepository = new Mock<ICompanyRepository>();
             _mockUserRepository = new Mock<IUserRepository>();
+            _mockUserOtpRepository = new Mock<IUserOtpRepository>();
             _mockEncryption = new Mock<IEncryption>();
             _mockUserService = new Mock<IUserService>();
             _mockEmailService = new Mock<IEmailService>();
             _mockMapper = new Mock<IMapper>();
+            _mockConfiguration = new Mock<IConfiguration>();
+
+            _mockConfiguration.Setup(c => c[Constants.SystemUsers.ExternalUser]).Returns("6a5fb085bc0e43ff8160ed1c");
 
             _mockMapper.Setup(m => m.Map<Company>(It.IsAny<CompanyCreateDto>()))
                 .Returns((CompanyCreateDto src) => new Company
@@ -103,10 +111,12 @@ namespace test.Services
             _service = new CompanyService(
                 _mockCompanyRepository.Object,
                 _mockUserRepository.Object,
+                _mockUserOtpRepository.Object,
                 _mockEncryption.Object,
                 _mockUserService.Object,
                 _mockEmailService.Object,
                 _mockMapper.Object,
+                _mockConfiguration.Object,
                 _mockLoggerProvider.Object);
 
             _loggingProperties = new LoggingProperties
@@ -151,29 +161,10 @@ namespace test.Services
         };
 
         [Fact]
-        public async Task RegisterCompanyAsync_DuplicateCompanyName_ThrowsConflictException()
-        {
-            // Arrange
-            var dto = GetSampleDto();
-            _mockCompanyRepository
-                .Setup(r => r.GetByNameAsync(_loggingProperties, dto.Company.CompanyName, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new Company { Id = "c1", CompanyName = dto.Company.CompanyName });
-
-            // Act & Assert
-            var ex = await Assert.ThrowsAsync<AppException>(() =>
-                _service.RegisterCompanyAsync(_loggingProperties, dto, CancellationToken.None));
-            Assert.Equal((int)HttpStatusCode.Conflict, ex.StatusCode);
-            _mockCompanyRepository.Verify(r => r.CreateAsync(It.IsAny<LoggingProperties>(), It.IsAny<Company>(), It.IsAny<CancellationToken>()), Times.Never);
-        }
-
-        [Fact]
         public async Task RegisterCompanyAsync_DuplicateCompanyEmail_ThrowsConflictException()
         {
             // Arrange
             var dto = GetSampleDto();
-            _mockCompanyRepository
-                .Setup(r => r.GetByNameAsync(_loggingProperties, dto.Company.CompanyName, It.IsAny<CancellationToken>()))
-                .ReturnsAsync((Company)null);
             _mockCompanyRepository
                 .Setup(r => r.GetByEmailAsync(_loggingProperties, dto.Company.CompanyEmail, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new Company { Id = "c1", CompanyEmail = dto.Company.CompanyEmail });
@@ -190,9 +181,6 @@ namespace test.Services
         {
             // Arrange
             var dto = GetSampleDto();
-            _mockCompanyRepository
-                .Setup(r => r.GetByNameAsync(_loggingProperties, dto.Company.CompanyName, It.IsAny<CancellationToken>()))
-                .ReturnsAsync((Company)null);
             _mockCompanyRepository
                 .Setup(r => r.GetByEmailAsync(_loggingProperties, dto.Company.CompanyEmail, It.IsAny<CancellationToken>()))
                 .ReturnsAsync((Company)null);
@@ -213,9 +201,6 @@ namespace test.Services
             // Arrange
             var dto = GetSampleDto();
             _mockCompanyRepository
-                .Setup(r => r.GetByNameAsync(_loggingProperties, dto.Company.CompanyName, It.IsAny<CancellationToken>()))
-                .ReturnsAsync((Company)null);
-            _mockCompanyRepository
                 .Setup(r => r.GetByEmailAsync(_loggingProperties, dto.Company.CompanyEmail, It.IsAny<CancellationToken>()))
                 .ReturnsAsync((Company)null);
             _mockUserRepository
@@ -229,12 +214,12 @@ namespace test.Services
             Assert.NotNull(result);
             Assert.Equal(dto.Company.CompanyName, result.CompanyName);
             Assert.Equal(dto.Company.CompanyEmail, result.CompanyEmail);
-            Assert.Equal(CompanyStatus.IsActive, result.Status);
+            Assert.Equal(CompanyStatus.IsPending, result.Status);
 
             _mockCompanyRepository.Verify(r => r.CreateAsync(_loggingProperties, It.Is<Company>(c => c.CompanyName == dto.Company.CompanyName), It.IsAny<CancellationToken>()), Times.Once);
-            _mockUserService.Verify(s => s.CreateUserAsync(_loggingProperties, It.Is<Users>(u => u.Email == dto.User.Email && u.Role == UserRole.Admin), It.IsAny<CancellationToken>()), Times.Once);
-            _mockEmailService.Verify(e => e.SendInviteEmailAsync(_loggingProperties, dto.User.Email, It.Is<string>(link => link.Contains("Welcome")), It.IsAny<CancellationToken>()), Times.Once);
-            _mockEmailService.Verify(e => e.SendInviteEmailAsync(_loggingProperties, It.Is<string>(mail => mail.Contains("dummy")), It.Is<string>(link => link.Contains("Welcome")), It.IsAny<CancellationToken>()), Times.AtLeastOnce);
+            _mockUserService.Verify(s => s.CreateUserAsync(_loggingProperties, It.Is<Users>(u => u.Email == dto.User.Email && u.Role == UserRole.Admin && u.Status == UserStatus.IsPending), It.IsAny<CancellationToken>()), Times.Once);
+            _mockUserOtpRepository.Verify(r => r.CreateAsync(_loggingProperties, It.Is<UserOtp>(o => o.Email == dto.User.Email), It.IsAny<CancellationToken>()), Times.Once);
+            _mockEmailService.Verify(e => e.SendOtpEmailAsync(_loggingProperties, dto.User.Email, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
@@ -242,9 +227,6 @@ namespace test.Services
         {
             // Arrange
             var dto = GetSampleDto();
-            _mockCompanyRepository
-                .Setup(r => r.GetByNameAsync(_loggingProperties, dto.Company.CompanyName, It.IsAny<CancellationToken>()))
-                .ReturnsAsync((Company)null);
             _mockCompanyRepository
                 .Setup(r => r.GetByEmailAsync(_loggingProperties, dto.Company.CompanyEmail, It.IsAny<CancellationToken>()))
                 .ReturnsAsync((Company)null);
@@ -418,20 +400,24 @@ namespace test.Services
         public async Task GetCompaniesAsync_ValidFilter_ReturnsCompanies()
         {
             // Arrange
-            var filter = new CompanyFilterDto { CompanyName = "Test" };
-            var list = new List<Company> { new Company { Id = "1", CompanyName = "Test Company" } };
+            var filter = new CompanyFilterDto { SearchQuery = "Test", PageNumber = 1, PageSize = 10 };
+            var list = new List<CompanyListDto> { new CompanyListDto { Id = "1", CompanyName = "Test Company" } };
 
             _mockCompanyRepository
                 .Setup(r => r.GetCompaniesAsync(_loggingProperties, filter, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(list);
+                .ReturnsAsync((list, 1L));
 
             // Act
             var result = await _service.GetCompaniesAsync(_loggingProperties, filter, CancellationToken.None);
 
             // Assert
             Assert.NotNull(result);
-            Assert.Single(result);
-            Assert.Equal("Test Company", result[0].CompanyName);
+            Assert.Equal(1, result.TotalCount);
+            Assert.Equal(1, result.TotalPages);
+            Assert.NotNull(result.Items);
+            var itemsList = System.Linq.Enumerable.ToList(result.Items.Cast<CompanyListDto>());
+            Assert.Single(itemsList);
+            Assert.Equal("Test Company", itemsList[0].CompanyName);
         }
     }
 }

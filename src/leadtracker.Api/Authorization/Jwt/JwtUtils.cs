@@ -88,7 +88,7 @@ namespace leadtracker.Api.Authorization.Jwt
                 }
                 else
                 {
-                    authUser.Role = UserRole.User;
+                    authUser.Role = UserRole.SaleRep;
                 }
                 // Need to add Role in token clame also 
                 return authUser;

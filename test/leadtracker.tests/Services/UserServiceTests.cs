@@ -10,6 +10,7 @@ using LeadTracker.Model.RequestDto;
 using LeadTracker.Services;
 using LeadTracker.Services.Interface;
 using leadtracker.Api.Model.Enum;
+using leadtracker.Api.Model.ResponseDto;
 using Moq;
 using System;
 using System.Net;
@@ -467,6 +468,31 @@ namespace test.Services
 
             Assert.Equal((int)HttpStatusCode.NotFound, exception.StatusCode);
             Assert.Equal(string.Format(AppMessage.UserNotFoundFormat, userId), exception.Message);
+        }
+
+        [Fact]
+        public async Task GetUsersAsync_ValidFilter_ReturnsListResponseDto()
+        {
+            // Arrange
+            var loggingProperties = new LoggingProperties();
+            var filter = new UserFilterDto { SearchQuery = "John", PageNumber = 1, PageSize = 10 };
+            var users = new List<UserListDto> { new UserListDto { Id = "123", Name = "John Doe" } };
+
+            _mockUserRepository
+                .Setup(r => r.GetUsersAsync(loggingProperties, filter, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((users, 1L));
+
+            // Act
+            var result = await _service.GetUsersAsync(loggingProperties, filter, CancellationToken.None);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Equal(1, result.TotalCount);
+            Assert.Equal(1, result.TotalPages);
+            Assert.NotNull(result.Items);
+            var itemsList = System.Linq.Enumerable.ToList(result.Items.Cast<UserListDto>());
+            Assert.Single(itemsList);
+            Assert.Equal("John Doe", itemsList[0].Name);
         }
     }
 }

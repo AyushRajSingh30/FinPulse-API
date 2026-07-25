@@ -2,10 +2,14 @@ using leadtracker.Api.Common;
 using leadtracker.Api.Model.Common;
 using leadtracker.Api.Model.Entity;
 using leadtracker.Api.Model.Enum;
+using leadtracker.Api.Model.ResponseDto;
 using leadtracker.Api.Repository.Interfaces;
 using LeadTracker.Logging;
+using LeadTracker.Model.RequestDto;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 namespace leadtracker.Api.Repository
 {
@@ -222,6 +226,97 @@ namespace leadtracker.Api.Repository
             {
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionEnd, nameof(GetUsersByCompanyIdAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously retrieves all users matching the filter criteria along with total count.
+        /// </summary>
+        public async Task<(List<UserListDto> Items, long TotalCount)> GetUsersAsync(LoggingProperties loggingProperties, UserFilterDto filter, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(GetUsersAsync), watch.ElapsedMilliseconds);
+
+                var builder = Builders<Users>.Filter;
+                var mongoFilter = builder.Empty;
+
+                if (!string.IsNullOrEmpty(filter.SearchQuery))
+                {
+                    var searchRegex = new MongoDB.Bson.BsonRegularExpression($"^{Regex.Escape(filter.SearchQuery)}", "i");
+                    var searchFilter = builder.Or(
+                        builder.Regex(u => u.FName, searchRegex),
+                        builder.Regex(u => u.LName, searchRegex),
+                        builder.Regex(u => u.Email, searchRegex)
+                    );
+                    mongoFilter = builder.And(mongoFilter, searchFilter);
+                }
+
+                if (filter.Role.HasValue)
+                {
+                    mongoFilter = builder.And(mongoFilter, builder.Eq(u => u.Role, filter.Role.Value));
+                }
+
+                if (filter.Status.HasValue)
+                {
+                    mongoFilter = builder.And(mongoFilter, builder.Eq(u => u.Status, filter.Status.Value));
+                }
+
+                if (!string.IsNullOrEmpty(filter.CompanyId))
+                {
+                    mongoFilter = builder.And(mongoFilter, builder.Eq(u => u.CompanyId, filter.CompanyId));
+                }
+
+                var totalCount = await Collection.CountDocumentsAsync(mongoFilter, cancellationToken: cancellationToken);
+
+                var items = await Collection.Aggregate()
+                    .Match(mongoFilter)
+                    .Skip((filter.PageNumber - 1) * filter.PageSize)
+                    .Limit(filter.PageSize)
+                    .Project<UserListDto>(new BsonDocument
+                    {
+                        { "_id", 0 },
+                        { "Id", new BsonDocument("$toString", "$_id") },
+                        {
+                            "Name", new BsonDocument("$trim", new BsonDocument("input",
+                                new BsonDocument("$concat", new BsonArray
+                                {
+                                    new BsonDocument("$ifNull", new BsonArray { "$fName", new BsonDocument("$ifNull", new BsonArray { "$FName", "" }) }),
+                                    " ",
+                                    new BsonDocument("$ifNull", new BsonArray { "$lName", new BsonDocument("$ifNull", new BsonArray { "$LName", "" }) })
+                                })
+                            ))
+                        },
+                        { "Email", new BsonDocument("$ifNull", new BsonArray { "$email", new BsonDocument("$ifNull", new BsonArray { "$Email", "" }) }) },
+                        {
+                            "PhoneNumber", new BsonDocument("$trim", new BsonDocument("input",
+                                new BsonDocument("$concat", new BsonArray
+                                {
+                                    new BsonDocument("$ifNull", new BsonArray { "$phoneCode", new BsonDocument("$ifNull", new BsonArray { "$PhoneCode", "" }) }),
+                                    " ",
+                                    new BsonDocument("$ifNull", new BsonArray { "$phoneNumber", new BsonDocument("$ifNull", new BsonArray { "$PhoneNumber", "" }) })
+                                })
+                            ))
+                        },
+                        { "Role", new BsonDocument("$ifNull", new BsonArray { "$role", "$Role" }) },
+                        { "Status", new BsonDocument("$ifNull", new BsonArray { "$status", "$Status" }) }
+                    })
+                    .ToListAsync(cancellationToken);
+
+                return (items, totalCount);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(GetUsersAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(GetUsersAsync), watch.ElapsedMilliseconds);
             }
         }
     }

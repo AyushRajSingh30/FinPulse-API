@@ -3,6 +3,7 @@ using leadtracker.Api.Model.Enum;
 using leadtracker.Api.Encryption;
 using leadtracker.Api.Model.Common;
 using leadtracker.Api.Model.Entity;
+using leadtracker.Api.Model.ResponseDto;
 using leadtracker.Api.Repository.Interfaces;
 using leadtracker.Api.Authorization.Jwt;
 using LeadTracker.Exceptions;
@@ -406,6 +407,40 @@ namespace LeadTracker.Services
             {
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionEnd, nameof(VerifyEmailAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<ListResponseDto> GetUsersAsync(LoggingProperties loggingProperties, UserFilterDto filter, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(GetUsersAsync), watch.ElapsedMilliseconds);
+
+                var (users, totalCount) = await _userRepository.GetUsersAsync(loggingProperties, filter, cancellationToken);
+
+                int totalPages = filter.PageSize > 0
+                    ? (int)Math.Ceiling((double)totalCount / filter.PageSize)
+                    : 0;
+
+                return new ListResponseDto
+                {
+                    Items = users,
+                    TotalCount = totalCount,
+                    TotalPages = totalPages
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(GetUsersAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(GetUsersAsync), watch.ElapsedMilliseconds);
             }
         }
     }

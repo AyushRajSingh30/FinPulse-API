@@ -1,18 +1,20 @@
+using AutoMapper;
 using leadtracker.Api.Common;
-using leadtracker.Api.Model.Enum;
 using leadtracker.Api.Encryption;
 using leadtracker.Api.Model.Common;
 using leadtracker.Api.Model.Entity;
+using leadtracker.Api.Model.Enum;
 using leadtracker.Api.Repository.Interfaces;
+using leadtracker.Api.Model.ResponseDto;
 using LeadTracker.Exceptions;
 using LeadTracker.Logging;
 using LeadTracker.Model.RequestDto;
 using LeadTracker.Services.Interface;
 using System.Diagnostics;
-using AutoMapper;
 
 namespace LeadTracker.Services
 {
+    using static leadtracker.Api.Common.Constants;
     using ILogger = Serilog.ILogger;
     using ILoggerProvider = Logging.ILoggerProvider;
 
@@ -20,10 +22,12 @@ namespace LeadTracker.Services
     {
         private readonly ICompanyRepository _companyRepository;
         private readonly IUserRepository _userRepository;
+        private readonly IUserOtpRepository _userOtpRepository;
         private readonly IEncryption _encryption;
         private readonly IUserService _userService;
         private readonly IEmailService _emailService;
         private readonly IMapper _mapper;
+        private readonly IConfiguration _configuration;
         private readonly ILogger _logger;
 
         private static readonly List<string> DummyEmailList = new()
@@ -36,18 +40,22 @@ namespace LeadTracker.Services
         public CompanyService(
             ICompanyRepository companyRepository,
             IUserRepository userRepository,
+            IUserOtpRepository userOtpRepository,
             IEncryption encryption,
             IUserService userService,
             IEmailService emailService,
             IMapper mapper,
+            IConfiguration configuration,
             ILoggerProvider logger)
         {
             _companyRepository = companyRepository;
             _userRepository = userRepository;
+            _userOtpRepository = userOtpRepository;
             _encryption = encryption;
             _userService = userService;
             _emailService = emailService;
             _mapper = mapper;
+            _configuration = configuration;
             _logger = logger.GetLogger<CompanyService>();
         }
 
@@ -59,14 +67,7 @@ namespace LeadTracker.Services
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionStart, nameof(RegisterCompanyAsync), watch.ElapsedMilliseconds);
 
-                // 1. Validate Company Name Uniqueness
-                var existingCompanyByName = await _companyRepository.GetByNameAsync(loggingProperties, dto.Company.CompanyName, cancellationToken);
-                if (existingCompanyByName != null)
-                {
-                    throw AppException.Conflict(string.Format(AppMessage.CompanyConflictFormat, dto.Company.CompanyName));
-                }
-
-                // 2. Validate Company Email Uniqueness
+                // 1. Validate Company Email Uniqueness
                 var existingCompanyByEmail = await _companyRepository.GetByEmailAsync(loggingProperties, dto.Company.CompanyEmail, cancellationToken);
                 if (existingCompanyByEmail != null)
                 {
@@ -80,22 +81,23 @@ namespace LeadTracker.Services
                     throw AppException.Conflict(string.Format(AppMessage.UserEmailConflictFormat, dto.User.Email));
                 }
 
+                var externalUser = _configuration[Constants.SystemUsers.ExternalUser] ?? Guid.Empty.ToString();
+
                 // 4. Map Company details using AutoMapper
                 var company = _mapper.Map<Company>(dto.Company);
-                company.Status = CompanyStatus.IsActive;
-                company.StatusComment = "Initial Registration";
+                company.Status = CompanyStatus.IsPending;
                 company.LogoUrl = string.Empty;
                 company.CreatedOn = DateTime.UtcNow;
                 company.ModifiedOn = DateTime.UtcNow;
-                company.CreatedBy = loggingProperties.UserID;
-                company.ModifiedBy = loggingProperties.UserID;
+                company.CreatedBy = externalUser;
+                company.ModifiedBy = externalUser;
 
                 if (company.Address != null)
                 {
                     company.Address.CreatedOn = DateTime.UtcNow;
                     company.Address.ModifiedOn = DateTime.UtcNow;
-                    company.Address.CreatedBy = loggingProperties.UserID;
-                    company.Address.ModifiedBy = loggingProperties.UserID;
+                    company.Address.CreatedBy = externalUser;
+                    company.Address.ModifiedBy = externalUser;
                 }
 
                 await _companyRepository.CreateAsync(loggingProperties, company, cancellationToken);
@@ -103,15 +105,15 @@ namespace LeadTracker.Services
                 // 5. Map Primary User (Admin) details using AutoMapper
                 var user = _mapper.Map<Users>(dto.User);
                 user.Password = _encryption.EncryptString(dto.User.Password);
+                user.AuthProvider = AuthProvider.Local;
                 user.Role = UserRole.Admin;
-                user.Status = UserStatus.Active;
+                user.Status = UserStatus.IsPending;
                 user.CompanyId = company.Id;
                 user.CreatedOn = DateTime.UtcNow;
                 user.ModifiedOn = DateTime.UtcNow;
                 user.PasswordUpdateOn = DateTime.UtcNow;
-                user.LastLogin = DateTime.UtcNow;
-                user.CreatedBy = loggingProperties.UserID;
-                user.ModifiedBy = loggingProperties.UserID;
+                user.CreatedBy = externalUser;
+                user.ModifiedBy = externalUser;
 
                 try
                 {
@@ -121,7 +123,7 @@ namespace LeadTracker.Services
                 {
                     _logger.Enrich(loggingProperties)
                         .Error("User creation failed, performing rollback by deleting Company '{CompanyId}'. Error: {Error}", company.Id, ex.Message);
-                    
+
                     try
                     {
                         await _companyRepository.DeleteAsync(loggingProperties, company.Id, cancellationToken);
@@ -135,10 +137,26 @@ namespace LeadTracker.Services
                     throw;
                 }
 
-                // 6. Send welcome emails (dummy emails as notification list)
+                // 6. Generate, save, and send OTP for email verification
                 try
                 {
-                    await _emailService.SendInviteEmailAsync(loggingProperties, dto.User.Email, $"Welcome to {company.CompanyName}", cancellationToken);
+                    var otp = Random.Shared.Next(100000, 999999).ToString("D6");
+                    var userOtp = new UserOtp
+                    {
+                        UserId = user.Id,
+                        Email = user.Email,
+                        OtpCode = otp,
+                        OtpExpiry = DateTime.UtcNow.AddMinutes(5),
+                        IpAddress = string.Empty,
+                        Attempts = 0,
+                        IsUsed = false,
+                        CreatedOn = DateTime.UtcNow,
+                        ModifiedOn = DateTime.UtcNow,
+                        CreatedBy = externalUser,
+                        ModifiedBy = externalUser
+                    };
+                    await _userOtpRepository.CreateAsync(loggingProperties, userOtp, cancellationToken);
+                    await _emailService.SendOtpEmailAsync(loggingProperties, user.Email, otp, cancellationToken);
 
                     foreach (var dummyEmail in DummyEmailList)
                     {
@@ -148,7 +166,7 @@ namespace LeadTracker.Services
                 catch (Exception emailEx)
                 {
                     _logger.Enrich(loggingProperties)
-                        .Warning("Failed to send registration confirmation emails: {Error}", emailEx.Message);
+                        .Warning("Failed to send OTP verification email: {Error}", emailEx.Message);
                 }
 
                 return company;
@@ -189,7 +207,7 @@ namespace LeadTracker.Services
             }
         }
 
-        public async Task<List<Company>> GetCompaniesAsync(LoggingProperties loggingProperties, CompanyFilterDto filter, CancellationToken cancellationToken = default)
+        public async Task<ListResponseDto> GetCompaniesAsync(LoggingProperties loggingProperties, CompanyFilterDto filter, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
@@ -197,7 +215,18 @@ namespace LeadTracker.Services
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionStart, nameof(GetCompaniesAsync), watch.ElapsedMilliseconds);
 
-                return await _companyRepository.GetCompaniesAsync(loggingProperties, filter, cancellationToken);
+                var (companies, totalCount) = await _companyRepository.GetCompaniesAsync(loggingProperties, filter, cancellationToken);
+
+                int totalPages = filter.PageSize > 0
+                    ? (int)Math.Ceiling((double)totalCount / filter.PageSize)
+                    : 0;
+
+                return new ListResponseDto
+                {
+                    Items = companies,
+                    TotalCount = totalCount,
+                    TotalPages = totalPages
+                };
             }
             catch (Exception ex)
             {

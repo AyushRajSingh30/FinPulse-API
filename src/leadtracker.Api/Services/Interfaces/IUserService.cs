@@ -1,5 +1,6 @@
 using leadtracker.Api.Model.Common;
 using leadtracker.Api.Model.Entity;
+using leadtracker.Api.Model.ResponseDto;
 using LeadTracker.Model.RequestDto;
 
 namespace LeadTracker.Services.Interface
@@ -45,5 +46,10 @@ namespace LeadTracker.Services.Interface
         /// Asynchronously verifies a user's email address using an OTP.
         /// </summary>
         Task VerifyEmailAsync(LoggingProperties loggingProperties, VerifyOtpRequestDto request, string ipAddress, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Asynchronously retrieves all users matching the filter criteria.
+        /// </summary>
+        Task<ListResponseDto> GetUsersAsync(LoggingProperties loggingProperties, UserFilterDto filter, CancellationToken cancellationToken = default);
     }
 }

@@ -1,11 +1,14 @@
 using leadtracker.Api.Common;
 using leadtracker.Api.Model.Common;
 using leadtracker.Api.Model.Entity;
+using leadtracker.Api.Model.ResponseDto;
 using leadtracker.Api.Repository.Interfaces;
 using LeadTracker.Logging;
 using LeadTracker.Model.RequestDto;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 namespace leadtracker.Api.Repository
 {
@@ -107,7 +110,7 @@ namespace leadtracker.Api.Repository
         /// <summary>
         /// Asynchronously retrieves all companies matching the filter criteria.
         /// </summary>
-        public async Task<List<Company>> GetCompaniesAsync(LoggingProperties loggingProperties, CompanyFilterDto filter, CancellationToken cancellationToken = default)
+        public async Task<(List<CompanyListDto> Items, long TotalCount)> GetCompaniesAsync(LoggingProperties loggingProperties, CompanyFilterDto filter, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
@@ -118,14 +121,14 @@ namespace leadtracker.Api.Repository
                 var builder = Builders<Company>.Filter;
                 var mongoFilter = builder.Empty;
 
-                if (!string.IsNullOrEmpty(filter.CompanyName))
+                if (!string.IsNullOrEmpty(filter.SearchQuery))
                 {
-                    mongoFilter = builder.And(mongoFilter, builder.Regex(c => c.CompanyName, new MongoDB.Bson.BsonRegularExpression(filter.CompanyName, "i")));
-                }
-
-                if (!string.IsNullOrEmpty(filter.CompanyEmail))
-                {
-                    mongoFilter = builder.And(mongoFilter, builder.Regex(c => c.CompanyEmail, new MongoDB.Bson.BsonRegularExpression(filter.CompanyEmail, "i")));
+                    var searchRegex = new MongoDB.Bson.BsonRegularExpression($"^{Regex.Escape(filter.SearchQuery)}", "i");
+                    var searchFilter = builder.Or(
+                        builder.Regex(c => c.CompanyName, searchRegex),
+                        builder.Regex(c => c.CompanyEmail, searchRegex)
+                    );
+                    mongoFilter = builder.And(mongoFilter, searchFilter);
                 }
 
                 if (filter.Status.HasValue)
@@ -133,10 +136,34 @@ namespace leadtracker.Api.Repository
                     mongoFilter = builder.And(mongoFilter, builder.Eq(c => c.Status, filter.Status.Value));
                 }
 
-                return await Collection.Find(mongoFilter)
+                var totalCount = await Collection.CountDocumentsAsync(mongoFilter, cancellationToken: cancellationToken);
+
+                var items = await Collection.Aggregate()
+                    .Match(mongoFilter)
                     .Skip((filter.PageNumber - 1) * filter.PageSize)
                     .Limit(filter.PageSize)
+                    .Project<CompanyListDto>(new BsonDocument
+                    {
+                        { "_id", 0 },
+                        { "Id", new BsonDocument("$toString", "$_id") },
+                        { "CompanyName", "$companyName" },
+                        { "Email", "$companyEmail" },
+                        {
+                            "PhoneNumber", new BsonDocument("$trim", new BsonDocument("input",
+                                new BsonDocument("$concat", new BsonArray
+                                {
+                                    new BsonDocument("$ifNull", new BsonArray { "$phoneCode", "" }),
+                                    " ",
+                                    new BsonDocument("$ifNull", new BsonArray { "$phoneNumber", "" })
+                                })
+                            ))
+                        },
+                        { "Country", new BsonDocument("$ifNull", new BsonArray { "$address.country", "" }) },
+                        { "Status", "$status" }
+                    })
                     .ToListAsync(cancellationToken);
+
+                return (items, totalCount);
             }
             catch (Exception ex)
             {

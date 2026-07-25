@@ -147,6 +147,44 @@ namespace LeadTracker.Controllers
         }
 
         /// <summary>
+        /// Retrieves all users matching the filter criteria.
+        /// </summary>
+        [leadtracker.Api.Authorization.Attributes.Authorize]
+        [ValidatePagination]
+        [HttpGet]
+        public async Task<IActionResult> GetUsers([FromQuery] UserFilterDto filter, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                LoggingHelper.LogRequestReceived(loggingProperties, new { SearchQuery = filter.SearchQuery, Role = filter.Role, Status = filter.Status, CompanyId = filter.CompanyId }, _logger, nameof(GetUsers), watch);
+
+                var listResponse = await _userService.GetUsersAsync(loggingProperties, filter, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.UserFetchSuccess;
+                response.Data = listResponse;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(GetUsers), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(GetUsers), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(GetUsers), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        /// <summary>
         /// Asynchronously updates an existing user, verifying email uniqueness if altered.
         /// </summary>
         [leadtracker.Api.Authorization.Attributes.Authorize]

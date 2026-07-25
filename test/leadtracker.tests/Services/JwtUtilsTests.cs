@@ -111,7 +111,7 @@ namespace test.Services
             // Assert
             Assert.NotNull(result);
             Assert.Equal("user-456", result!.UserId);
-            Assert.Equal(UserRole.User, result.Role);
+            Assert.Equal(UserRole.SaleRep, result.Role);
         }
 
         [Fact]
@@ -126,7 +126,7 @@ namespace test.Services
             // Assert
             Assert.NotNull(result);
             Assert.Equal("user-789", result!.UserId);
-            Assert.Equal(UserRole.User, result.Role);
+            Assert.Equal(UserRole.SaleRep, result.Role);
         }
 
         [Fact]

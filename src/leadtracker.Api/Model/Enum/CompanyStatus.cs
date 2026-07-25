@@ -1,9 +1,10 @@
-﻿namespace leadtracker.Api.Model.Enum
+namespace leadtracker.Api.Model.Enum
 {
     public enum CompanyStatus
     {
-        IsActive = 1,
-        IsDeactivated = 2,
-        IsRejected = 3,
+        IsPending = 1,
+        IsActive = 2,
+        IsDeactivated = 3,
+        IsRejected = 4,
     }
 }

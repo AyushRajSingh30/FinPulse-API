@@ -1,5 +1,6 @@
 using leadtracker.Api.Model.Common;
 using leadtracker.Api.Model.Entity;
+using leadtracker.Api.Model.ResponseDto;
 using LeadTracker.Model.RequestDto;
 
 namespace LeadTracker.Services.Interface
@@ -19,7 +20,7 @@ namespace LeadTracker.Services.Interface
         /// <summary>
         /// Retrieves all companies matching the filter criteria.
         /// </summary>
-        Task<List<Company>> GetCompaniesAsync(LoggingProperties loggingProperties, CompanyFilterDto filter, CancellationToken cancellationToken = default);
+        Task<ListResponseDto> GetCompaniesAsync(LoggingProperties loggingProperties, CompanyFilterDto filter, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Updates a company and its associated primary user's details.

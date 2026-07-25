@@ -3,6 +3,7 @@ using LeadTracker.Controllers;
 using LeadTracker.Exceptions;
 using LeadTracker.Logging;
 using LeadTracker.Model.ResponseDto;
+using leadtracker.Api.Model.ResponseDto;
 using LeadTracker.Model.RequestDto;
 using LeadTracker.Services.Interface;
 using Microsoft.AspNetCore.Http;
@@ -240,13 +241,19 @@ namespace test.Controller
         public async Task GetCompanies_ValidFilter_ReturnsOkWithCompanies()
         {
             // Arrange
-            var filter = new CompanyFilterDto { CompanyName = "Test" };
+            var filter = new CompanyFilterDto { SearchQuery = "Test" };
             SetupHttpContext("GET", "/api/v1/Company");
             var list = new List<Company> { new Company { Id = "1", CompanyName = "Test Company" } };
+            var listResponse = new ListResponseDto
+            {
+                Items = list,
+                TotalCount = 1,
+                TotalPages = 1
+            };
 
             _mockCompanyService
                 .Setup(s => s.GetCompaniesAsync(It.IsAny<LoggingProperties>(), filter, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(list);
+                .ReturnsAsync(listResponse);
 
             // Act
             var result = await _controller.GetCompanies(filter, CancellationToken.None);
@@ -264,7 +271,7 @@ namespace test.Controller
 
             Assert.Equal(AppMessage.CompanyFetchSuccess, (string?)messageProp.GetValue(value));
             Assert.False((bool?)isErrorProp.GetValue(value));
-            Assert.Equal(list, (List<Company>?)dataProp.GetValue(value));
+            Assert.Equal(listResponse, (ListResponseDto?)dataProp.GetValue(value));
         }
     }
 }
