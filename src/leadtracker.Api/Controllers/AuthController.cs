@@ -411,7 +411,7 @@ namespace LeadTracker.Controllers
                 {
                     HttpOnly = true,
                     Secure = true,
-                    SameSite = SameSiteMode.Lax
+                    SameSite = SameSiteMode.None
                     ,
                     Path = "/"
                 });
