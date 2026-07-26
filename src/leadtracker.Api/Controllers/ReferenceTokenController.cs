@@ -36,8 +36,8 @@ namespace LeadTracker.Controllers
             var cookieOptions = new CookieOptions
             {
                 HttpOnly = true,
-                Secure = true,
-                SameSite = SameSiteMode.None, // Required for cross-site requests (localhost -> Azure)
+                Secure = false,
+                SameSite = SameSiteMode.Lax, // Required for cross-site requests (localhost -> Azure)
                 Path = "/",                   // Required so all controller paths can read the cookie
                 Expires = System.DateTime.UtcNow.AddDays(ttlDays)
             };

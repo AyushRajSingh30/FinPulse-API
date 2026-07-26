@@ -33,20 +33,23 @@ namespace leadtracker.Api.Authorization.Jwt
             var authClaims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id),
-                new Claim("Role", user.Role.ToString())
+                new Claim("role", user.Role.ToString())
             };
 
-            // token genearted - issuer: who issue, audience: for what web , app or for allss
+            var secret = this._configuration[Constants.Jwt.Secret];
+            var key = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(secret));
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
             var tokenHandler = new JwtSecurityToken(
-                issuer: this._configuration[Constants.Jwt.Secret],
+                issuer: this._configuration[Constants.Jwt.Issuer],
                 audience: this._configuration[Constants.Jwt.Audience],
                 expires: DateTime.UtcNow.AddMinutes(double.Parse(this._configuration[Constants.Jwt.AccessTokenTtl] ?? "15")),
-                claims: authClaims
+                claims: authClaims,
+                signingCredentials: creds
                 );
 
             return new TokenDto
             {
-                //Converde into Jwt string
                 Token = new JwtSecurityTokenHandler().WriteToken(tokenHandler),
                 ValidTo = tokenHandler.ValidTo,
             };
@@ -65,24 +68,21 @@ namespace leadtracker.Api.Authorization.Jwt
             var key = Encoding.ASCII.GetBytes(secret);
             try
             {
-                // Jwt token validation method
-                tokenHandler.ValidateToken(token, new TokenValidationParameters
+                tokenHandler.ValidateToken(token.Trim(), new TokenValidationParameters
                 {
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = new SymmetricSecurityKey(key),
                     ValidateIssuer = false,
                     ValidateAudience = false,
-                    // set clockskew to zero so tokens expire exactly at token expiration time (instead of 5 minutes later)
                     ClockSkew = TimeSpan.Zero
                 }, out SecurityToken validatedToken);
 
                 var jwtToken = (JwtSecurityToken)validatedToken;
                 var authUser = new AuthUserDto();
 
-                // Add token value in AuthUserDto
                 authUser.UserId = jwtToken.Claims.FirstOrDefault(x => x.Type == ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
-                var roleClaim = jwtToken.Claims.FirstOrDefault(x => x.Type == "role")?.Value;
-                if (!string.IsNullOrEmpty(roleClaim) && Enum.TryParse<UserRole>(roleClaim, out UserRole role))
+                var roleClaim = jwtToken.Claims.FirstOrDefault(x => x.Type.Equals("role", StringComparison.OrdinalIgnoreCase) || x.Type == ClaimTypes.Role)?.Value;
+                if (!string.IsNullOrEmpty(roleClaim) && Enum.TryParse<UserRole>(roleClaim, true, out UserRole role))
                 {
                     authUser.Role = role;
                 }
@@ -90,15 +90,12 @@ namespace leadtracker.Api.Authorization.Jwt
                 {
                     authUser.Role = UserRole.SaleRep;
                 }
-                // Need to add Role in token clame also 
                 return authUser;
             }
             catch (Exception ex)
             {
-                //try to add logs
                 return null;
             }
-
         }
 
         public string GenerateInviteToken(string email)

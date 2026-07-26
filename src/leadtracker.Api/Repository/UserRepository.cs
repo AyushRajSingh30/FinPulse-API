@@ -277,10 +277,9 @@ namespace leadtracker.Api.Repository
                     .Limit(filter.PageSize)
                     .Project<UserListDto>(new BsonDocument
                     {
-                        { "_id", 0 },
-                        { "Id", new BsonDocument("$toString", "$_id") },
+                        { "_id", new BsonDocument("$toString", "$_id") },
                         {
-                            "Name", new BsonDocument("$trim", new BsonDocument("input",
+                            "name", new BsonDocument("$trim", new BsonDocument("input",
                                 new BsonDocument("$concat", new BsonArray
                                 {
                                     new BsonDocument("$ifNull", new BsonArray { "$fName", new BsonDocument("$ifNull", new BsonArray { "$FName", "" }) }),
@@ -289,19 +288,19 @@ namespace leadtracker.Api.Repository
                                 })
                             ))
                         },
-                        { "Email", new BsonDocument("$ifNull", new BsonArray { "$email", new BsonDocument("$ifNull", new BsonArray { "$Email", "" }) }) },
+                        { "email", new BsonDocument("$ifNull", new BsonArray { "$email", new BsonDocument("$ifNull", new BsonArray { "$Email", "" }) }) },
                         {
-                            "PhoneNumber", new BsonDocument("$trim", new BsonDocument("input",
+                            "phoneNumber", new BsonDocument("$trim", new BsonDocument("input",
                                 new BsonDocument("$concat", new BsonArray
                                 {
                                     new BsonDocument("$ifNull", new BsonArray { "$phoneCode", new BsonDocument("$ifNull", new BsonArray { "$PhoneCode", "" }) }),
                                     " ",
-                                    new BsonDocument("$ifNull", new BsonArray { "$phoneNumber", new BsonDocument("$ifNull", new BsonArray { "$PhoneNumber", "" }) })
+                                    new BsonDocument("$ifNull", new BsonArray { "$phoneNumber", new BsonDocument("$ifNull", new BsonArray { "$PhoneNumber", new BsonDocument("$ifNull", new BsonArray { "$phone", new BsonDocument("$ifNull", new BsonArray { "$Phone", "" }) }) }) })
                                 })
                             ))
                         },
-                        { "Role", new BsonDocument("$ifNull", new BsonArray { "$role", "$Role" }) },
-                        { "Status", new BsonDocument("$ifNull", new BsonArray { "$status", "$Status" }) }
+                        { "role", new BsonDocument("$ifNull", new BsonArray { "$role", "$Role" }) },
+                        { "status", new BsonDocument("$ifNull", new BsonArray { "$status", "$Status" }) }
                     })
                     .ToListAsync(cancellationToken);
 

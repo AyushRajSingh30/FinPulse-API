@@ -15,11 +15,18 @@ namespace leadtracker.Api.Middlewares
 
         public async Task Invoke(HttpContext context, IJwtUtils jwtUtils)
         {
-            var token = context.Request.Headers["Authorization"].FirstOrDefault()?.Split(" ").Last();
-            var user = jwtUtils.ValidateJwtToken(token);
-            if (user != null)
+            var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(authHeader))
             {
-                context.Items["User"] = user;
+                var token = authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                    ? authHeader.Substring(7).Trim()
+                    : authHeader.Trim();
+
+                var user = jwtUtils.ValidateJwtToken(token);
+                if (user != null)
+                {
+                    context.Items["User"] = user;
+                }
             }
             await _next(context);
         }

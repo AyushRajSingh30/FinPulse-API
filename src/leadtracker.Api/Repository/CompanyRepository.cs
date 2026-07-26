@@ -144,22 +144,21 @@ namespace leadtracker.Api.Repository
                     .Limit(filter.PageSize)
                     .Project<CompanyListDto>(new BsonDocument
                     {
-                        { "_id", 0 },
-                        { "Id", new BsonDocument("$toString", "$_id") },
-                        { "CompanyName", "$companyName" },
-                        { "Email", "$companyEmail" },
+                        { "_id", new BsonDocument("$toString", "$_id") },
+                        { "companyName", new BsonDocument("$ifNull", new BsonArray { "$companyName", new BsonDocument("$ifNull", new BsonArray { "$CompanyName", "" }) }) },
+                        { "email", new BsonDocument("$ifNull", new BsonArray { "$companyEmail", new BsonDocument("$ifNull", new BsonArray { "$CompanyEmail", new BsonDocument("$ifNull", new BsonArray { "$email", "" }) }) }) },
                         {
-                            "PhoneNumber", new BsonDocument("$trim", new BsonDocument("input",
+                            "phoneNumber", new BsonDocument("$trim", new BsonDocument("input",
                                 new BsonDocument("$concat", new BsonArray
                                 {
-                                    new BsonDocument("$ifNull", new BsonArray { "$phoneCode", "" }),
+                                    new BsonDocument("$ifNull", new BsonArray { "$phoneCode", new BsonDocument("$ifNull", new BsonArray { "$PhoneCode", "" }) }),
                                     " ",
-                                    new BsonDocument("$ifNull", new BsonArray { "$phoneNumber", "" })
+                                    new BsonDocument("$ifNull", new BsonArray { "$phoneNumber", new BsonDocument("$ifNull", new BsonArray { "$PhoneNumber", new BsonDocument("$ifNull", new BsonArray { "$phone", new BsonDocument("$ifNull", new BsonArray { "$Phone", "" }) }) }) })
                                 })
                             ))
                         },
-                        { "Country", new BsonDocument("$ifNull", new BsonArray { "$address.country", "" }) },
-                        { "Status", "$status" }
+                        { "country", new BsonDocument("$ifNull", new BsonArray { "$address.country", new BsonDocument("$ifNull", new BsonArray { "$country", "" }) }) },
+                        { "status", new BsonDocument("$ifNull", new BsonArray { "$status", "$Status" }) }
                     })
                     .ToListAsync(cancellationToken);
 
