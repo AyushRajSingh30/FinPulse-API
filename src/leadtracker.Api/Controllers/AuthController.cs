@@ -410,7 +410,7 @@ namespace LeadTracker.Controllers
                 Response.Cookies.Delete("refreshToken", new CookieOptions
                 {
                     HttpOnly = true,
-                    Secure = false,
+                    Secure = true,
                     SameSite = SameSiteMode.Lax
                     ,
                     Path = "/"
