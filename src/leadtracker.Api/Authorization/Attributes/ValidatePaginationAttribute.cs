@@ -1,4 +1,4 @@
-using leadtracker.Api.Common;
+using leadtracker.Domain.Common;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;

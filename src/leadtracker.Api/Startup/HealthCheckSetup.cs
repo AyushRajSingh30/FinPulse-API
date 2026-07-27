@@ -1,4 +1,4 @@
-using leadtracker.Api.Healthchecks;
+using leadtracker.Infrastructure.Healthchecks;
 using MongoDB.Driver;
 
 namespace leadtracker.Api.Startup

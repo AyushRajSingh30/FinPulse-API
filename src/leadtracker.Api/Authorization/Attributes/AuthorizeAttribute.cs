@@ -1,6 +1,6 @@
-using leadtracker.Api.Common;
-using leadtracker.Api.Model.Common;
-using leadtracker.Api.Model.Enum;
+using leadtracker.Application.DTOs.Common;
+using leadtracker.Domain.Common;
+using leadtracker.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using System.Diagnostics.CodeAnalysis;

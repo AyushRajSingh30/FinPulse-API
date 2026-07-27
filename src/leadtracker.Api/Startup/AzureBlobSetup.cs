@@ -1,6 +1,6 @@
 using Azure.Identity;
 using Azure.Storage.Blobs;
-using leadtracker.Api.Common;
+using leadtracker.Domain.Common;
 
 namespace leadtracker.Api.Startup
 {

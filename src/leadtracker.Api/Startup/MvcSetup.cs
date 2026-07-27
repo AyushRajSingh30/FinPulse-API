@@ -28,7 +28,7 @@ namespace leadtracker.Api.Startup
 
             services.AddAutoMapper(cfg =>
             {
-                cfg.AddProfile<leadtracker.Api.Mapper.MappingProfile>();
+                cfg.AddProfile<leadtracker.Application.Mapper.MappingProfile>();
             });
 
             services.AddCors();

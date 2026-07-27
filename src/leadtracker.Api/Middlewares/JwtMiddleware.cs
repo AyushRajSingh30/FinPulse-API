@@ -1,4 +1,4 @@
-using leadtracker.Api.Authorization.Jwt;
+using leadtracker.Application.Interfaces.Services;
 using System.Diagnostics.CodeAnalysis;
 
 namespace leadtracker.Api.Middlewares

@@ -1,8 +1,8 @@
-using leadtracker.Api.Model.Common;
+using leadtracker.Application.DTOs.Common;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics.CodeAnalysis;
 
-namespace LeadTracker.Controllers
+namespace leadtracker.Api.Controllers
 {
     /// <summary>
     /// Base controller that provides common utility methods for all API controllers, 

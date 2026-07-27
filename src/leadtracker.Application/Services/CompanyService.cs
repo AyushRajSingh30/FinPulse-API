@@ -1,0 +1,372 @@
+using AutoMapper;
+using Microsoft.Extensions.Configuration;
+using leadtracker.Application.DTOs.Common;
+using leadtracker.Application.DTOs.RequestDto;
+using leadtracker.Application.DTOs.ResponseDto;
+using leadtracker.Application.Interfaces.Repositories;
+using leadtracker.Application.Interfaces.Services;
+using leadtracker.Application.Logging;
+using leadtracker.Domain.Common;
+using leadtracker.Domain.Entities;
+using leadtracker.Domain.Enums;
+using leadtracker.Domain.Exceptions;
+using System.Diagnostics;
+
+namespace leadtracker.Application.Services
+{
+    using static leadtracker.Domain.Common.Constants;
+    using ILogger = Serilog.ILogger;
+    using ILoggerProvider = leadtracker.Application.Interfaces.Services.ILoggerProvider;
+
+    public class CompanyService : ICompanyService
+    {
+        private readonly ICompanyRepository _companyRepository;
+        private readonly IUserRepository _userRepository;
+        private readonly IUserOtpRepository _userOtpRepository;
+        private readonly IEncryption _encryption;
+        private readonly IUserService _userService;
+        private readonly IEmailService _emailService;
+        private readonly IMapper _mapper;
+        private readonly IConfiguration _configuration;
+        private readonly ILogger _logger;
+
+        private static readonly List<string> DummyEmailList = new()
+        {
+            "admin-dummy-1@example.com",
+            "admin-dummy-2@example.com",
+            "support-dummy@example.com"
+        };
+
+        public CompanyService(
+            ICompanyRepository companyRepository,
+            IUserRepository userRepository,
+            IUserOtpRepository userOtpRepository,
+            IEncryption encryption,
+            IUserService userService,
+            IEmailService emailService,
+            IMapper mapper,
+            IConfiguration configuration,
+            ILoggerProvider logger)
+        {
+            _companyRepository = companyRepository;
+            _userRepository = userRepository;
+            _userOtpRepository = userOtpRepository;
+            _encryption = encryption;
+            _userService = userService;
+            _emailService = emailService;
+            _mapper = mapper;
+            _configuration = configuration;
+            _logger = logger.GetLogger<CompanyService>();
+        }
+
+        public async Task<Company> RegisterCompanyAsync(LoggingProperties loggingProperties, CompanyRegisterDto dto, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(RegisterCompanyAsync), watch.ElapsedMilliseconds);
+
+                // 1. Validate Company Email Uniqueness
+                var existingCompanyByEmail = await _companyRepository.GetByEmailAsync(loggingProperties, dto.Company.CompanyEmail, cancellationToken);
+                if (existingCompanyByEmail != null)
+                {
+                    throw AppException.Conflict(string.Format(AppMessage.CompanyConflictFormat, dto.Company.CompanyEmail));
+                }
+
+                // 3. Validate Primary User Email Uniqueness
+                var existingUser = await _userRepository.GetByEmailAsync(loggingProperties, dto.User.Email, cancellationToken);
+                if (existingUser != null)
+                {
+                    throw AppException.Conflict(string.Format(AppMessage.UserEmailConflictFormat, dto.User.Email));
+                }
+
+                var externalUser = _configuration[Constants.SystemUsers.ExternalUser] ?? Guid.Empty.ToString();
+
+                // 4. Map Company details using AutoMapper
+                var company = _mapper.Map<Company>(dto.Company);
+                company.Status = CompanyStatus.IsPending;
+                company.LogoUrl = string.Empty;
+                company.CreatedOn = DateTime.UtcNow;
+                company.ModifiedOn = DateTime.UtcNow;
+                company.CreatedBy = externalUser;
+                company.ModifiedBy = externalUser;
+
+                if (company.Address != null)
+                {
+                    company.Address.CreatedOn = DateTime.UtcNow;
+                    company.Address.ModifiedOn = DateTime.UtcNow;
+                    company.Address.CreatedBy = externalUser;
+                    company.Address.ModifiedBy = externalUser;
+                }
+
+                await _companyRepository.CreateAsync(loggingProperties, company, cancellationToken);
+
+                // 5. Map Primary User (Admin) details using AutoMapper
+                var user = _mapper.Map<Users>(dto.User);
+                user.Password = _encryption.EncryptString(dto.User.Password);
+                user.AuthProvider = AuthProvider.Local;
+                user.Role = UserRole.Admin;
+                user.Status = UserStatus.IsPending;
+                user.CompanyId = company.Id;
+                user.CreatedOn = DateTime.UtcNow;
+                user.ModifiedOn = DateTime.UtcNow;
+                user.PasswordUpdateOn = DateTime.UtcNow;
+                user.CreatedBy = externalUser;
+                user.ModifiedBy = externalUser;
+
+                try
+                {
+                    await _userService.CreateUserAsync(loggingProperties, user, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Enrich(loggingProperties)
+                        .Error("User creation failed, performing rollback by deleting Company '{CompanyId}'. Error: {Error}", company.Id, ex.Message);
+
+                    try
+                    {
+                        await _companyRepository.DeleteAsync(loggingProperties, company.Id, cancellationToken);
+                    }
+                    catch (Exception deleteEx)
+                    {
+                        _logger.Enrich(loggingProperties)
+                            .Error("Rollback failed: could not delete Company '{CompanyId}'. Error: {Error}", company.Id, deleteEx.Message);
+                    }
+
+                    throw;
+                }
+
+                // 6. Generate, save, and send OTP for email verification
+                try
+                {
+                    var otp = Random.Shared.Next(100000, 999999).ToString("D6");
+                    var userOtp = new UserOtp
+                    {
+                        UserId = user.Id,
+                        Email = user.Email,
+                        OtpCode = otp,
+                        OtpExpiry = DateTime.UtcNow.AddMinutes(5),
+                        IpAddress = string.Empty,
+                        Attempts = 0,
+                        IsUsed = false,
+                        CreatedOn = DateTime.UtcNow,
+                        ModifiedOn = DateTime.UtcNow,
+                        CreatedBy = externalUser,
+                        ModifiedBy = externalUser
+                    };
+                    await _userOtpRepository.CreateAsync(loggingProperties, userOtp, cancellationToken);
+                    await _emailService.SendOtpEmailAsync(loggingProperties, user.Email, otp, cancellationToken);
+
+                    foreach (var dummyEmail in DummyEmailList)
+                    {
+                        await _emailService.SendInviteEmailAsync(loggingProperties, dummyEmail, $"Welcome notification for {company.CompanyName}", cancellationToken);
+                    }
+                }
+                catch (Exception emailEx)
+                {
+                    _logger.Enrich(loggingProperties)
+                        .Warning("Failed to send OTP verification email: {Error}", emailEx.Message);
+                }
+
+                return company;
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(RegisterCompanyAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(RegisterCompanyAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<Company?> GetCompanyByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(GetCompanyByIdAsync), watch.ElapsedMilliseconds);
+
+                return await _companyRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(GetCompanyByIdAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(GetCompanyByIdAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<ListResponseDto> GetCompaniesAsync(LoggingProperties loggingProperties, CompanyFilterDto filter, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(GetCompaniesAsync), watch.ElapsedMilliseconds);
+
+                var (companies, totalCount) = await _companyRepository.GetCompaniesAsync(loggingProperties, filter, cancellationToken);
+
+                int totalPages = filter.PageSize > 0
+                    ? (int)Math.Ceiling((double)totalCount / filter.PageSize)
+                    : 0;
+
+                return new ListResponseDto
+                {
+                    Items = companies,
+                    TotalCount = totalCount,
+                    TotalPages = totalPages
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(GetCompaniesAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(GetCompaniesAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<Company> UpdateCompanyAsync(LoggingProperties loggingProperties, string id, CompanyRegisterDto dto, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(UpdateCompanyAsync), watch.ElapsedMilliseconds);
+
+                // 1. Retrieve Company
+                var company = await _companyRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+                if (company == null)
+                {
+                    throw AppException.NotFound(string.Format(AppMessage.CompanyNotFoundFormat, id));
+                }
+
+                // 2. Validate Company Name Uniqueness if changed
+                if (!string.Equals(company.CompanyName, dto.Company.CompanyName, StringComparison.OrdinalIgnoreCase))
+                {
+                    var existingByName = await _companyRepository.GetByNameAsync(loggingProperties, dto.Company.CompanyName, cancellationToken);
+                    if (existingByName != null && existingByName.Id != id)
+                    {
+                        throw AppException.Conflict(string.Format(AppMessage.CompanyConflictFormat, dto.Company.CompanyName));
+                    }
+                }
+
+                // 3. Validate Company Email Uniqueness if changed
+                if (!string.Equals(company.CompanyEmail, dto.Company.CompanyEmail, StringComparison.OrdinalIgnoreCase))
+                {
+                    var existingByEmail = await _companyRepository.GetByEmailAsync(loggingProperties, dto.Company.CompanyEmail, cancellationToken);
+                    if (existingByEmail != null && existingByEmail.Id != id)
+                    {
+                        throw AppException.Conflict(string.Format(AppMessage.CompanyConflictFormat, dto.Company.CompanyEmail));
+                    }
+                }
+
+                // 4. Update Company Fields using AutoMapper
+                _mapper.Map(dto.Company, company);
+                company.ModifiedOn = DateTime.UtcNow;
+                company.ModifiedBy = loggingProperties.UserID;
+
+                if (company.Address != null)
+                {
+                    company.Address.ModifiedOn = DateTime.UtcNow;
+                    company.Address.ModifiedBy = loggingProperties.UserID;
+                }
+
+                await _companyRepository.UpdateAsync(loggingProperties, company, cancellationToken);
+
+                // 5. Find and Update the primary admin user associated with this company
+                var user = await _userRepository.GetPrimaryUserByCompanyIdAsync(loggingProperties, id, cancellationToken);
+                if (user != null)
+                {
+                    // Check if User email changed and is in conflict with another user
+                    if (!string.Equals(user.Email, dto.User.Email, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var existingUser = await _userRepository.GetByEmailAsync(loggingProperties, dto.User.Email, cancellationToken);
+                        if (existingUser != null && existingUser.Id != user.Id)
+                        {
+                            throw AppException.Conflict(string.Format(AppMessage.UserEmailConflictFormat, dto.User.Email));
+                        }
+                    }
+
+                    _mapper.Map(dto.User, user);
+                    user.ModifiedOn = DateTime.UtcNow;
+                    user.ModifiedBy = loggingProperties.UserID;
+
+                    if (!string.IsNullOrEmpty(dto.User.Password))
+                    {
+                        user.Password = _encryption.EncryptString(dto.User.Password);
+                        user.PasswordUpdateOn = DateTime.UtcNow;
+                    }
+
+                    await _userRepository.UpdateAsync(loggingProperties, user, cancellationToken);
+                }
+
+                return company;
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(UpdateCompanyAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(UpdateCompanyAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task DeleteCompanyAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(DeleteCompanyAsync), watch.ElapsedMilliseconds);
+
+                // 1. Validate Company existence
+                var company = await _companyRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+                if (company == null)
+                {
+                    throw AppException.NotFound(string.Format(AppMessage.CompanyNotFoundFormat, id));
+                }
+
+                // 2. Retrieve all users associated with this company
+                var users = await _userRepository.GetUsersByCompanyIdAsync(loggingProperties, id, cancellationToken);
+                foreach (var user in users)
+                {
+                    await _userRepository.DeleteAsync(loggingProperties, user.Id, cancellationToken);
+                }
+
+                // 3. Delete Company
+                await _companyRepository.DeleteAsync(loggingProperties, id, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(DeleteCompanyAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(DeleteCompanyAsync), watch.ElapsedMilliseconds);
+            }
+        }
+    }
+}

@@ -2,7 +2,7 @@ using System;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Conventions;
 using MongoDB.Driver;
-using leadtracker.Api.Common;
+using leadtracker.Domain.Common;
 
 namespace leadtracker.Api.Startup
 {

@@ -1,9 +1,8 @@
-using leadtracker.Api.Encryption;
-using leadtracker.Api.Authorization.Jwt;
-using leadtracker.Api.Authorization.SocialAuth;
-using LeadTracker.Services;
-using LeadTracker.Services.Interface;
-using LeadTracker.Logging;
+using leadtracker.Application.Interfaces.Services;
+using leadtracker.Application.Services;
+using leadtracker.Infrastructure.Encryption;
+using leadtracker.Infrastructure.Logging;
+using leadtracker.Infrastructure.Services;
 
 namespace leadtracker.Api.Startup
 {
@@ -21,7 +20,7 @@ namespace leadtracker.Api.Startup
             services.AddScoped<IReferenceTokenService, ReferenceTokenService>();
             services.AddScoped<ISocialTokenValidator, GoogleTokenValidator>();
             services.AddScoped<ISocialTokenValidator, MicrosoftTokenValidator>();
-            services.AddScoped<LeadTracker.Logging.ILoggerProvider, LoggerProvider>();
+            services.AddScoped<leadtracker.Application.Interfaces.Services.ILoggerProvider, LoggerProvider>();
 
             return services;
         }

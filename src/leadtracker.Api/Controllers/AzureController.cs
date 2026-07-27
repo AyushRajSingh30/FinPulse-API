@@ -1,18 +1,20 @@
 using Asp.Versioning;
 using leadtracker.Api.Authorization.Attributes;
-using leadtracker.Api.Common;
-using LeadTracker.Exceptions;
-using LeadTracker.Logging;
-using LeadTracker.Model.ResponseDto;
-using LeadTracker.Services.Interface;
+using leadtracker.Application.DTOs.Common;
+using leadtracker.Application.DTOs.RequestDto;
+using leadtracker.Application.DTOs.ResponseDto;
+using leadtracker.Application.Interfaces.Services;
+using leadtracker.Application.Logging;
+using leadtracker.Domain.Common;
+using leadtracker.Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 using System.Net;
 
-namespace LeadTracker.Controllers
+namespace leadtracker.Api.Controllers
 {
     using ILogger = Serilog.ILogger;
-    using ILoggerProvider = Logging.ILoggerProvider;
+    using ILoggerProvider = leadtracker.Application.Interfaces.Services.ILoggerProvider;
 
     [ApiVersion("1.0")]
     [ApiController]

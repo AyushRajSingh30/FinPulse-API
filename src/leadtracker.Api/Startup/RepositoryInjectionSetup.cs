@@ -1,5 +1,5 @@
-using leadtracker.Api.Repository;
-using leadtracker.Api.Repository.Interfaces;
+using leadtracker.Application.Interfaces.Repositories;
+using leadtracker.Infrastructure.Repositories;
 
 namespace leadtracker.Api.Startup
 {

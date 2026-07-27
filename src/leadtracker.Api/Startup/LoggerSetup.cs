@@ -1,4 +1,4 @@
-using leadtracker.Api.Common;
+using leadtracker.Domain.Common;
 using Serilog;
 
 namespace leadtracker.Api.Startup
