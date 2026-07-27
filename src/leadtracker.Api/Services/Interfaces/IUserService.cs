@@ -8,14 +8,14 @@ namespace LeadTracker.Services.Interface
     public interface IUserService
     {
         /// <summary>
+        /// Asynchronously creates a new user, saving it to the database.
+        /// </summary>
+        Task<Users> CreateUserAsync(LoggingProperties loggingProperties, Users user, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Asynchronously invites a user, generating an invite token and sending an email.
         /// </summary>
         Task InviteUserAsync(LoggingProperties loggingProperties, InviteUserDto dto, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Asynchronously accepts an invite and sets up the user password.
-        /// </summary>
-        Task AcceptInviteAsync(LoggingProperties loggingProperties, AcceptInviteDto dto, string ipAddress, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Asynchronously retrieves a user by their unique identifier.
@@ -23,24 +23,24 @@ namespace LeadTracker.Services.Interface
         Task<Users?> GetUserByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Asynchronously retrieves a user by their email address.
+        /// </summary>
+        Task<Users?> GetByEmailAsync(LoggingProperties loggingProperties, string email, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Asynchronously retrieves all users matching the filter criteria.
+        /// </summary>
+        Task<ListResponseDto> GetUsersAsync(LoggingProperties loggingProperties, UserFilterDto filter, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Asynchronously updates an existing user's information, checking for email conflicts if updated.
         /// </summary>
         Task<Users> UpdateUserAsync(LoggingProperties loggingProperties, string id, UserUpdateDto dto, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Asynchronously deletes a user by their unique identifier.
+        /// Asynchronously accepts an invite and sets up the user password.
         /// </summary>
-        Task<bool> DeleteUserAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Asynchronously creates a new user, saving it to the database.
-        /// </summary>
-        Task<Users> CreateUserAsync(LoggingProperties loggingProperties, Users user, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Asynchronously retrieves a user by their email address.
-        /// </summary>
-        Task<Users?> GetByEmailAsync(LoggingProperties loggingProperties, string email, CancellationToken cancellationToken = default);
+        Task AcceptInviteAsync(LoggingProperties loggingProperties, AcceptInviteDto dto, string ipAddress, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Asynchronously verifies a user's email address using an OTP.
@@ -48,8 +48,8 @@ namespace LeadTracker.Services.Interface
         Task VerifyEmailAsync(LoggingProperties loggingProperties, VerifyOtpRequestDto request, string ipAddress, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Asynchronously retrieves all users matching the filter criteria.
+        /// Asynchronously deletes a user by their unique identifier.
         /// </summary>
-        Task<ListResponseDto> GetUsersAsync(LoggingProperties loggingProperties, UserFilterDto filter, CancellationToken cancellationToken = default);
+        Task<bool> DeleteUserAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
     }
 }

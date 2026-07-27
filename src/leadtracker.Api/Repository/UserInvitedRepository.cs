@@ -21,6 +21,34 @@ namespace leadtracker.Api.Repository
             _logger = logger.GetLogger<UserInvitedRepository>();
         }
 
+        public async Task CreateAsync(LoggingProperties loggingProperties, UserInvited userInvited, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(CreateAsync), watch.ElapsedMilliseconds);
+
+                if (!string.IsNullOrEmpty(userInvited.Email))
+                {
+                    userInvited.Email = userInvited.Email.Trim().ToLowerInvariant();
+                }
+
+                await Collection.InsertOneAsync(userInvited, cancellationToken: cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(CreateAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(CreateAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
         public async Task<UserInvited?> GetByTokenAsync(LoggingProperties loggingProperties, string token, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
@@ -67,34 +95,6 @@ namespace leadtracker.Api.Repository
             {
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionEnd, nameof(GetByEmailAsync), watch.ElapsedMilliseconds);
-            }
-        }
-
-        public async Task CreateAsync(LoggingProperties loggingProperties, UserInvited userInvited, CancellationToken cancellationToken = default)
-        {
-            var watch = Stopwatch.StartNew();
-            try
-            {
-                _logger.Enrich(loggingProperties)
-                    .Debug(LogMessages.MethodExecutionStart, nameof(CreateAsync), watch.ElapsedMilliseconds);
-
-                if (!string.IsNullOrEmpty(userInvited.Email))
-                {
-                    userInvited.Email = userInvited.Email.Trim().ToLowerInvariant();
-                }
-
-                await Collection.InsertOneAsync(userInvited, cancellationToken: cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.Enrich(loggingProperties)
-                    .Error(LogMessages.ErrorOccurred, nameof(CreateAsync), ex.Message);
-                throw;
-            }
-            finally
-            {
-                _logger.Enrich(loggingProperties)
-                    .Debug(LogMessages.MethodExecutionEnd, nameof(CreateAsync), watch.ElapsedMilliseconds);
             }
         }
 

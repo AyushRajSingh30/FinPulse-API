@@ -10,6 +10,7 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using leadtracker.Api.Filter;
 
 namespace leadtracker.Api.Repository
 {
@@ -24,6 +25,37 @@ namespace leadtracker.Api.Repository
         public UserRepository(ILoggerProvider logger, IConfiguration configuration, IMongoClient client) : base(configuration, client)
         {
             _logger = logger.GetLogger<UserRepository>();
+        }
+
+        /// <summary>
+        /// Asynchronously creates a new user.
+        /// </summary>
+        public async Task CreateAsync(LoggingProperties loggingProperties, Users user, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(CreateAsync), watch.ElapsedMilliseconds);
+
+                if (!string.IsNullOrEmpty(user.Email))
+                {
+                    user.Email = user.Email.Trim().ToLowerInvariant();
+                }
+
+                await Collection.InsertOneAsync(user, cancellationToken: cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(CreateAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(CreateAsync), watch.ElapsedMilliseconds);
+            }
         }
 
         /// <summary>
@@ -78,97 +110,6 @@ namespace leadtracker.Api.Repository
             {
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionEnd, nameof(GetByEmailAsync), watch.ElapsedMilliseconds);
-            }
-        }
-
-        /// <summary>
-        /// Asynchronously creates a new user.
-        /// </summary>
-        public async Task CreateAsync(LoggingProperties loggingProperties, Users user, CancellationToken cancellationToken = default)
-        {
-            var watch = Stopwatch.StartNew();
-            try
-            {
-                _logger.Enrich(loggingProperties)
-                    .Debug(LogMessages.MethodExecutionStart, nameof(CreateAsync), watch.ElapsedMilliseconds);
-
-                if (!string.IsNullOrEmpty(user.Email))
-                {
-                    user.Email = user.Email.Trim().ToLowerInvariant();
-                }
-
-                await Collection.InsertOneAsync(user, cancellationToken: cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.Enrich(loggingProperties)
-                    .Error(LogMessages.ErrorOccurred, nameof(CreateAsync), ex.Message);
-                throw;
-            }
-            finally
-            {
-                _logger.Enrich(loggingProperties)
-                    .Debug(LogMessages.MethodExecutionEnd, nameof(CreateAsync), watch.ElapsedMilliseconds);
-            }
-        }
-
-        /// <summary>
-        /// Asynchronously updates an existing user.
-        /// </summary>
-        public async Task UpdateAsync(LoggingProperties loggingProperties, Users user, CancellationToken cancellationToken = default)
-        {
-            var watch = Stopwatch.StartNew();
-            try
-            {
-                _logger.Enrich(loggingProperties)
-                    .Debug(LogMessages.MethodExecutionStart, nameof(UpdateAsync), watch.ElapsedMilliseconds);
-
-                if (!string.IsNullOrEmpty(user.Email))
-                {
-                    user.Email = user.Email.Trim().ToLowerInvariant();
-                }
-
-                var filter = Builders<Users>.Filter.Eq(u => u.Id, user.Id);
-                await Collection.ReplaceOneAsync(filter, user, cancellationToken: cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.Enrich(loggingProperties)
-                    .Error(LogMessages.ErrorOccurred, nameof(UpdateAsync), ex.Message);
-                throw;
-            }
-            finally
-            {
-                _logger.Enrich(loggingProperties)
-                    .Debug(LogMessages.MethodExecutionEnd, nameof(UpdateAsync), watch.ElapsedMilliseconds);
-            }
-        }
-
-        /// <summary>
-        /// Asynchronously deletes a user by their ID.
-        /// </summary>
-        public async Task<bool> DeleteAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
-        {
-            var watch = Stopwatch.StartNew();
-            try
-            {
-                _logger.Enrich(loggingProperties)
-                    .Debug(LogMessages.MethodExecutionStart, nameof(DeleteAsync), watch.ElapsedMilliseconds);
-
-                var filter = Builders<Users>.Filter.Eq(u => u.Id, id);
-                var result = await Collection.DeleteOneAsync(filter, cancellationToken: cancellationToken);
-                return result.DeletedCount > 0;
-            }
-            catch (Exception ex)
-            {
-                _logger.Enrich(loggingProperties)
-                    .Error(LogMessages.ErrorOccurred, nameof(DeleteAsync), ex.Message);
-                throw;
-            }
-            finally
-            {
-                _logger.Enrich(loggingProperties)
-                    .Debug(LogMessages.MethodExecutionEnd, nameof(DeleteAsync), watch.ElapsedMilliseconds);
             }
         }
 
@@ -240,34 +181,7 @@ namespace leadtracker.Api.Repository
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionStart, nameof(GetUsersAsync), watch.ElapsedMilliseconds);
 
-                var builder = Builders<Users>.Filter;
-                var mongoFilter = builder.Empty;
-
-                if (!string.IsNullOrEmpty(filter.SearchQuery))
-                {
-                    var searchRegex = new MongoDB.Bson.BsonRegularExpression($"^{Regex.Escape(filter.SearchQuery)}", "i");
-                    var searchFilter = builder.Or(
-                        builder.Regex(u => u.FName, searchRegex),
-                        builder.Regex(u => u.LName, searchRegex),
-                        builder.Regex(u => u.Email, searchRegex)
-                    );
-                    mongoFilter = builder.And(mongoFilter, searchFilter);
-                }
-
-                if (filter.Role.HasValue)
-                {
-                    mongoFilter = builder.And(mongoFilter, builder.Eq(u => u.Role, filter.Role.Value));
-                }
-
-                if (filter.Status.HasValue)
-                {
-                    mongoFilter = builder.And(mongoFilter, builder.Eq(u => u.Status, filter.Status.Value));
-                }
-
-                if (!string.IsNullOrEmpty(filter.CompanyId))
-                {
-                    mongoFilter = builder.And(mongoFilter, builder.Eq(u => u.CompanyId, filter.CompanyId));
-                }
+                var mongoFilter = User.BuildFilter(filter);
 
                 var totalCount = await Collection.CountDocumentsAsync(mongoFilter, cancellationToken: cancellationToken);
 
@@ -316,6 +230,66 @@ namespace leadtracker.Api.Repository
             {
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionEnd, nameof(GetUsersAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously updates an existing user.
+        /// </summary>
+        public async Task UpdateAsync(LoggingProperties loggingProperties, Users user, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(UpdateAsync), watch.ElapsedMilliseconds);
+
+                if (!string.IsNullOrEmpty(user.Email))
+                {
+                    user.Email = user.Email.Trim().ToLowerInvariant();
+                }
+
+                var filter = Builders<Users>.Filter.Eq(u => u.Id, user.Id);
+                await Collection.ReplaceOneAsync(filter, user, cancellationToken: cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(UpdateAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(UpdateAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously deletes a user by their ID.
+        /// </summary>
+        public async Task<bool> DeleteAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(DeleteAsync), watch.ElapsedMilliseconds);
+
+                var filter = Builders<Users>.Filter.Eq(u => u.Id, id);
+                var result = await Collection.DeleteOneAsync(filter, cancellationToken: cancellationToken);
+                return result.DeletedCount > 0;
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(DeleteAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(DeleteAsync), watch.ElapsedMilliseconds);
             }
         }
     }

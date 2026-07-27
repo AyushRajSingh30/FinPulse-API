@@ -1,13 +1,17 @@
 using leadtracker.Api.Model.Common;
 using leadtracker.Api.Model.Entity;
 using LeadTracker.Model.RequestDto;
-
 using leadtracker.Api.Model.ResponseDto;
 
 namespace leadtracker.Api.Repository.Interfaces
 {
     public interface IUserRepository
     {
+        /// <summary>
+        /// Asynchronously creates a new user.
+        /// </summary>
+        Task CreateAsync(LoggingProperties loggingProperties, Users user, CancellationToken cancellationToken = default);
+
         /// <summary>
         /// Asynchronously finds a user by their ID.
         /// </summary>
@@ -17,21 +21,6 @@ namespace leadtracker.Api.Repository.Interfaces
         /// Asynchronously finds a user by their email address.
         /// </summary>
         Task<Users?> GetByEmailAsync(LoggingProperties loggingProperties, string email, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Asynchronously creates a new user.
-        /// </summary>
-        Task CreateAsync(LoggingProperties loggingProperties, Users user, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Asynchronously updates an existing user.
-        /// </summary>
-        Task UpdateAsync(LoggingProperties loggingProperties, Users user, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Asynchronously deletes a user by their ID.
-        /// </summary>
-        Task<bool> DeleteAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Asynchronously finds the primary admin user for a company.
@@ -47,5 +36,15 @@ namespace leadtracker.Api.Repository.Interfaces
         /// Asynchronously retrieves all users matching the filter criteria along with total count.
         /// </summary>
         Task<(List<UserListDto> Items, long TotalCount)> GetUsersAsync(LoggingProperties loggingProperties, UserFilterDto filter, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Asynchronously updates an existing user.
+        /// </summary>
+        Task UpdateAsync(LoggingProperties loggingProperties, Users user, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Asynchronously deletes a user by their ID.
+        /// </summary>
+        Task<bool> DeleteAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
     }
 }

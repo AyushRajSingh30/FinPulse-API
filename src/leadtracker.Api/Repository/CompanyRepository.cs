@@ -26,6 +26,32 @@ namespace leadtracker.Api.Repository
         }
 
         /// <summary>
+        /// Asynchronously creates a new company.
+        /// </summary>
+        public async Task CreateAsync(LoggingProperties loggingProperties, Company company, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(CreateAsync), watch.ElapsedMilliseconds);
+
+                await Collection.InsertOneAsync(company, cancellationToken: cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(CreateAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(CreateAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
         /// Asynchronously finds a company by their ID.
         /// </summary>
         public async Task<Company?> GetByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
@@ -118,23 +144,7 @@ namespace leadtracker.Api.Repository
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionStart, nameof(GetCompaniesAsync), watch.ElapsedMilliseconds);
 
-                var builder = Builders<Company>.Filter;
-                var mongoFilter = builder.Empty;
-
-                if (!string.IsNullOrEmpty(filter.SearchQuery))
-                {
-                    var searchRegex = new MongoDB.Bson.BsonRegularExpression($"^{Regex.Escape(filter.SearchQuery)}", "i");
-                    var searchFilter = builder.Or(
-                        builder.Regex(c => c.CompanyName, searchRegex),
-                        builder.Regex(c => c.CompanyEmail, searchRegex)
-                    );
-                    mongoFilter = builder.And(mongoFilter, searchFilter);
-                }
-
-                if (filter.Status.HasValue)
-                {
-                    mongoFilter = builder.And(mongoFilter, builder.Eq(c => c.Status, filter.Status.Value));
-                }
+                var mongoFilter = leadtracker.Api.Filter.Company.BuildFilter(filter);
 
                 var totalCount = await Collection.CountDocumentsAsync(mongoFilter, cancellationToken: cancellationToken);
 
@@ -174,32 +184,6 @@ namespace leadtracker.Api.Repository
             {
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionEnd, nameof(GetCompaniesAsync), watch.ElapsedMilliseconds);
-            }
-        }
-
-        /// <summary>
-        /// Asynchronously creates a new company.
-        /// </summary>
-        public async Task CreateAsync(LoggingProperties loggingProperties, Company company, CancellationToken cancellationToken = default)
-        {
-            var watch = Stopwatch.StartNew();
-            try
-            {
-                _logger.Enrich(loggingProperties)
-                    .Debug(LogMessages.MethodExecutionStart, nameof(CreateAsync), watch.ElapsedMilliseconds);
-
-                await Collection.InsertOneAsync(company, cancellationToken: cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.Enrich(loggingProperties)
-                    .Error(LogMessages.ErrorOccurred, nameof(CreateAsync), ex.Message);
-                throw;
-            }
-            finally
-            {
-                _logger.Enrich(loggingProperties)
-                    .Debug(LogMessages.MethodExecutionEnd, nameof(CreateAsync), watch.ElapsedMilliseconds);
             }
         }
 
