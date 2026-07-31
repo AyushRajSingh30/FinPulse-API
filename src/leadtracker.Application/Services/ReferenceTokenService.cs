@@ -19,17 +19,20 @@ namespace leadtracker.Application.Services
         private readonly IUserRepository _userRepository;
         private readonly IJwtUtils _jwtUtils;
         private readonly ILogger _logger;
+        private readonly IRolePermissionService _rolePermissionService;
 
         public ReferenceTokenService(
             IRefreshTokenRepository refreshTokenRepository,
             IUserRepository userRepository,
             IJwtUtils jwtUtils,
-            ILoggerProvider logger)
+            ILoggerProvider logger,
+            IRolePermissionService rolePermissionService)
         {
             _refreshTokenRepository = refreshTokenRepository;
             _userRepository = userRepository;
             _jwtUtils = jwtUtils;
             _logger = logger.GetLogger<ReferenceTokenService>();
+            _rolePermissionService = rolePermissionService;
         }
 
         /// <summary>
@@ -62,13 +65,15 @@ namespace leadtracker.Application.Services
                 var tokenDto = _jwtUtils.GeneratedJwtToken(user);
                 var newRefreshToken = await _jwtUtils.GenerateRefreshTokenAsync(ipAddress, user, refreshToken.Expires, cancellationToken);
                 await _refreshTokenRepository.CreateAsync(loggingProperties, newRefreshToken, cancellationToken);
+                var permissions = await _rolePermissionService.GetUserPermissionsAsync(loggingProperties, user.Id, cancellationToken);
 
                 return new LoginResponseDto
                 {
                     IsTwoFactorRequired = false,
                     Token = tokenDto.Token,
                     ValidTo = tokenDto.ValidTo,
-                    RefreshToken = newRefreshToken.Token
+                    RefreshToken = newRefreshToken.Token,
+                    Permissions = permissions
                 };
             }
             catch (Exception ex)

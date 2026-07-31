@@ -32,6 +32,7 @@ namespace leadtracker.Application.Services
         private readonly IConfiguration _configuration;
         private readonly IEnumerable<ISocialTokenValidator> _socialTokenValidators;
         private readonly IMapper _mapper;
+        private readonly IRolePermissionService _rolePermissionService;
 
         public AuthService(
             IUserRepository userRepository,
@@ -46,7 +47,8 @@ namespace leadtracker.Application.Services
             ILoggerProvider logger,
             IConfiguration configuration,
             IEnumerable<ISocialTokenValidator> socialTokenValidators,
-            IMapper mapper)
+            IMapper mapper,
+            IRolePermissionService rolePermissionService)
         {
             _userRepository = userRepository;
             _companyRepository = companyRepository;
@@ -61,6 +63,7 @@ namespace leadtracker.Application.Services
             _configuration = configuration;
             _socialTokenValidators = socialTokenValidators;
             _mapper = mapper;
+            _rolePermissionService = rolePermissionService;
         }
 
         /// <summary>
@@ -598,13 +601,15 @@ namespace leadtracker.Application.Services
             var tokenDto = _jwtUtils.GeneratedJwtToken(user);
             var refreshToken = await _jwtUtils.GenerateRefreshTokenAsync(ipAddress, user, cancellationToken: cancellationToken);
             await _refreshTokenRepository.CreateAsync(loggingProperties, refreshToken, cancellationToken);
+            var permissions = await _rolePermissionService.GetUserPermissionsAsync(loggingProperties, user.Id, cancellationToken);
 
             return new LoginResponseDto
             {
                 IsTwoFactorRequired = false,
                 Token = tokenDto.Token,
                 ValidTo = tokenDto.ValidTo,
-                RefreshToken = refreshToken.Token
+                RefreshToken = refreshToken.Token,
+                Permissions = permissions
             };
         }
 
