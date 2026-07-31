@@ -16,6 +16,7 @@ namespace leadtracker.Api.Startup
             services.AddScoped<ICompanyService, CompanyService>();
             services.AddScoped<IEncryption, Encrypt>();
             services.AddScoped<IEmailService, EmailService>();
+            services.AddScoped<IRolePermissionService, RolePermissionService>();
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IReferenceTokenService, ReferenceTokenService>();
             services.AddScoped<ISocialTokenValidator, GoogleTokenValidator>();
