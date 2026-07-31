@@ -146,6 +146,46 @@ namespace leadtracker.Application.Tests.Services
         }
 
         [Fact]
+        public async Task GetUserDetailedByIdAsync_UserExists_ReturnsUserDetailDto()
+        {
+            // Arrange
+            var userId = "12345";
+            var expectedDto = new UserDetailDto { Id = userId, Name = "John Doe", Email = "john@example.com", Role = UserRole.Admin, Status = UserStatus.Active, CompanyName = "Acme Inc" };
+            var loggingProperties = new LoggingProperties { CorrelationId = Guid.NewGuid(), EndPoint = "/api/User" };
+
+            _mockUserRepository
+                .Setup(r => r.GetUserDetailedByIdAsync(loggingProperties, userId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(expectedDto);
+
+            // Act
+            var result = await _service.GetUserDetailedByIdAsync(loggingProperties, userId, CancellationToken.None);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Equal(userId, result.Id);
+            Assert.Equal("John Doe", result.Name);
+            Assert.Equal("Acme Inc", result.CompanyName);
+        }
+
+        [Fact]
+        public async Task GetUserDetailedByIdAsync_UserDoesNotExist_ReturnsNull()
+        {
+            // Arrange
+            var userId = "nonexistent";
+            var loggingProperties = new LoggingProperties { CorrelationId = Guid.NewGuid(), EndPoint = "/api/User" };
+
+            _mockUserRepository
+                .Setup(r => r.GetUserDetailedByIdAsync(loggingProperties, userId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((UserDetailDto?)null);
+
+            // Act
+            var result = await _service.GetUserDetailedByIdAsync(loggingProperties, userId, CancellationToken.None);
+
+            // Assert
+            Assert.Null(result);
+        }
+
+        [Fact]
         public async Task GetByEmailAsync_Success_ReturnsUser()
         {
             // Arrange

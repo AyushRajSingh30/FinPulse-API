@@ -28,6 +28,7 @@ namespace leadtracker.Api.Tests.Controller
         private readonly Mock<ILoggerProvider> _mockLoggerProvider;
         private readonly Mock<ILogger> _mockLogger;
         private readonly Mock<Microsoft.Extensions.Configuration.IConfiguration> _mockConfiguration;
+        private readonly Mock<Microsoft.Extensions.Hosting.IHostEnvironment> _mockHostEnvironment;
         private readonly AuthController _controller;
 
         public AuthControllerTests()
@@ -37,8 +38,10 @@ namespace leadtracker.Api.Tests.Controller
             _mockLoggerProvider = new Mock<ILoggerProvider>();
             _mockLogger = new Mock<ILogger>();
             _mockConfiguration = new Mock<Microsoft.Extensions.Configuration.IConfiguration>();
+            _mockHostEnvironment = new Mock<Microsoft.Extensions.Hosting.IHostEnvironment>();
 
             _mockConfiguration.Setup(c => c[Constants.Jwt.RefreshTokenTtl]).Returns("2");
+            _mockHostEnvironment.Setup(e => e.EnvironmentName).Returns("Development");
 
             _mockLogger
                 .Setup(l => l.ForContext(It.IsAny<string>(), It.IsAny<object>(), It.IsAny<bool>()))
@@ -48,7 +51,7 @@ namespace leadtracker.Api.Tests.Controller
                 .Setup(p => p.GetLogger<AuthController>())
                 .Returns(_mockLogger.Object);
 
-            _controller = new AuthController(_mockLoggerProvider.Object, _mockAuthService.Object, _mockConfiguration.Object)
+            _controller = new AuthController(_mockLoggerProvider.Object, _mockAuthService.Object, _mockConfiguration.Object, _mockHostEnvironment.Object)
             {
                 ControllerContext = new ControllerContext
                 {

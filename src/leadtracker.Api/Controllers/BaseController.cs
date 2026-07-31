@@ -29,7 +29,8 @@ namespace leadtracker.Api.Controllers
                 CorrelationId = Guid.NewGuid(),
                 HttpMethod = HttpContext.Request.Method,
                 EndPoint = HttpContext.Request.Path,
-                UserID = authUser?.UserId ?? string.Empty
+                UserID = authUser?.UserId ?? string.Empty,
+                CompanyId = authUser?.CompanyId ?? string.Empty
             };
         }
     }

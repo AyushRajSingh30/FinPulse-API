@@ -87,6 +87,71 @@ namespace leadtracker.Infrastructure.Repositories
         }
 
         /// <summary>
+        /// Asynchronously retrieves detailed user information by ID with company and owner lookups.
+        /// </summary>
+        public async Task<UserDetailDto?> GetUserDetailedByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(GetUserDetailedByIdAsync), watch.ElapsedMilliseconds);
+
+                var filter = Builders<Users>.Filter.Eq(u => u.Id, id);
+                var pipeline = Collection.Aggregate()
+                    .Match(filter)
+                    .Lookup<Company, BsonDocument>(
+                        Constants.Collection.Company,
+                        "CompanyId",
+                        "_id",
+                        "companyDocs"
+                    )
+                    .Project<UserDetailDto>(new BsonDocument
+                    {
+                        { "_id", new BsonDocument("$toString", "$_id") },
+                        {
+                            "name", new BsonDocument("$trim", new BsonDocument("input",
+                                new BsonDocument("$concat", new BsonArray
+                                {
+                                    new BsonDocument("$ifNull", new BsonArray { "$fName", new BsonDocument("$ifNull", new BsonArray { "$FName", "" }) }),
+                                    " ",
+                                    new BsonDocument("$ifNull", new BsonArray { "$lName", new BsonDocument("$ifNull", new BsonArray { "$LName", "" }) })
+                                })
+                            ))
+                        },
+                        { "email", 1 },
+                        { "role", 1 },
+                        { "status", 1 },
+                        { "phoneCode", new BsonDocument("$ifNull", new BsonArray { "$phoneCode", "$PhoneCode" }) },
+                        { "phoneNumber", new BsonDocument("$ifNull", new BsonArray { "$phoneNumber", new BsonDocument("$ifNull", new BsonArray { "$PhoneNumber", new BsonDocument("$ifNull", new BsonArray { "$phone", "$Phone" }) }) }) },
+                        { "designation", new BsonDocument("$ifNull", new BsonArray { "$designation", "$Designation" }) },
+                        { "profilePicture", new BsonDocument("$ifNull", new BsonArray { "$profilePicture", "$ProfilePicture" }) },
+                        { "authProvider", 1 },
+                        {
+                            "companyName", new BsonDocument("$ifNull", new BsonArray
+                            {
+                                new BsonDocument("$arrayElemAt", new BsonArray { "$companyDocs.companyName", 0 }),
+                                new BsonDocument("$arrayElemAt", new BsonArray { "$companyDocs.CompanyName", 0 })
+                            })
+                        }
+                    });
+
+                return await pipeline.FirstOrDefaultAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(GetUserDetailedByIdAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(GetUserDetailedByIdAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
         /// Asynchronously finds a user by their email address.
         /// </summary>
         public async Task<Users?> GetByEmailAsync(LoggingProperties loggingProperties, string email, CancellationToken cancellationToken = default)

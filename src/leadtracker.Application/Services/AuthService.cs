@@ -429,6 +429,7 @@ namespace leadtracker.Application.Services
                     var lName = nameParts.Length > 1 ? nameParts[1] : "";
 
                     var externalUser = _configuration[Constants.SystemUsers.ExternalUser] ?? Guid.Empty.ToString();
+                    var externalCompanyId = _configuration[Constants.SystemUsers.ExternalCompanyId] ?? Guid.Empty.ToString();
 
                     user = new Users
                     {
@@ -448,7 +449,8 @@ namespace leadtracker.Application.Services
                         ProviderUserId = userInfo.ProviderUserId,
                         ProfilePicture = userInfo.ProfilePicture,
                         CreatedBy = externalUser,
-                        ModifiedBy = externalUser
+                        ModifiedBy = externalUser,
+                        CompanyId = externalCompanyId
                     };
 
                     await _userService.CreateUserAsync(loggingProperties, user, cancellationToken);
@@ -598,6 +600,7 @@ namespace leadtracker.Application.Services
         /// </summary>
         private async Task<LoginResponseDto> GenerateAuthResponseAsync(LoggingProperties loggingProperties, Users user, string ipAddress, CancellationToken cancellationToken)
         {
+            var userDetails = await _userService.GetUserDetailedByIdAsync(loggingProperties, user.Id, cancellationToken);
             var tokenDto = _jwtUtils.GeneratedJwtToken(user);
             var refreshToken = await _jwtUtils.GenerateRefreshTokenAsync(ipAddress, user, cancellationToken: cancellationToken);
             await _refreshTokenRepository.CreateAsync(loggingProperties, refreshToken, cancellationToken);
@@ -609,7 +612,8 @@ namespace leadtracker.Application.Services
                 Token = tokenDto.Token,
                 ValidTo = tokenDto.ValidTo,
                 RefreshToken = refreshToken.Token,
-                Permissions = permissions
+                Permissions = permissions,
+                User = userDetails
             };
         }
 

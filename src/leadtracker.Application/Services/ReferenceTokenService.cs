@@ -58,6 +58,8 @@ namespace leadtracker.Application.Services
                     throw AppException.Unauthorized(AppMessage.UserAccountLockedOrNotFound);
                 }
 
+                var userDetails = await _userRepository.GetUserDetailedByIdAsync(loggingProperties, user.Id, cancellationToken);
+
                 // Revoke old refresh token (Token Rotation)
                 await _refreshTokenRepository.DeleteByTokenAsync(loggingProperties, token, cancellationToken);
 
@@ -73,7 +75,8 @@ namespace leadtracker.Application.Services
                     Token = tokenDto.Token,
                     ValidTo = tokenDto.ValidTo,
                     RefreshToken = newRefreshToken.Token,
-                    Permissions = permissions
+                    Permissions = permissions,
+                    User = userDetails
                 };
             }
             catch (Exception ex)
