@@ -19,6 +19,11 @@ namespace leadtracker.Application.Interfaces.Repositories
         Task<Users?> GetByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Asynchronously retrieves detailed user information by ID with company and owner lookups.
+        /// </summary>
+        Task<UserDetailDto?> GetUserDetailedByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Asynchronously finds a user by their email address.
         /// </summary>
         Task<Users?> GetByEmailAsync(LoggingProperties loggingProperties, string email, CancellationToken cancellationToken = default);

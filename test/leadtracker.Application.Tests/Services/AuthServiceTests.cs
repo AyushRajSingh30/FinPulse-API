@@ -48,6 +48,7 @@ namespace leadtracker.Application.Tests.Services
         private readonly Mock<IMongoDatabase> _mockMongoDatabase;
         private readonly Mock<IMongoCollection<RefreshToken>> _mockMongoCollection;
         private readonly Mock<IMapper> _mockMapper;
+        private readonly Mock<IRolePermissionService> _mockRolePermissionService;
         private readonly AuthService _service;
 
         public AuthServiceTests()
@@ -68,6 +69,7 @@ namespace leadtracker.Application.Tests.Services
             _mockMongoDatabase = new Mock<IMongoDatabase>();
             _mockMongoCollection = new Mock<IMongoCollection<RefreshToken>>();
             _mockMapper = new Mock<IMapper>();
+            _mockRolePermissionService = new Mock<IRolePermissionService>();
 
             _mockMapper.Setup(m => m.Map<Users>(It.IsAny<UserCreateDto>()))
                 .Returns((UserCreateDto dto) => new Users
@@ -128,7 +130,8 @@ namespace leadtracker.Application.Tests.Services
                 _mockLoggerProvider.Object,
                 _mockConfiguration.Object,
                 socialValidators,
-                _mockMapper.Object
+                _mockMapper.Object,
+                _mockRolePermissionService.Object
             );
         }
 
@@ -609,6 +612,51 @@ namespace leadtracker.Application.Tests.Services
             Assert.NotNull(result);
             Assert.Equal("jwt-token", result.Token);
             _mockUserRepository.Verify(r => r.UpdateAsync(loggingProperties, user, It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task SocialLoginAsync_NewUser_AssignsExternalCompanyAndUser()
+        {
+            // Arrange
+            var loggingProperties = new LoggingProperties();
+            var dto = new SocialLoginRequestDto { Provider = AuthProvider.Google, IdToken = "google-token" };
+            var userInfo = new SocialUserInfo { Email = "newgoogle@test.com", Name = "New GoogleUser", ProviderUserId = "sub456" };
+
+            _mockConfiguration.Setup(c => c[Constants.SystemUsers.ExternalUser]).Returns("external-user-id");
+            _mockConfiguration.Setup(c => c[Constants.SystemUsers.ExternalCompanyId]).Returns("external-company-id");
+
+            _mockGoogleValidator
+                .Setup(v => v.ValidateTokenAsync(dto.IdToken, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(userInfo);
+
+            _mockUserService
+                .Setup(s => s.GetByEmailAsync(loggingProperties, userInfo.Email, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((Users?)null);
+
+            Users? createdUser = null;
+            _mockUserService
+                .Setup(s => s.CreateUserAsync(loggingProperties, It.IsAny<Users>(), It.IsAny<CancellationToken>()))
+                .Callback<LoggingProperties, Users, CancellationToken>((lp, u, ct) => createdUser = u)
+                .ReturnsAsync(new Users { Id = "new-id", Email = userInfo.Email });
+
+            var tokenDto = new TokenDto { Token = "jwt-token", ValidTo = DateTime.UtcNow.AddMinutes(15) };
+            _mockJwtUtils
+                .Setup(j => j.GeneratedJwtToken(It.IsAny<Users>()))
+                .Returns(tokenDto);
+
+            var refreshToken = new RefreshToken { Token = "ref-token", UserId = "new-id" };
+            _mockJwtUtils
+                .Setup(j => j.GenerateRefreshTokenAsync("127.0.0.1", It.IsAny<Users>(), null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(refreshToken);
+
+            // Act
+            var result = await _service.SocialLoginAsync(loggingProperties, dto, "127.0.0.1", CancellationToken.None);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.NotNull(createdUser);
+            Assert.Equal("external-user-id", createdUser.CreatedBy);
+            Assert.Equal("external-company-id", createdUser.CompanyId);
         }
 
         [Fact]

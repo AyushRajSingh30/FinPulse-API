@@ -185,6 +185,32 @@ namespace leadtracker.Application.Services
         }
 
         /// <summary>
+        /// Asynchronously retrieves detailed user information by unique identifier.
+        /// </summary>
+        public async Task<UserDetailDto?> GetUserDetailedByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(GetUserDetailedByIdAsync), watch.ElapsedMilliseconds);
+
+                return await _userRepository.GetUserDetailedByIdAsync(loggingProperties, id, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(GetUserDetailedByIdAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(GetUserDetailedByIdAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
         /// Asynchronously retrieves a user by their email address.
         /// </summary>
         public async Task<Users?> GetByEmailAsync(LoggingProperties loggingProperties, string email, CancellationToken cancellationToken = default)

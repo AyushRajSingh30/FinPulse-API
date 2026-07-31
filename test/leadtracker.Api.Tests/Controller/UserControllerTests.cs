@@ -6,6 +6,7 @@ using leadtracker.Application.Interfaces.Services;
 using leadtracker.Application.Logging;
 using leadtracker.Domain.Common;
 using leadtracker.Domain.Entities;
+using leadtracker.Domain.Enums;
 using leadtracker.Domain.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -129,6 +130,75 @@ namespace leadtracker.Api.Tests.Controller
 
             Assert.True(isError);
             Assert.Equal(string.Format(AppMessage.UserNotFoundFormat, userId), message);
+        }
+
+        [Fact]
+        public async Task GetUserDetailedById_UserExists_ReturnsOkWithUserDetailDto()
+        {
+            // Arrange
+            string userId = "12345";
+            SetupHttpContext("GET", $"/api/v1/User/detailed/{userId}");
+            var userDetail = new UserDetailDto { Id = userId, Name = "John Doe", Email = "john@example.com", Role = UserRole.Admin, Status = UserStatus.Active, CompanyName = "Acme Inc" };
+
+            _mockUserService
+                .Setup(s => s.GetUserDetailedByIdAsync(It.IsAny<LoggingProperties>(), userId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(userDetail);
+
+            // Act
+            var result = await _controller.GetUserDetailedById(userId, CancellationToken.None);
+
+            // Assert
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.OK, objectResult.StatusCode);
+
+            var value = objectResult.Value;
+            Assert.NotNull(value);
+
+            var messageProp = value.GetType().GetProperty("message");
+            var isErrorProp = value.GetType().GetProperty("isError");
+            var dataProp = value.GetType().GetProperty("data");
+
+            Assert.NotNull(messageProp);
+            Assert.NotNull(isErrorProp);
+            Assert.NotNull(dataProp);
+
+            var message = (string?)messageProp.GetValue(value);
+            var isError = (bool?)isErrorProp.GetValue(value);
+            var data = (UserDetailDto?)dataProp.GetValue(value);
+
+            Assert.Equal(AppMessage.UserFetchSuccess, message);
+            Assert.False(isError);
+            Assert.NotNull(data);
+            Assert.Equal(userId, data.Id);
+            Assert.Equal("John Doe", data.Name);
+            Assert.Equal("Acme Inc", data.CompanyName);
+        }
+
+        [Fact]
+        public async Task GetUserDetailedById_UserDoesNotExist_ReturnsNotFoundError()
+        {
+            // Arrange
+            string userId = "nonexistent";
+            SetupHttpContext("GET", $"/api/v1/User/detailed/{userId}");
+
+            _mockUserService
+                .Setup(s => s.GetUserDetailedByIdAsync(It.IsAny<LoggingProperties>(), userId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((UserDetailDto?)null);
+
+            // Act
+            var result = await _controller.GetUserDetailedById(userId, CancellationToken.None);
+
+            // Assert
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            var value = objectResult.Value;
+            Assert.NotNull(value);
+
+            var isErrorProp = value.GetType().GetProperty("isError");
+            Assert.NotNull(isErrorProp);
+
+            var isError = (bool?)isErrorProp.GetValue(value);
+            Assert.Equal((int)HttpStatusCode.NotFound, objectResult.StatusCode);
+            Assert.True(isError);
         }
 
 

@@ -23,23 +23,30 @@ namespace leadtracker.Api.Controllers
         private readonly IReferenceTokenService _referenceTokenService;
         private readonly Microsoft.Extensions.Configuration.IConfiguration _configuration;
         private readonly ILogger _logger;
+        private readonly Microsoft.Extensions.Hosting.IHostEnvironment _environment;
 
-        public ReferenceTokenController(ILoggerProvider loggerHelper, IReferenceTokenService referenceTokenService, Microsoft.Extensions.Configuration.IConfiguration configuration)
+        public ReferenceTokenController(
+            ILoggerProvider loggerHelper,
+            IReferenceTokenService referenceTokenService,
+            Microsoft.Extensions.Configuration.IConfiguration configuration,
+            Microsoft.Extensions.Hosting.IHostEnvironment environment)
         {
             _referenceTokenService = referenceTokenService;
             _configuration = configuration;
             _logger = loggerHelper.GetLogger<ReferenceTokenController>();
+            _environment = environment;
         }
 
         private void SetRefreshTokenCookie(string refreshToken)
         {
             var ttlDays = double.Parse(_configuration[Constants.Jwt.RefreshTokenTtl] ?? "2");
+            var isDev = _environment.IsDevelopment();
             var cookieOptions = new CookieOptions
             {
                 HttpOnly = true,
-                Secure = true,
-                SameSite = SameSiteMode.None, // Required for cross-site requests (localhost -> Azure)
-                Path = "/",                   // Required so all controller paths can read the cookie
+                Secure = !isDev,
+                SameSite = isDev ? SameSiteMode.Lax : SameSiteMode.None,
+                Path = "/",
                 Expires = System.DateTime.UtcNow.AddDays(ttlDays)
             };
             Response.Cookies.Append("refreshToken", refreshToken, cookieOptions);
@@ -76,7 +83,9 @@ namespace leadtracker.Api.Controllers
                 response.Data = new
                 {
                     token = tokenResponse.Token,
-                    validTo = tokenResponse.ValidTo
+                    validTo = tokenResponse.ValidTo,
+                    permissions = tokenResponse.Permissions,
+                    user = tokenResponse.User
                 };
             }
             catch (AppException ex)

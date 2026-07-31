@@ -25,12 +25,18 @@ namespace leadtracker.Api.Controllers
         private readonly IAuthService _authService;
         private readonly Microsoft.Extensions.Configuration.IConfiguration _configuration;
         private readonly ILogger _logger;
+        private readonly Microsoft.Extensions.Hosting.IHostEnvironment _environment;
 
-        public AuthController(ILoggerProvider loggerHelper, IAuthService authService, Microsoft.Extensions.Configuration.IConfiguration configuration)
+        public AuthController(
+            ILoggerProvider loggerHelper,
+            IAuthService authService,
+            Microsoft.Extensions.Configuration.IConfiguration configuration,
+            Microsoft.Extensions.Hosting.IHostEnvironment environment)
         {
             _authService = authService;
             _configuration = configuration;
             _logger = loggerHelper.GetLogger<AuthController>();
+            _environment = environment;
         }
 
 
@@ -149,7 +155,9 @@ namespace leadtracker.Api.Controllers
                 {
                     token = loginResponse.Token,
                     validTo = loginResponse.ValidTo,
-                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired
+                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired,
+                    permissions = loginResponse.Permissions,
+                    user = loginResponse.User
                 };
             }
             catch (AppException ex)
@@ -196,7 +204,9 @@ namespace leadtracker.Api.Controllers
                 {
                     token = loginResponse.Token,
                     validTo = loginResponse.ValidTo,
-                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired
+                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired,
+                    permissions = loginResponse.Permissions,
+                    user = loginResponse.User
                 };
             }
             catch (AppException ex)
@@ -282,7 +292,9 @@ namespace leadtracker.Api.Controllers
                 {
                     token = loginResponse.Token,
                     validTo = loginResponse.ValidTo,
-                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired
+                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired,
+                    permissions = loginResponse.Permissions,
+                    user = loginResponse.User
                 };
             }
             catch (AppException ex)
@@ -331,7 +343,9 @@ namespace leadtracker.Api.Controllers
                 {
                     token = loginResponse.Token,
                     validTo = loginResponse.ValidTo,
-                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired
+                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired,
+                    permissions = loginResponse.Permissions,
+                    user = loginResponse.User
                 };
             }
             catch (AppException ex)
@@ -407,13 +421,13 @@ namespace leadtracker.Api.Controllers
                     await _authService.LogoutAsync(loggingProperties, refreshToken, cancellationToken);
                 }
 
+                var isDev = _environment.IsDevelopment();
                 // Delete cookie from the browser client (must match original cookie attributes exactly)
                 Response.Cookies.Delete("refreshToken", new CookieOptions
                 {
                     HttpOnly = true,
-                    Secure = true,
-                    SameSite = SameSiteMode.None
-                    ,
+                    Secure = !isDev,
+                    SameSite = isDev ? SameSiteMode.Lax : SameSiteMode.None,
                     Path = "/"
                 });
 
@@ -441,12 +455,13 @@ namespace leadtracker.Api.Controllers
         private void SetRefreshTokenCookie(string refreshToken)
         {
             var ttlDays = double.Parse(_configuration[Constants.Jwt.RefreshTokenTtl] ?? "2");
+            var isDev = _environment.IsDevelopment();
             var cookieOptions = new CookieOptions
             {
                 HttpOnly = true,
-                Secure = true,
-                SameSite = SameSiteMode.None, // Required for cross-site requests (localhost -> Azure)
-                Path = "/",                   // Required so all controller paths can read the cookie
+                Secure = !isDev,
+                SameSite = isDev ? SameSiteMode.Lax : SameSiteMode.None,
+                Path = "/",
                 Expires = System.DateTime.UtcNow.AddDays(ttlDays)
             };
             Response.Cookies.Append("refreshToken", refreshToken, cookieOptions);
