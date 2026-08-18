@@ -37,8 +37,6 @@ namespace leadtracker.Domain.Common
                     AppPermissions.EditUser,
                     AppPermissions.DeleteUser,
                     AppPermissions.ManageRoles,
-                    AppPermissions.ViewCompany,
-                    AppPermissions.ManageCompany,
                     AppPermissions.ViewLeads,
                     AppPermissions.CreateLead,
                     AppPermissions.EditLead,
@@ -53,8 +51,6 @@ namespace leadtracker.Domain.Common
                 UserRole.SaleRep,
                 new List<string>
                 {
-                    AppPermissions.ViewUsers,
-                    AppPermissions.ViewCompany,
                     AppPermissions.ViewLeads,
                     AppPermissions.CreateLead,
                     AppPermissions.EditLead,

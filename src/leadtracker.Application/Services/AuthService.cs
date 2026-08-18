@@ -103,6 +103,8 @@ namespace leadtracker.Application.Services
                 user.Role = UserRole.IndividualUser;
 
                 var externalUser = _configuration[Constants.SystemUsers.ExternalUser] ?? Guid.Empty.ToString();
+                var externalCompany = _configuration[Constants.SystemUsers.ExternalCompany] ?? Guid.Empty.ToString();
+                user.CompanyId = externalCompany;
                 user.CreatedBy = externalUser;
                 user.ModifiedBy = externalUser;
 

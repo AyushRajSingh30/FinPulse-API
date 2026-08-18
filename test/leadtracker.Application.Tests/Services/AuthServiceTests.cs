@@ -48,6 +48,7 @@ namespace leadtracker.Application.Tests.Services
         private readonly Mock<IMongoDatabase> _mockMongoDatabase;
         private readonly Mock<IMongoCollection<RefreshToken>> _mockMongoCollection;
         private readonly Mock<IMapper> _mockMapper;
+        private readonly Mock<IRolePermissionService> _mockRolePermissionService;
         private readonly AuthService _service;
 
         public AuthServiceTests()
@@ -68,6 +69,7 @@ namespace leadtracker.Application.Tests.Services
             _mockMongoDatabase = new Mock<IMongoDatabase>();
             _mockMongoCollection = new Mock<IMongoCollection<RefreshToken>>();
             _mockMapper = new Mock<IMapper>();
+            _mockRolePermissionService = new Mock<IRolePermissionService>();
 
             _mockMapper.Setup(m => m.Map<Users>(It.IsAny<UserCreateDto>()))
                 .Returns((UserCreateDto dto) => new Users
@@ -128,7 +130,8 @@ namespace leadtracker.Application.Tests.Services
                 _mockLoggerProvider.Object,
                 _mockConfiguration.Object,
                 socialValidators,
-                _mockMapper.Object
+                _mockMapper.Object,
+                _mockRolePermissionService.Object
             );
         }
 

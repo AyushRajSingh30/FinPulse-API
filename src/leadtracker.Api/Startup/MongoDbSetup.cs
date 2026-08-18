@@ -6,6 +6,7 @@ using leadtracker.Domain.Common;
 
 namespace leadtracker.Api.Startup
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal static class MongoDbSetup
     {
         internal static IServiceCollection AddMongoDbConfiguration(this IServiceCollection services, IConfiguration configuration)

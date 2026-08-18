@@ -6,6 +6,7 @@ using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace leadtracker.Api.Startup
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal static class SwaggerExtension
     {
         internal static IServiceCollection AddSwaggerConfiguration(this IServiceCollection services)

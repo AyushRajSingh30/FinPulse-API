@@ -57,6 +57,7 @@ namespace leadtracker.Domain.Common
         public static class SystemUsers
         {
             public const string ExternalUser = "SystemUsers:ExternalUser";
+            public const string ExternalCompany = "SystemUsers:ExternalCompany";
         }
 
         // Frontend

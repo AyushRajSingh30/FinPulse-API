@@ -6,6 +6,7 @@ using leadtracker.Infrastructure.Services;
 
 namespace leadtracker.Api.Startup
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal static class ServiceInjectionSetup
     {
         internal static IServiceCollection AddServiceInjection(this IServiceCollection services)

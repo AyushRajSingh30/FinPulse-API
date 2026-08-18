@@ -10,7 +10,7 @@ namespace leadtracker.Infrastructure.Filter
 {
     public static class Task
     {
-        public static FilterDefinition<TaskItem> BuildFilter(TaskFilterDto filter, string? userId = null)
+        public static FilterDefinition<TaskItem> BuildFilter(TaskFilterDto filter, string? userId = null, string? companyId = null)
         {
             var builder = Builders<TaskItem>.Filter;
             var filters = new List<FilterDefinition<TaskItem>>();
@@ -18,6 +18,11 @@ namespace leadtracker.Infrastructure.Filter
             if (!string.IsNullOrWhiteSpace(userId))
             {
                 filters.Add(builder.Eq(t => t.UserId, userId));
+            }
+
+            if (!string.IsNullOrWhiteSpace(companyId))
+            {
+                filters.Add(builder.Eq(t => t.CompanyId, companyId));
             }
 
             if (filter == null)

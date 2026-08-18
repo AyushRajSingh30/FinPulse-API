@@ -182,7 +182,10 @@ namespace leadtracker.Infrastructure.Repositories
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionStart, nameof(GetUsersAsync), watch.ElapsedMilliseconds);
 
-                var mongoFilter = leadtracker.Infrastructure.Filter.User.BuildFilter(filter);
+                filter ??= new UserFilterDto();
+                filter.CompanyId = !string.IsNullOrWhiteSpace(filter.CompanyId) ? filter.CompanyId : loggingProperties.CompanyID;
+                
+                var mongoFilter = Filter.User.BuildFilter(filter);
 
                 var totalCount = await Collection.CountDocumentsAsync(mongoFilter, cancellationToken: cancellationToken);
 

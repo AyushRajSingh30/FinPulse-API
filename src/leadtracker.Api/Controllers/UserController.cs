@@ -20,6 +20,7 @@ namespace leadtracker.Api.Controllers
     [ApiVersion("1.0")]
     [ApiController]
     [Route("api/v{version:apiVersion}/[controller]")]
+    [leadtracker.Api.Authorization.Attributes.Authorize]
     public class UserController : BaseController
     {
         private readonly IUserService _userService;
@@ -33,8 +34,9 @@ namespace leadtracker.Api.Controllers
 
         /// <summary>
         /// Invites a user, generating an invite token and sending an email.
+        /// Restricted to SuperAdmin and Admin users.
         /// </summary>
-        [leadtracker.Api.Authorization.Attributes.Authorize]
+        [leadtracker.Api.Authorization.Attributes.Authorize(UserRole.SuperAdmin, UserRole.Admin)]
         [HttpPost("invite")]
         public async Task<IActionResult> InviteUser([FromBody] InviteUserDto dto, CancellationToken cancellationToken)
         {
@@ -148,8 +150,9 @@ namespace leadtracker.Api.Controllers
 
         /// <summary>
         /// Retrieves all users matching the filter criteria.
+        /// Restricted to SuperAdmin and Admin users.
         /// </summary>
-        [leadtracker.Api.Authorization.Attributes.Authorize]
+        [leadtracker.Api.Authorization.Attributes.Authorize(UserRole.SuperAdmin, UserRole.Admin)]
         [ValidatePagination]
         [HttpGet]
         public async Task<IActionResult> GetUsers([FromQuery] UserFilterDto filter, CancellationToken cancellationToken)

@@ -44,17 +44,10 @@ namespace leadtracker.Api.Authorization.Attributes
 
         private bool Checkroles(IList<UserRole> apiRoles, UserRole userRoles)
         {
-            var role = apiRoles[0].ToString();
-            var apiRoleNumber = Convert.ToInt32((Enum.Parse<UserRole>(role)));
-            var userRoleNumber = Convert.ToInt32((Enum.Parse<UserRole>(userRoles.ToString())));
-            if (userRoleNumber >= apiRoleNumber)
-            {
-                return true;
-            }
-            else
-            {
-                return false;
-            }
+            if (!apiRoles.Any()) return true;
+
+            var userRoleNumber = (int)userRoles;
+            return apiRoles.Any(apiRole => userRoleNumber <= (int)apiRole);
         }
     }
 }

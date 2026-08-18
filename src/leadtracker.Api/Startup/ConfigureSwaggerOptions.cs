@@ -9,6 +9,7 @@ namespace leadtracker.Api.Startup
     /// <summary>
     /// Configures the Swagger generation options.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal class ConfigureSwaggerOptions : IConfigureOptions<SwaggerGenOptions>
     {
         private readonly IApiVersionDescriptionProvider _provider;

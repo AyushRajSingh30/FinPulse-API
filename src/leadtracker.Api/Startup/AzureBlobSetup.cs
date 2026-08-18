@@ -4,6 +4,7 @@ using leadtracker.Domain.Common;
 
 namespace leadtracker.Api.Startup
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal static class AzureBlobSetup
     {
         internal static IServiceCollection AddAzureBlobConfiguration(this IServiceCollection services, IConfiguration configuration)
