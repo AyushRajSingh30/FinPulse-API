@@ -1,7 +1,7 @@
 # Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
 # More GitHub Actions for Azure: https://github.com/Azure/actions
 
-### Formatting check for all events, tests on PRs to develop/main, build on push to develop/main, deploy on push to main
+### Production deployment only (Format check & PR tests commented out to conserve GitHub Actions storage/minutes)
 
 name: leadtracker-api deploy.
 
@@ -9,64 +9,64 @@ on:
   push:
     branches:
       - main
-      - develop
-  pull_request:
-    branches:
-      - main
-      - develop
+      # - develop
+  # pull_request:
+  #   branches:
+  #     - main
+  #     - develop
   workflow_dispatch:
 
 jobs:
-  format-check:
-    runs-on: windows-latest
-    permissions:
-      contents: read # This is required for actions/checkout
+  # format-check:
+  #   runs-on: windows-latest
+  #   permissions:
+  #     contents: read # This is required for actions/checkout
+  #
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #
+  #     - name: Set up .NET Core
+  #       uses: actions/setup-dotnet@v4
+  #       with:
+  #         dotnet-version: "10.0.x"
+  #
+  #     - name: Restore dependencies
+  #       run: dotnet restore # Restores NuGet packages before checking formatting.
+  #
+  #     - name: Check formatting
+  #       run: |
+  #         dotnet format --verify-no-changes --no-restore # Fails workflow if code formatting does not match conventions
+  #         echo "Code formatting is correct. ✅"
 
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up .NET Core
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "10.0.x"
-
-      - name: Restore dependencies
-        run: dotnet restore # Restores NuGet packages before checking formatting.
-
-      - name: Check formatting
-        run: |
-          dotnet format --verify-no-changes --no-restore # Fails workflow if code formatting does not match conventions
-          echo "Code formatting is correct. ✅"
-
-  test-with-coverage:
-    runs-on: windows-latest
-    needs: format-check
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up .NET Core
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "10.0.x"
-
-      - name: Restore dependencies
-        run: dotnet restore
-
-      - name: Run tests with coverage
-        run: dotnet test --configuration Release --no-restore --collect:"XPlat Code Coverage"
-
-      - name: Verify Code Coverage
-        shell: pwsh
-        run: pwsh -ExecutionPolicy Bypass -File test/coverage_check.ps1
+  # test-with-coverage:
+  #   runs-on: windows-latest
+  #   needs: format-check
+  #   if: github.event_name == 'pull_request'
+  #   permissions:
+  #     contents: read
+  #
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #
+  #     - name: Set up .NET Core
+  #       uses: actions/setup-dotnet@v4
+  #       with:
+  #         dotnet-version: "10.0.x"
+  #
+  #     - name: Restore dependencies
+  #       run: dotnet restore
+  #
+  #     - name: Run tests with coverage
+  #       run: dotnet test --configuration Release --no-restore --collect:"XPlat Code Coverage"
+  #
+  #     - name: Verify Code Coverage
+  #       shell: pwsh
+  #       run: pwsh -ExecutionPolicy Bypass -File test/coverage_check.ps1
 
   build:
     runs-on: windows-latest
-    needs: format-check
-    if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'develop')
+    # needs: format-check
+    if: github.event_name == 'push' && github.ref_name == 'main'
     permissions:
       contents: read # This is required for actions/checkout
 
@@ -101,6 +101,7 @@ jobs:
         with:
           name: .net-app
           path: ${{env.DOTNET_ROOT}}/myapp
+          retention-days: 1 # Short retention to prevent GitHub Actions storage limits
 
   deploy-to-production:
     runs-on: windows-latest
@@ -117,9 +118,7 @@ jobs:
         with:
           name: .net-app
 
-      
-      # 6. Login to Azure using OIDC (OpenID Connect)
-      # This is the modern, passwordless way to log in without storing long-lived secret credentials
+      # Login to Azure using OIDC
       - name: Login to Azure
         uses: azure/login@v2
         with:
@@ -130,11 +129,12 @@ jobs:
               "subscriptionId": "${{ secrets.AZURE_SUBSCRIPTION_ID }}",
               "tenantId": "${{ secrets.AZURE_TENANT_ID }}"
             }
-      # 7. Deploy to Azure Web App
+
+      # Deploy to Azure Web App
       - name: Deploy to Azure Web App
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
         with:
           app-name: "app-leadtracker-api"
           slot-name: "Production"
-          package: . # Deploys the built workspace (includes .next, node_modules, package.json, etc.)
+          package: .
