@@ -29,175 +29,262 @@ namespace leadtracker.Application.Services
             _logger = loggerProvider.GetLogger<TaskService>();
         }
 
-        public async Task<TaskItem> CreateTaskAsync(LoggingProperties loggingProperties, CreateTaskDto dto, string? userId, CancellationToken cancellationToken = default)
+        public async Task<TaskResponseDto> CreateTaskAsync(LoggingProperties loggingProperties, CreateTaskDto dto, string? userId, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(CreateTaskAsync), watch.ElapsedMilliseconds);
-
-            if (string.IsNullOrWhiteSpace(dto.Title) && string.IsNullOrWhiteSpace(dto.Content) && (dto.Checklist == null || !dto.Checklist.Any()))
+            try
             {
-                throw AppException.BadRequest("Task must contain at least a title, content, or checklist item.");
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(CreateTaskAsync), watch.ElapsedMilliseconds);
+
+                if (string.IsNullOrWhiteSpace(dto.Title) && string.IsNullOrWhiteSpace(dto.Content) && (dto.Checklist == null || !dto.Checklist.Any()))
+                {
+                    throw AppException.BadRequest("Task must contain at least a title, content, or checklist item.");
+                }
+
+                var task = _mapper.Map<TaskItem>(dto);
+                task.UserId = userId;
+                task.CreatedOn = DateTime.UtcNow;
+                task.ModifiedOn = DateTime.UtcNow;
+                task.CreatedBy = userId;
+                task.ModifiedBy = userId;
+
+                if (task.Status == TaskStatus.Completed)
+                {
+                    task.CompletedAt = DateTime.UtcNow;
+                }
+
+                var createdTask = await _taskRepository.CreateAsync(loggingProperties, task, cancellationToken);
+                return _mapper.Map<TaskResponseDto>(createdTask);
             }
-
-            var task = _mapper.Map<TaskItem>(dto);
-            task.UserId = userId;
-            task.CreatedOn = DateTime.UtcNow;
-            task.ModifiedOn = DateTime.UtcNow;
-            task.CreatedBy = userId;
-            task.ModifiedBy = userId;
-
-            if (task.Status == TaskStatus.Completed)
+            catch (Exception ex)
             {
-                task.CompletedAt = DateTime.UtcNow;
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(CreateTaskAsync), ex.Message);
+                throw;
             }
-
-            var createdTask = await _taskRepository.CreateAsync(loggingProperties, task, cancellationToken);
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(CreateTaskAsync), watch.ElapsedMilliseconds);
-            return createdTask;
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(CreateTaskAsync), watch.ElapsedMilliseconds);
+            }
         }
 
-        public async Task<TaskItem?> GetTaskByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        public async Task<TaskResponseDto?> GetTaskByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetTaskByIdAsync), watch.ElapsedMilliseconds);
-
-            var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
-            if (task == null)
+            try
             {
-                throw AppException.NotFound($"Task with ID {id} was not found.");
-            }
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetTaskByIdAsync), watch.ElapsedMilliseconds);
 
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetTaskByIdAsync), watch.ElapsedMilliseconds);
-            return task;
+                var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+                if (task == null)
+                {
+                    throw AppException.NotFound($"Task with ID {id} was not found.");
+                }
+
+                return _mapper.Map<TaskResponseDto>(task);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(GetTaskByIdAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetTaskByIdAsync), watch.ElapsedMilliseconds);
+            }
         }
 
         public async Task<ListResponseDto> GetTasksAsync(LoggingProperties loggingProperties, TaskFilterDto filter, string? userId, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetTasksAsync), watch.ElapsedMilliseconds);
-
-            var (items, totalCount) = await _taskRepository.GetTasksAsync(loggingProperties, filter, userId, cancellationToken);
-
-            var pageSize = filter.PageSize <= 0 ? 50 : filter.PageSize;
-            var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
-
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetTasksAsync), watch.ElapsedMilliseconds);
-            return new ListResponseDto
+            try
             {
-                Items = items,
-                TotalCount = totalCount,
-                TotalPages = totalPages
-            };
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetTasksAsync), watch.ElapsedMilliseconds);
+
+                var (items, totalCount) = await _taskRepository.GetTasksAsync(loggingProperties, filter, userId, cancellationToken);
+
+                var pageSize = filter.PageSize <= 0 ? 50 : filter.PageSize;
+                var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
+
+                return new ListResponseDto
+                {
+                    Items = items,
+                    TotalCount = totalCount,
+                    TotalPages = totalPages
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(GetTasksAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetTasksAsync), watch.ElapsedMilliseconds);
+            }
         }
 
         public async Task<TaskDashboardAnalyticsDto> GetDashboardAnalyticsAsync(LoggingProperties loggingProperties, string? userId, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetDashboardAnalyticsAsync), watch.ElapsedMilliseconds);
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetDashboardAnalyticsAsync), watch.ElapsedMilliseconds);
 
-            var analytics = await _taskRepository.GetAnalyticsAsync(loggingProperties, userId, cancellationToken);
+                var analytics = await _taskRepository.GetAnalyticsAsync(loggingProperties, userId, cancellationToken);
 
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetDashboardAnalyticsAsync), watch.ElapsedMilliseconds);
-            return analytics;
+                return analytics;
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(GetDashboardAnalyticsAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetDashboardAnalyticsAsync), watch.ElapsedMilliseconds);
+            }
         }
 
-        public async Task<TaskItem> UpdateTaskAsync(LoggingProperties loggingProperties, string id, UpdateTaskDto dto, CancellationToken cancellationToken = default)
+        public async Task<TaskResponseDto> UpdateTaskAsync(LoggingProperties loggingProperties, string id, UpdateTaskDto dto, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(UpdateTaskAsync), watch.ElapsedMilliseconds);
-
-            var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
-            if (task == null)
+            try
             {
-                throw AppException.NotFound($"Task with ID {id} was not found.");
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(UpdateTaskAsync), watch.ElapsedMilliseconds);
+
+                var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+                if (task == null)
+                {
+                    throw AppException.NotFound($"Task with ID {id} was not found.");
+                }
+
+                var previousStatus = task.Status;
+                _mapper.Map(dto, task);
+
+                if (dto.Checklist != null)
+                {
+                    task.Checklist = _mapper.Map<List<ChecklistItem>>(dto.Checklist);
+                }
+
+                if (dto.Status.HasValue)
+                {
+                    if (dto.Status.Value == TaskStatus.Completed && previousStatus != TaskStatus.Completed)
+                    {
+                        task.CompletedAt = DateTime.UtcNow;
+                    }
+                    else if (dto.Status.Value != TaskStatus.Completed && previousStatus == TaskStatus.Completed)
+                    {
+                        task.CompletedAt = null;
+                    }
+                }
+
+                task.ModifiedOn = DateTime.UtcNow;
+
+                var updatedTask = await _taskRepository.UpdateAsync(loggingProperties, task, cancellationToken);
+                return _mapper.Map<TaskResponseDto>(updatedTask);
             }
-
-            var previousStatus = task.Status;
-            _mapper.Map(dto, task);
-
-            if (dto.Checklist != null)
+            catch (Exception ex)
             {
-                task.Checklist = _mapper.Map<List<ChecklistItem>>(dto.Checklist);
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(UpdateTaskAsync), ex.Message);
+                throw;
             }
-
-            if (dto.Status.HasValue)
+            finally
             {
-                if (dto.Status.Value == TaskStatus.Completed && previousStatus != TaskStatus.Completed)
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(UpdateTaskAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<TaskResponseDto> UpdateTaskStatusAsync(LoggingProperties loggingProperties, string id, TaskStatus status, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(UpdateTaskStatusAsync), watch.ElapsedMilliseconds);
+
+                var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+                if (task == null)
+                {
+                    throw AppException.NotFound($"Task with ID {id} was not found.");
+                }
+
+                if (status == TaskStatus.Completed && task.Status != TaskStatus.Completed)
                 {
                     task.CompletedAt = DateTime.UtcNow;
                 }
-                else if (dto.Status.Value != TaskStatus.Completed && previousStatus == TaskStatus.Completed)
+                else if (status != TaskStatus.Completed && task.Status == TaskStatus.Completed)
                 {
                     task.CompletedAt = null;
                 }
+
+                task.Status = status;
+                task.ModifiedOn = DateTime.UtcNow;
+
+                var updatedTask = await _taskRepository.UpdateAsync(loggingProperties, task, cancellationToken);
+                return _mapper.Map<TaskResponseDto>(updatedTask);
             }
-
-            task.ModifiedOn = DateTime.UtcNow;
-
-            var updatedTask = await _taskRepository.UpdateAsync(loggingProperties, task, cancellationToken);
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(UpdateTaskAsync), watch.ElapsedMilliseconds);
-            return updatedTask;
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(UpdateTaskStatusAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(UpdateTaskStatusAsync), watch.ElapsedMilliseconds);
+            }
         }
 
-        public async Task<TaskItem> UpdateTaskStatusAsync(LoggingProperties loggingProperties, string id, TaskStatus status, CancellationToken cancellationToken = default)
+        public async Task<TaskResponseDto> TogglePinAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(UpdateTaskStatusAsync), watch.ElapsedMilliseconds);
-
-            var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
-            if (task == null)
+            try
             {
-                throw AppException.NotFound($"Task with ID {id} was not found.");
-            }
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(TogglePinAsync), watch.ElapsedMilliseconds);
 
-            if (status == TaskStatus.Completed && task.Status != TaskStatus.Completed)
+                var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+                if (task == null)
+                {
+                    throw AppException.NotFound($"Task with ID {id} was not found.");
+                }
+
+                task.IsPinned = !task.IsPinned;
+                task.ModifiedOn = DateTime.UtcNow;
+
+                var updatedTask = await _taskRepository.UpdateAsync(loggingProperties, task, cancellationToken);
+                return _mapper.Map<TaskResponseDto>(updatedTask);
+            }
+            catch (Exception ex)
             {
-                task.CompletedAt = DateTime.UtcNow;
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(TogglePinAsync), ex.Message);
+                throw;
             }
-            else if (status != TaskStatus.Completed && task.Status == TaskStatus.Completed)
+            finally
             {
-                task.CompletedAt = null;
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(TogglePinAsync), watch.ElapsedMilliseconds);
             }
-
-            task.Status = status;
-            task.ModifiedOn = DateTime.UtcNow;
-
-            var updatedTask = await _taskRepository.UpdateAsync(loggingProperties, task, cancellationToken);
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(UpdateTaskStatusAsync), watch.ElapsedMilliseconds);
-            return updatedTask;
-        }
-
-        public async Task<TaskItem> TogglePinAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
-        {
-            var watch = Stopwatch.StartNew();
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(TogglePinAsync), watch.ElapsedMilliseconds);
-
-            var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
-            if (task == null)
-            {
-                throw AppException.NotFound($"Task with ID {id} was not found.");
-            }
-
-            task.IsPinned = !task.IsPinned;
-            task.ModifiedOn = DateTime.UtcNow;
-
-            var updatedTask = await _taskRepository.UpdateAsync(loggingProperties, task, cancellationToken);
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(TogglePinAsync), watch.ElapsedMilliseconds);
-            return updatedTask;
         }
 
         public async Task DeleteTaskAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(DeleteTaskAsync), watch.ElapsedMilliseconds);
-
-            var deleted = await _taskRepository.DeleteAsync(loggingProperties, id, cancellationToken);
-            if (!deleted)
+            try
             {
-                throw AppException.NotFound($"Task with ID {id} was not found or could not be deleted.");
-            }
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(DeleteTaskAsync), watch.ElapsedMilliseconds);
 
-            _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(DeleteTaskAsync), watch.ElapsedMilliseconds);
+                var deleted = await _taskRepository.DeleteAsync(loggingProperties, id, cancellationToken);
+                if (!deleted)
+                {
+                    throw AppException.NotFound($"Task with ID {id} was not found or could not be deleted.");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(DeleteTaskAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(DeleteTaskAsync), watch.ElapsedMilliseconds);
+            }
         }
     }
 }

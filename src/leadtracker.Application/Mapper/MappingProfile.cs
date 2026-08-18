@@ -1,6 +1,7 @@
 using AutoMapper;
 using leadtracker.Domain.Entities;
 using leadtracker.Application.DTOs.RequestDto;
+using leadtracker.Application.DTOs.ResponseDto;
 
 namespace leadtracker.Application.Mapper
 {
@@ -8,18 +9,25 @@ namespace leadtracker.Application.Mapper
     {
         public MappingProfile()
         {
+            // User Mappings
             CreateMap<InviteUserDto, Users>();
             CreateMap<UserCreateDto, Users>();
             CreateMap<UserUpdateDto, Users>();
+
+            // Company Mappings
             CreateMap<CompanyCreateDto, Company>();
+
+            // Task Mappings
             CreateMap<ChecklistItemDto, ChecklistItem>()
                 .ForMember(dest => dest.Id, opt => opt.MapFrom(src => string.IsNullOrWhiteSpace(src.Id) ? Guid.NewGuid().ToString("N") : src.Id));
+            CreateMap<ChecklistItem, ChecklistItemDto>();
             CreateMap<CreateTaskDto, TaskItem>()
                 .ForMember(dest => dest.Color, opt => opt.MapFrom(src => string.IsNullOrWhiteSpace(src.Color) ? "#ffffff" : src.Color))
                 .ForMember(dest => dest.Labels, opt => opt.MapFrom(src => src.Labels ?? new List<string>()))
                 .ForMember(dest => dest.Checklist, opt => opt.MapFrom(src => src.Checklist ?? new List<ChecklistItemDto>()));
             CreateMap<UpdateTaskDto, TaskItem>()
                 .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
+            CreateMap<TaskItem, TaskResponseDto>();
         }
     }
 }

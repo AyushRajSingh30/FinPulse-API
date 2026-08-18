@@ -12,12 +12,12 @@ namespace leadtracker.Application.Interfaces.Services
         /// <summary>
         /// Creates a new task item.
         /// </summary>
-        Task<TaskItem> CreateTaskAsync(LoggingProperties loggingProperties, CreateTaskDto dto, string? userId, CancellationToken cancellationToken = default);
+        Task<TaskResponseDto> CreateTaskAsync(LoggingProperties loggingProperties, CreateTaskDto dto, string? userId, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Retrieves a task item by its ID.
         /// </summary>
-        Task<TaskItem?> GetTaskByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
+        Task<TaskResponseDto?> GetTaskByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Retrieves tasks matching filter criteria.
@@ -32,17 +32,17 @@ namespace leadtracker.Application.Interfaces.Services
         /// <summary>
         /// Updates an existing task item.
         /// </summary>
-        Task<TaskItem> UpdateTaskAsync(LoggingProperties loggingProperties, string id, UpdateTaskDto dto, CancellationToken cancellationToken = default);
+        Task<TaskResponseDto> UpdateTaskAsync(LoggingProperties loggingProperties, string id, UpdateTaskDto dto, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Updates task status (Pending, InProgress, Completed).
         /// </summary>
-        Task<TaskItem> UpdateTaskStatusAsync(LoggingProperties loggingProperties, string id, TaskStatus status, CancellationToken cancellationToken = default);
+        Task<TaskResponseDto> UpdateTaskStatusAsync(LoggingProperties loggingProperties, string id, TaskStatus status, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Toggles task pin state.
         /// </summary>
-        Task<TaskItem> TogglePinAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
+        Task<TaskResponseDto> TogglePinAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Deletes a task item by its ID.

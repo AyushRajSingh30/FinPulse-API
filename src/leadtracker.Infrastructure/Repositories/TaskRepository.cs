@@ -86,55 +86,14 @@ namespace leadtracker.Infrastructure.Repositories
             }
         }
 
-        public async Task<(List<TaskItem> Items, long TotalCount)> GetTasksAsync(LoggingProperties loggingProperties, TaskFilterDto filter, string? userId, CancellationToken cancellationToken = default)
+        public async Task<(List<TaskListDto> Items, long TotalCount)> GetTasksAsync(LoggingProperties loggingProperties, TaskFilterDto filter, string? userId, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetTasksAsync), watch.ElapsedMilliseconds);
 
-                var builder = Builders<TaskItem>.Filter;
-                var filters = new List<FilterDefinition<TaskItem>>();
-
-                if (!string.IsNullOrWhiteSpace(userId))
-                {
-                    filters.Add(builder.Eq(t => t.UserId, userId));
-                }
-
-                if (filter.Status.HasValue)
-                {
-                    filters.Add(builder.Eq(t => t.Status, filter.Status.Value));
-                }
-
-                if (filter.Priority.HasValue)
-                {
-                    filters.Add(builder.Eq(t => t.Priority, filter.Priority.Value));
-                }
-
-                if (filter.IsPinned.HasValue)
-                {
-                    filters.Add(builder.Eq(t => t.IsPinned, filter.IsPinned.Value));
-                }
-
-                if (filter.IsArchived.HasValue)
-                {
-                    filters.Add(builder.Eq(t => t.IsArchived, filter.IsArchived.Value));
-                }
-
-                if (!string.IsNullOrWhiteSpace(filter.Label))
-                {
-                    filters.Add(builder.AnyEq(t => t.Labels, filter.Label));
-                }
-
-                if (!string.IsNullOrWhiteSpace(filter.SearchQuery))
-                {
-                    var regex = new BsonRegularExpression(Regex.Escape(filter.SearchQuery), "i");
-                    var titleFilter = builder.Regex(t => t.Title, regex);
-                    var contentFilter = builder.Regex(t => t.Content, regex);
-                    filters.Add(builder.Or(titleFilter, contentFilter));
-                }
-
-                var combinedFilter = filters.Any() ? builder.And(filters) : builder.Empty;
+                var combinedFilter = Filter.Task.BuildFilter(filter, userId);
 
                 var totalCount = await Collection.CountDocumentsAsync(combinedFilter, cancellationToken: cancellationToken);
 
@@ -145,10 +104,30 @@ namespace leadtracker.Infrastructure.Repositories
                     .Descending(t => t.IsPinned)
                     .Descending(t => t.CreatedOn);
 
+                var projection = Builders<TaskItem>.Projection
+                    .Expression(t => new TaskListDto
+                    {
+                        Id = t.Id,
+                        Title = t.Title,
+                        Content = t.Content,
+                        Checklist = t.Checklist.Select(c => new ChecklistItemDto { Id = c.Id, Text = c.Text, IsCompleted = c.IsCompleted }).ToList(),
+                        Status = t.Status,
+                        Priority = t.Priority,
+                        Color = t.Color,
+                        Labels = t.Labels,
+                        IsPinned = t.IsPinned,
+                        IsArchived = t.IsArchived,
+                        ReminderDate = t.ReminderDate,
+                        CompletedAt = t.CompletedAt,
+                        CreatedOn = t.CreatedOn,
+                        ModifiedOn = t.ModifiedOn
+                    });
+
                 var items = await Collection.Find(combinedFilter)
                     .Sort(sort)
                     .Skip((pageIndex - 1) * pageSize)
                     .Limit(pageSize)
+                    .Project(projection)
                     .ToListAsync(cancellationToken);
 
                 return (items, totalCount);
