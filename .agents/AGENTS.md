@@ -30,3 +30,9 @@ All methods inside files of the codebase (e.g. Controllers, Services, Repositori
 3. Retrieval / Get methods (e.g., `Get...`)
 4. Update / Save methods (e.g., `Update...`, `Verify...`, `AcceptInvite...`)
 5. Deletion / Remove methods (e.g., `Delete...`)
+
+## AutoMapper Usage Rule
+
+* Whenever mapping between DTOs and Domain Entities (or vice-versa), AutoMapper (`IMapper`) **MUST** be used in a proper, clean way instead of manually mapping property by property.
+* Configure all map profiles inside `MappingProfile.cs` (`src/leadtracker.Application/Mapper/MappingProfile.cs`).
+* Inject `IMapper` into application services and use `_mapper.Map<TDestination>(src)` for new instances or `_mapper.Map(src, dest)` for updating existing entities.
