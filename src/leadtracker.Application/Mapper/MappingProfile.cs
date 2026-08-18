@@ -13,6 +13,8 @@ namespace leadtracker.Application.Mapper
             CreateMap<InviteUserDto, Users>();
             CreateMap<UserCreateDto, Users>();
             CreateMap<UserUpdateDto, Users>();
+            CreateMap<Users, UserResponseDto>()
+                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => $"{src.FName} {src.LName}".Trim()));
 
             // Company Mappings
             CreateMap<CompanyCreateDto, Company>();

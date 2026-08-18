@@ -10,7 +10,7 @@ namespace leadtracker.Application.Interfaces.Services
         /// <summary>
         /// Registers a new user.
         /// </summary>
-        Task<Users> RegisterAsync(LoggingProperties loggingProperties, UserCreateDto dto, string ipAddress, CancellationToken cancellationToken = default);
+        Task<UserResponseDto> RegisterAsync(LoggingProperties loggingProperties, UserCreateDto dto, string ipAddress, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Verifies a user's email verification OTP.

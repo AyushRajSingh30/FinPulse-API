@@ -101,7 +101,9 @@ namespace leadtracker.Api.Controllers
                 {
                     token = loginResponse.Token,
                     validTo = loginResponse.ValidTo,
-                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired
+                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired,
+                    permissions = loginResponse.Permissions,
+                    user = loginResponse.User
                 };
             }
             catch (AppException ex)
@@ -149,7 +151,9 @@ namespace leadtracker.Api.Controllers
                 {
                     token = loginResponse.Token,
                     validTo = loginResponse.ValidTo,
-                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired
+                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired,
+                    permissions = loginResponse.Permissions,
+                    user = loginResponse.User
                 };
             }
             catch (AppException ex)
@@ -196,7 +200,9 @@ namespace leadtracker.Api.Controllers
                 {
                     token = loginResponse.Token,
                     validTo = loginResponse.ValidTo,
-                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired
+                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired,
+                    permissions = loginResponse.Permissions,
+                    user = loginResponse.User
                 };
             }
             catch (AppException ex)
@@ -282,7 +288,9 @@ namespace leadtracker.Api.Controllers
                 {
                     token = loginResponse.Token,
                     validTo = loginResponse.ValidTo,
-                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired
+                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired,
+                    permissions = loginResponse.Permissions,
+                    user = loginResponse.User
                 };
             }
             catch (AppException ex)
@@ -331,7 +339,9 @@ namespace leadtracker.Api.Controllers
                 {
                     token = loginResponse.Token,
                     validTo = loginResponse.ValidTo,
-                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired
+                    isTwoFactorRequired = loginResponse.IsTwoFactorRequired,
+                    permissions = loginResponse.Permissions,
+                    user = loginResponse.User
                 };
             }
             catch (AppException ex)

@@ -69,7 +69,7 @@ namespace leadtracker.Application.Services
         /// <summary>
         /// Registers a new user.
         /// </summary>
-        public async Task<Users> RegisterAsync(LoggingProperties loggingProperties, UserCreateDto dto, string ipAddress, CancellationToken cancellationToken = default)
+        public async Task<UserResponseDto> RegisterAsync(LoggingProperties loggingProperties, UserCreateDto dto, string ipAddress, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
@@ -113,7 +113,7 @@ namespace leadtracker.Application.Services
                 // Generate OTP for email verification
                 await GenerateSaveAndSendOtpAsync(loggingProperties, user, ipAddress, cancellationToken);
 
-                return user;
+                return _mapper.Map<UserResponseDto>(user);
             }
             catch (Exception ex)
             {
@@ -605,13 +605,24 @@ namespace leadtracker.Application.Services
             await _refreshTokenRepository.CreateAsync(loggingProperties, refreshToken, cancellationToken);
             var permissions = await _rolePermissionService.GetUserPermissionsAsync(loggingProperties, user.Id, cancellationToken);
 
+            var userDto = _mapper.Map<UserResponseDto>(user);
+            if (!string.IsNullOrEmpty(user.CompanyId))
+            {
+                var company = await _companyRepository.GetByIdAsync(loggingProperties, user.CompanyId, cancellationToken);
+                if (company != null)
+                {
+                    userDto.CompanyName = company.CompanyName;
+                }
+            }
+
             return new LoginResponseDto
             {
                 IsTwoFactorRequired = false,
                 Token = tokenDto.Token,
                 ValidTo = tokenDto.ValidTo,
                 RefreshToken = refreshToken.Token,
-                Permissions = permissions
+                Permissions = permissions,
+                User = userDto
             };
         }
 

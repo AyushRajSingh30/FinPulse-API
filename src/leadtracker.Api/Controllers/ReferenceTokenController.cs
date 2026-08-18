@@ -76,7 +76,9 @@ namespace leadtracker.Api.Controllers
                 response.Data = new
                 {
                     token = tokenResponse.Token,
-                    validTo = tokenResponse.ValidTo
+                    validTo = tokenResponse.ValidTo,
+                    permissions = tokenResponse.Permissions,
+                    user = tokenResponse.User
                 };
             }
             catch (AppException ex)

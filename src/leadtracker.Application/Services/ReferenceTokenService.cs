@@ -17,22 +17,28 @@ namespace leadtracker.Application.Services
     {
         private readonly IRefreshTokenRepository _refreshTokenRepository;
         private readonly IUserRepository _userRepository;
+        private readonly ICompanyRepository _companyRepository;
         private readonly IJwtUtils _jwtUtils;
         private readonly ILogger _logger;
         private readonly IRolePermissionService _rolePermissionService;
+        private readonly AutoMapper.IMapper _mapper;
 
         public ReferenceTokenService(
             IRefreshTokenRepository refreshTokenRepository,
             IUserRepository userRepository,
+            ICompanyRepository companyRepository,
             IJwtUtils jwtUtils,
             ILoggerProvider logger,
-            IRolePermissionService rolePermissionService)
+            IRolePermissionService rolePermissionService,
+            AutoMapper.IMapper mapper)
         {
             _refreshTokenRepository = refreshTokenRepository;
             _userRepository = userRepository;
+            _companyRepository = companyRepository;
             _jwtUtils = jwtUtils;
             _logger = logger.GetLogger<ReferenceTokenService>();
             _rolePermissionService = rolePermissionService;
+            _mapper = mapper;
         }
 
         /// <summary>
@@ -67,13 +73,24 @@ namespace leadtracker.Application.Services
                 await _refreshTokenRepository.CreateAsync(loggingProperties, newRefreshToken, cancellationToken);
                 var permissions = await _rolePermissionService.GetUserPermissionsAsync(loggingProperties, user.Id, cancellationToken);
 
+                var userDto = _mapper.Map<UserResponseDto>(user);
+                if (!string.IsNullOrEmpty(user.CompanyId))
+                {
+                    var company = await _companyRepository.GetByIdAsync(loggingProperties, user.CompanyId, cancellationToken);
+                    if (company != null)
+                    {
+                        userDto.CompanyName = company.CompanyName;
+                    }
+                }
+
                 return new LoginResponseDto
                 {
                     IsTwoFactorRequired = false,
                     Token = tokenDto.Token,
                     ValidTo = tokenDto.ValidTo,
                     RefreshToken = newRefreshToken.Token,
-                    Permissions = permissions
+                    Permissions = permissions,
+                    User = userDto
                 };
             }
             catch (Exception ex)
