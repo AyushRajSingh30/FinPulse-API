@@ -1,7 +1,7 @@
 # Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
 # More GitHub Actions for Azure: https://github.com/Azure/actions
 
-### Production deployment only (Format check & PR tests commented out to conserve GitHub Actions storage/minutes)
+### Production deployment only - Combined single job without artifact uploads (prevents GitHub Actions storage limit errors)
 
 name: leadtracker-api deploy.
 
@@ -9,66 +9,16 @@ on:
   push:
     branches:
       - main
-      # - develop
-  # pull_request:
-  #   branches:
-  #     - main
-  #     - develop
   workflow_dispatch:
 
 jobs:
-  # format-check:
-  #   runs-on: windows-latest
-  #   permissions:
-  #     contents: read # This is required for actions/checkout
-  #
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #
-  #     - name: Set up .NET Core
-  #       uses: actions/setup-dotnet@v4
-  #       with:
-  #         dotnet-version: "10.0.x"
-  #
-  #     - name: Restore dependencies
-  #       run: dotnet restore # Restores NuGet packages before checking formatting.
-  #
-  #     - name: Check formatting
-  #       run: |
-  #         dotnet format --verify-no-changes --no-restore # Fails workflow if code formatting does not match conventions
-  #         echo "Code formatting is correct. ✅"
-
-  # test-with-coverage:
-  #   runs-on: windows-latest
-  #   needs: format-check
-  #   if: github.event_name == 'pull_request'
-  #   permissions:
-  #     contents: read
-  #
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #
-  #     - name: Set up .NET Core
-  #       uses: actions/setup-dotnet@v4
-  #       with:
-  #         dotnet-version: "10.0.x"
-  #
-  #     - name: Restore dependencies
-  #       run: dotnet restore
-  #
-  #     - name: Run tests with coverage
-  #       run: dotnet test --configuration Release --no-restore --collect:"XPlat Code Coverage"
-  #
-  #     - name: Verify Code Coverage
-  #       shell: pwsh
-  #       run: pwsh -ExecutionPolicy Bypass -File test/coverage_check.ps1
-
-  build:
+  build-and-deploy:
     runs-on: windows-latest
-    # needs: format-check
     if: github.event_name == 'push' && github.ref_name == 'main'
+
     permissions:
-      contents: read # This is required for actions/checkout
+      id-token: write # Required for Azure OIDC login
+      contents: read  # Required for checkout
 
     steps:
       - uses: actions/checkout@v4
@@ -93,30 +43,8 @@ jobs:
 
       - name: dotnet publish
         run: |
-          dotnet publish -c Release -o "${{env.DOTNET_ROOT}}/myapp" --no-restore # Publishes the app for deployment reusing restored packages
+          dotnet publish -c Release -o "${{env.DOTNET_ROOT}}/myapp" --no-restore # Publishes the app directly into output directory
           echo "Publish completed successfully. ✅"
-
-      - name: Upload artifact for deployment job
-        uses: actions/upload-artifact@v4
-        with:
-          name: .net-app
-          path: ${{env.DOTNET_ROOT}}/myapp
-          retention-days: 1 # Short retention to prevent GitHub Actions storage limits
-
-  deploy-to-production:
-    runs-on: windows-latest
-    needs: build
-    if: github.event_name == 'push' && github.ref_name == 'main'
-
-    permissions:
-      id-token: write #This is required for requesting the JWT
-      contents: read #This is required for actions/checkout
-
-    steps:
-      - name: Download artifact from build job
-        uses: actions/download-artifact@v4
-        with:
-          name: .net-app
 
       # Login to Azure using OIDC
       - name: Login to Azure
@@ -130,11 +58,50 @@ jobs:
               "tenantId": "${{ secrets.AZURE_TENANT_ID }}"
             }
 
-      # Deploy to Azure Web App
+      # Deploy directly from published directory (No GitHub artifact storage required)
       - name: Deploy to Azure Web App
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
         with:
           app-name: "app-leadtracker-api"
           slot-name: "Production"
-          package: .
+          package: "${{env.DOTNET_ROOT}}/myapp"
+
+  # =========================================================================
+  # Commented out PR tests & format check to avoid storage/quota limits
+  # =========================================================================
+  # format-check:
+  #   runs-on: windows-latest
+  #   permissions:
+  #     contents: read
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - name: Set up .NET Core
+  #       uses: actions/setup-dotnet@v4
+  #       with:
+  #         dotnet-version: "10.0.x"
+  #     - name: Restore dependencies
+  #       run: dotnet restore
+  #     - name: Check formatting
+  #       run: |
+  #         dotnet format --verify-no-changes --no-restore
+  #         echo "Code formatting is correct. ✅"
+
+  # test-with-coverage:
+  #   runs-on: windows-latest
+  #   if: github.event_name == 'pull_request'
+  #   permissions:
+  #     contents: read
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - name: Set up .NET Core
+  #       uses: actions/setup-dotnet@v4
+  #       with:
+  #         dotnet-version: "10.0.x"
+  #     - name: Restore dependencies
+  #       run: dotnet restore
+  #     - name: Run tests with coverage
+  #       run: dotnet test --configuration Release --no-restore --collect:"XPlat Code Coverage"
+  #     - name: Verify Code Coverage
+  #       shell: pwsh
+  #       run: pwsh -ExecutionPolicy Bypass -File test/coverage_check.ps1
