@@ -46,7 +46,7 @@ namespace leadtracker.Api.Controllers
             {
                 LoggingHelper.LogRequestReceived(loggingProperties, new { dto.Title, dto.Status, dto.Priority }, _logger, nameof(CreateTask), watch);
 
-                var task = await _taskService.CreateTaskAsync(loggingProperties, dto, loggingProperties.UserID, cancellationToken);
+                var task = await _taskService.CreateTaskAsync(loggingProperties, dto, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.Created;
                 response.Message = "Task created successfully.";
@@ -120,7 +120,7 @@ namespace leadtracker.Api.Controllers
             {
                 LoggingHelper.LogRequestReceived(loggingProperties, new { filter.SearchQuery, filter.Status, filter.Priority, filter.Label }, _logger, nameof(GetTasks), watch);
 
-                var tasks = await _taskService.GetTasksAsync(loggingProperties, filter, loggingProperties.UserID, cancellationToken);
+                var tasks = await _taskService.GetTasksAsync(loggingProperties, filter, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
                 response.Message = "Tasks fetched successfully.";
@@ -157,7 +157,7 @@ namespace leadtracker.Api.Controllers
             {
                 LoggingHelper.LogRequestReceived(loggingProperties, null, _logger, nameof(GetDashboardAnalytics), watch);
 
-                var analytics = await _taskService.GetDashboardAnalyticsAsync(loggingProperties, loggingProperties.UserID, cancellationToken);
+                var analytics = await _taskService.GetDashboardAnalyticsAsync(loggingProperties, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
                 response.Message = "Dashboard analytics fetched successfully.";

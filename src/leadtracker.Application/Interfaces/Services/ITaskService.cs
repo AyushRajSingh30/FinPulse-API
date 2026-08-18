@@ -12,7 +12,7 @@ namespace leadtracker.Application.Interfaces.Services
         /// <summary>
         /// Creates a new task item.
         /// </summary>
-        Task<TaskResponseDto> CreateTaskAsync(LoggingProperties loggingProperties, CreateTaskDto dto, string? userId, CancellationToken cancellationToken = default);
+        Task<TaskResponseDto> CreateTaskAsync(LoggingProperties loggingProperties, CreateTaskDto dto, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Retrieves a task item by its ID.
@@ -22,12 +22,12 @@ namespace leadtracker.Application.Interfaces.Services
         /// <summary>
         /// Retrieves tasks matching filter criteria.
         /// </summary>
-        Task<ListResponseDto> GetTasksAsync(LoggingProperties loggingProperties, TaskFilterDto filter, string? userId, CancellationToken cancellationToken = default);
+        Task<ListResponseDto> GetTasksAsync(LoggingProperties loggingProperties, TaskFilterDto filter, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Retrieves analytics and metrics for the dashboard.
         /// </summary>
-        Task<TaskDashboardAnalyticsDto> GetDashboardAnalyticsAsync(LoggingProperties loggingProperties, string? userId, CancellationToken cancellationToken = default);
+        Task<TaskDashboardAnalyticsDto> GetDashboardAnalyticsAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Updates an existing task item.

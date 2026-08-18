@@ -86,14 +86,14 @@ namespace leadtracker.Infrastructure.Repositories
             }
         }
 
-        public async Task<(List<TaskListDto> Items, long TotalCount)> GetTasksAsync(LoggingProperties loggingProperties, TaskFilterDto filter, string? userId, CancellationToken cancellationToken = default)
+        public async Task<(List<TaskListDto> Items, long TotalCount)> GetTasksAsync(LoggingProperties loggingProperties, TaskFilterDto filter, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetTasksAsync), watch.ElapsedMilliseconds);
 
-                var combinedFilter = Filter.Task.BuildFilter(filter, userId);
+                var combinedFilter = Filter.Task.BuildFilter(filter, loggingProperties.UserID);
 
                 var totalCount = await Collection.CountDocumentsAsync(combinedFilter, cancellationToken: cancellationToken);
 
@@ -143,7 +143,7 @@ namespace leadtracker.Infrastructure.Repositories
             }
         }
 
-        public async Task<TaskDashboardAnalyticsDto> GetAnalyticsAsync(LoggingProperties loggingProperties, string? userId, CancellationToken cancellationToken = default)
+        public async Task<TaskDashboardAnalyticsDto> GetAnalyticsAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
@@ -151,7 +151,7 @@ namespace leadtracker.Infrastructure.Repositories
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetAnalyticsAsync), watch.ElapsedMilliseconds);
 
                 var builder = Builders<TaskItem>.Filter;
-                var userFilter = !string.IsNullOrWhiteSpace(userId) ? builder.Eq(t => t.UserId, userId) : builder.Empty;
+                var userFilter = !string.IsNullOrWhiteSpace(loggingProperties.UserID) ? builder.Eq(t => t.UserId, loggingProperties.UserID) : builder.Empty;
 
                 var allTasks = await Collection.Find(userFilter).ToListAsync(cancellationToken);
 

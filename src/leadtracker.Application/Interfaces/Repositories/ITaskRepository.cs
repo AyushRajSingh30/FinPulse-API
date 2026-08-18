@@ -20,12 +20,12 @@ namespace leadtracker.Application.Interfaces.Repositories
         /// <summary>
         /// Asynchronously retrieves tasks matching filter criteria using database projection.
         /// </summary>
-        Task<(List<TaskListDto> Items, long TotalCount)> GetTasksAsync(LoggingProperties loggingProperties, TaskFilterDto filter, string? userId, CancellationToken cancellationToken = default);
+        Task<(List<TaskListDto> Items, long TotalCount)> GetTasksAsync(LoggingProperties loggingProperties, TaskFilterDto filter, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Asynchronously retrieves dashboard analytics data for tasks.
         /// </summary>
-        Task<TaskDashboardAnalyticsDto> GetAnalyticsAsync(LoggingProperties loggingProperties, string? userId, CancellationToken cancellationToken = default);
+        Task<TaskDashboardAnalyticsDto> GetAnalyticsAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Asynchronously updates an existing task.

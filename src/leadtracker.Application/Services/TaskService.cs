@@ -29,7 +29,7 @@ namespace leadtracker.Application.Services
             _logger = loggerProvider.GetLogger<TaskService>();
         }
 
-        public async Task<TaskResponseDto> CreateTaskAsync(LoggingProperties loggingProperties, CreateTaskDto dto, string? userId, CancellationToken cancellationToken = default)
+        public async Task<TaskResponseDto> CreateTaskAsync(LoggingProperties loggingProperties, CreateTaskDto dto, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
@@ -42,11 +42,11 @@ namespace leadtracker.Application.Services
                 }
 
                 var task = _mapper.Map<TaskItem>(dto);
-                task.UserId = userId;
+                task.UserId = loggingProperties.UserID;
                 task.CreatedOn = DateTime.UtcNow;
                 task.ModifiedOn = DateTime.UtcNow;
-                task.CreatedBy = userId;
-                task.ModifiedBy = userId;
+                task.CreatedBy = loggingProperties.UserID;
+                task.ModifiedBy = loggingProperties.UserID;
 
                 if (task.Status == TaskStatus.Completed)
                 {
@@ -93,14 +93,14 @@ namespace leadtracker.Application.Services
             }
         }
 
-        public async Task<ListResponseDto> GetTasksAsync(LoggingProperties loggingProperties, TaskFilterDto filter, string? userId, CancellationToken cancellationToken = default)
+        public async Task<ListResponseDto> GetTasksAsync(LoggingProperties loggingProperties, TaskFilterDto filter, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetTasksAsync), watch.ElapsedMilliseconds);
 
-                var (items, totalCount) = await _taskRepository.GetTasksAsync(loggingProperties, filter, userId, cancellationToken);
+                var (items, totalCount) = await _taskRepository.GetTasksAsync(loggingProperties, filter, cancellationToken);
 
                 var pageSize = filter.PageSize <= 0 ? 50 : filter.PageSize;
                 var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
@@ -123,14 +123,14 @@ namespace leadtracker.Application.Services
             }
         }
 
-        public async Task<TaskDashboardAnalyticsDto> GetDashboardAnalyticsAsync(LoggingProperties loggingProperties, string? userId, CancellationToken cancellationToken = default)
+        public async Task<TaskDashboardAnalyticsDto> GetDashboardAnalyticsAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetDashboardAnalyticsAsync), watch.ElapsedMilliseconds);
 
-                var analytics = await _taskRepository.GetAnalyticsAsync(loggingProperties, userId, cancellationToken);
+                var analytics = await _taskRepository.GetAnalyticsAsync(loggingProperties, cancellationToken);
 
                 return analytics;
             }
