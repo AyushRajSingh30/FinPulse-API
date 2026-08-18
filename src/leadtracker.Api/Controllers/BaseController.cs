@@ -30,7 +30,7 @@ namespace leadtracker.Api.Controllers
                 HttpMethod = HttpContext.Request.Method,
                 EndPoint = HttpContext.Request.Path,
                 UserID = authUser?.UserId ?? string.Empty,
-                CompanyID = authUser?.CompanyId ?? string.Empty
+                CompanyId = authUser?.CompanyId ?? string.Empty
             };
         }
     }

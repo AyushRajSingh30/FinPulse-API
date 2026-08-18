@@ -149,6 +149,47 @@ namespace leadtracker.Api.Controllers
         }
 
         /// <summary>
+        /// Asynchronously retrieves detailed user information by unique identifier.
+        /// </summary>
+        [leadtracker.Api.Authorization.Attributes.Authorize]
+        [HttpGet("detailed/{id}")]
+        public async Task<IActionResult> GetUserDetailedById(string id, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                LoggingHelper.LogRequestReceived(loggingProperties, new { id }, _logger, nameof(GetUserDetailedById), watch);
+
+                var user = await _userService.GetUserDetailedByIdAsync(loggingProperties, id, cancellationToken);
+                if (user == null)
+                {
+                    throw AppException.NotFound(string.Format(AppMessage.UserNotFoundFormat, id));
+                }
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.UserFetchSuccess;
+                response.Data = user;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(GetUserDetailedById), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(GetUserDetailedById), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(GetUserDetailedById), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        /// <summary>
         /// Retrieves all users matching the filter criteria.
         /// Restricted to SuperAdmin and Admin users.
         /// </summary>

@@ -7,7 +7,7 @@ namespace leadtracker.Application.DTOs.Common
         public string HttpMethod { get; set; } = string.Empty;
         public string EndPoint { get; set; } = string.Empty;
         public string? UserID { get; set; }
-        public string? CompanyID { get; set; }
+        public string? CompanyId { get; set; }
 
         // Message & Context Properties
         public string? URI { get; set; }

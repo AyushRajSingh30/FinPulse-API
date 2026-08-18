@@ -6,7 +6,7 @@ namespace leadtracker.Application.DTOs.Common
     public class AuthUserDto
     {
         public string UserId { get; set; } = string.Empty;
-        public string CompanyId { get; set; } = string.Empty;
         public UserRole Role { get; set; }
+        public string CompanyId { get; set; } = string.Empty;
     }
 }

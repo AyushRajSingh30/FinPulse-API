@@ -28,7 +28,6 @@ namespace leadtracker.Domain.Common
             public const string UserInvited = "userInvited";
             public const string Company = "company";
             public const string RolePermissions = "rolePermissions";
-            public const string Tasks = "tasks";
         }
 
         // JWT
@@ -57,7 +56,7 @@ namespace leadtracker.Domain.Common
         public static class SystemUsers
         {
             public const string ExternalUser = "SystemUsers:ExternalUser";
-            public const string ExternalCompany = "SystemUsers:ExternalCompany";
+            public const string ExternalCompanyId = "SystemUsers:ExternalCompanyId";
         }
 
         // Frontend

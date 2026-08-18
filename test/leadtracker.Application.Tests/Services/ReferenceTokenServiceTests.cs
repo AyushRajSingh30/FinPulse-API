@@ -35,6 +35,7 @@ namespace leadtracker.Application.Tests.Services
         private readonly Mock<IMongoClient> _mockMongoClient;
         private readonly Mock<IMongoDatabase> _mockMongoDatabase;
         private readonly Mock<IMongoCollection<RefreshToken>> _mockMongoCollection;
+        private readonly Mock<IRolePermissionService> _mockRolePermissionService;
         private readonly ReferenceTokenService _service;
 
         public ReferenceTokenServiceTests()
@@ -42,6 +43,7 @@ namespace leadtracker.Application.Tests.Services
             _mockUserRepository = new Mock<IUserRepository>();
             _mockRefreshTokenRepository = new Mock<IRefreshTokenRepository>();
             _mockJwtUtils = new Mock<IJwtUtils>();
+            _mockRolePermissionService = new Mock<IRolePermissionService>();
             _mockLoggerProvider = new Mock<ILoggerProvider>();
             _mockRolePermissionService = new Mock<IRolePermissionService>();
             _mockLogger = new Mock<ILogger>();
@@ -96,6 +98,8 @@ namespace leadtracker.Application.Tests.Services
             var newTokenDto = new TokenDto { Token = "new_access_token", ValidTo = DateTime.UtcNow.AddMinutes(15) };
             var newRefreshToken = new RefreshToken { Token = "new_refresh_token" };
 
+            var userDetailDto = new UserDetailDto { Id = "u1", Name = "Test User", Email = "test@user.com", CompanyName = "Acme Corp" };
+
             _mockRefreshTokenRepository
                 .Setup(r => r.GetByTokenAsync(loggingProperties, tokenString, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(oldToken);
@@ -103,6 +107,10 @@ namespace leadtracker.Application.Tests.Services
             _mockUserRepository
                 .Setup(r => r.GetByIdAsync(loggingProperties, "u1", It.IsAny<CancellationToken>()))
                 .ReturnsAsync(user);
+
+            _mockUserRepository
+                .Setup(r => r.GetUserDetailedByIdAsync(loggingProperties, "u1", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(userDetailDto);
 
             _mockRefreshTokenRepository
                 .Setup(r => r.DeleteByTokenAsync(loggingProperties, tokenString, It.IsAny<CancellationToken>()))
@@ -118,6 +126,9 @@ namespace leadtracker.Application.Tests.Services
             // Assert
             Assert.Equal("new_access_token", result.Token);
             Assert.Equal("new_refresh_token", result.RefreshToken);
+            Assert.NotNull(result.User);
+            Assert.Equal("Test User", result.User.Name);
+            Assert.Equal("Acme Corp", result.User.CompanyName);
             _mockRefreshTokenRepository.Verify(r => r.DeleteByTokenAsync(loggingProperties, tokenString, It.IsAny<CancellationToken>()), Times.Once);
         }
 

@@ -30,7 +30,7 @@ namespace leadtracker.Domain.Entities
         public string? PhoneNumber { get; set; }
 
         [BsonRepresentation(BsonType.ObjectId)]
-        public string? CompanyId { get; set; }
+        public string CompanyId { get; set; } = string.Empty;
         public string? Designation { get; set; }
     }
 }

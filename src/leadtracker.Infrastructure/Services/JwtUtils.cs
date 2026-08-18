@@ -31,8 +31,8 @@ namespace leadtracker.Infrastructure.Services
             var authClaims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id),
-                new Claim("CompanyId", user.CompanyId ?? string.Empty),
-                new Claim("role", user.Role.ToString())
+                new Claim("role", user.Role.ToString()),
+                new Claim("CompanyId", user.CompanyId ?? string.Empty)
             };
 
             var secret = this._configuration[Constants.Jwt.Secret];
@@ -80,7 +80,7 @@ namespace leadtracker.Infrastructure.Services
                 var authUser = new AuthUserDto();
 
                 authUser.UserId = jwtToken.Claims.FirstOrDefault(x => x.Type == ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
-                authUser.CompanyId = jwtToken.Claims.FirstOrDefault(x => x.Type.Equals("CompanyId", StringComparison.OrdinalIgnoreCase))?.Value ?? string.Empty;
+                authUser.CompanyId = jwtToken.Claims.FirstOrDefault(x => x.Type.Equals("CompanyId", StringComparison.OrdinalIgnoreCase) || x.Type.Equals("company_id", StringComparison.OrdinalIgnoreCase))?.Value ?? string.Empty;
                 var roleClaim = jwtToken.Claims.FirstOrDefault(x => x.Type.Equals("role", StringComparison.OrdinalIgnoreCase) || x.Type == ClaimTypes.Role)?.Value;
                 if (!string.IsNullOrEmpty(roleClaim) && Enum.TryParse<UserRole>(roleClaim, true, out UserRole role))
                 {
