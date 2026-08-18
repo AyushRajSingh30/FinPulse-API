@@ -356,7 +356,7 @@ namespace leadtracker.Api.Tests.Controller
             // Arrange
             SetupHttpContext("POST", "/api/Auth/register");
             var dto = new UserCreateDto { FName = "Jane", LName = "Doe", Email = "jane@example.com", Password = "password" };
-            var createdUser = new Users { Id = "555", FName = "Jane", LName = "Doe", Email = "jane@example.com" };
+            var createdUser = new UserResponseDto { Id = "555", Name = "Jane Doe", Email = "jane@example.com" };
 
             _mockAuthService
                 .Setup(s => s.RegisterAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -376,7 +376,7 @@ namespace leadtracker.Api.Tests.Controller
             var dataProp = value.GetType().GetProperty("data");
 
             var message = (string?)messageProp?.GetValue(value);
-            var data = (Users?)dataProp?.GetValue(value);
+            var data = (UserResponseDto?)dataProp?.GetValue(value);
 
             Assert.Equal(AppMessage.RegistrationSuccessOtpSent, message);
             Assert.NotNull(data);

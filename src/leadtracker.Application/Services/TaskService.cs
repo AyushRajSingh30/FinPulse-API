@@ -43,7 +43,7 @@ namespace leadtracker.Application.Services
 
                 var task = _mapper.Map<TaskItem>(dto);
                 task.UserId = loggingProperties.UserID;
-                task.CompanyId = loggingProperties.CompanyID;
+                task.CompanyId = loggingProperties.CompanyId;
                 task.CreatedOn = DateTime.UtcNow;
                 task.ModifiedOn = DateTime.UtcNow;
                 task.CreatedBy = loggingProperties.UserID;

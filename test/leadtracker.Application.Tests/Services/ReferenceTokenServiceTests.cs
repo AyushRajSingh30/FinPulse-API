@@ -35,7 +35,6 @@ namespace leadtracker.Application.Tests.Services
         private readonly Mock<IMongoClient> _mockMongoClient;
         private readonly Mock<IMongoDatabase> _mockMongoDatabase;
         private readonly Mock<IMongoCollection<RefreshToken>> _mockMongoCollection;
-        private readonly Mock<IRolePermissionService> _mockRolePermissionService;
         private readonly ReferenceTokenService _service;
 
         public ReferenceTokenServiceTests()
@@ -45,7 +44,6 @@ namespace leadtracker.Application.Tests.Services
             _mockJwtUtils = new Mock<IJwtUtils>();
             _mockRolePermissionService = new Mock<IRolePermissionService>();
             _mockLoggerProvider = new Mock<ILoggerProvider>();
-            _mockRolePermissionService = new Mock<IRolePermissionService>();
             _mockLogger = new Mock<ILogger>();
             _mockConfiguration = new Mock<IConfiguration>();
             _mockMongoClient = new Mock<IMongoClient>();

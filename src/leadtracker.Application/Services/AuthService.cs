@@ -69,7 +69,7 @@ namespace leadtracker.Application.Services
         /// <summary>
         /// Registers a new user.
         /// </summary>
-        public async Task<Users> RegisterAsync(LoggingProperties loggingProperties, UserCreateDto dto, string ipAddress, CancellationToken cancellationToken = default)
+        public async Task<UserResponseDto> RegisterAsync(LoggingProperties loggingProperties, UserCreateDto dto, string ipAddress, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
@@ -111,7 +111,7 @@ namespace leadtracker.Application.Services
                 // Generate OTP for email verification
                 await GenerateSaveAndSendOtpAsync(loggingProperties, user, ipAddress, cancellationToken);
 
-                return user;
+                return _mapper.Map<UserResponseDto>(user);
             }
             catch (Exception ex)
             {

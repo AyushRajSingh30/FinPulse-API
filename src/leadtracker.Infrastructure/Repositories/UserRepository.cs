@@ -248,7 +248,7 @@ namespace leadtracker.Infrastructure.Repositories
                     .Debug(LogMessages.MethodExecutionStart, nameof(GetUsersAsync), watch.ElapsedMilliseconds);
 
                 filter ??= new UserFilterDto();
-                filter.CompanyId = !string.IsNullOrWhiteSpace(filter.CompanyId) ? filter.CompanyId : loggingProperties.CompanyID;
+                filter.CompanyId = !string.IsNullOrWhiteSpace(filter.CompanyId) ? filter.CompanyId : loggingProperties.CompanyId;
 
                 var mongoFilter = Filter.User.BuildFilter(filter);
 
