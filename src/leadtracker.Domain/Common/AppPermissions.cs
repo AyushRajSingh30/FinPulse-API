@@ -20,5 +20,11 @@ namespace leadtracker.Domain.Common
         public const string CreateLead = "CreateLead";
         public const string EditLead = "EditLead";
         public const string DeleteLead = "DeleteLead";
+
+        // Task Management
+        public const string ViewTasks = "ViewTasks";
+        public const string CreateTask = "CreateTask";
+        public const string EditTask = "EditTask";
+        public const string DeleteTask = "DeleteTask";
     }
 }

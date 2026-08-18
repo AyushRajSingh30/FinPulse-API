@@ -21,7 +21,11 @@ namespace leadtracker.Domain.Common
                     AppPermissions.ViewLeads,
                     AppPermissions.CreateLead,
                     AppPermissions.EditLead,
-                    AppPermissions.DeleteLead
+                    AppPermissions.DeleteLead,
+                    AppPermissions.ViewTasks,
+                    AppPermissions.CreateTask,
+                    AppPermissions.EditTask,
+                    AppPermissions.DeleteTask
                 }
             },
             {
@@ -38,7 +42,11 @@ namespace leadtracker.Domain.Common
                     AppPermissions.ViewLeads,
                     AppPermissions.CreateLead,
                     AppPermissions.EditLead,
-                    AppPermissions.DeleteLead
+                    AppPermissions.DeleteLead,
+                    AppPermissions.ViewTasks,
+                    AppPermissions.CreateTask,
+                    AppPermissions.EditTask,
+                    AppPermissions.DeleteTask
                 }
             },
             {
@@ -49,7 +57,11 @@ namespace leadtracker.Domain.Common
                     AppPermissions.ViewCompany,
                     AppPermissions.ViewLeads,
                     AppPermissions.CreateLead,
-                    AppPermissions.EditLead
+                    AppPermissions.EditLead,
+                    AppPermissions.ViewTasks,
+                    AppPermissions.CreateTask,
+                    AppPermissions.EditTask,
+                    AppPermissions.DeleteTask
                 }
             },
             {
@@ -59,7 +71,11 @@ namespace leadtracker.Domain.Common
                     AppPermissions.ViewLeads,
                     AppPermissions.CreateLead,
                     AppPermissions.EditLead,
-                    AppPermissions.DeleteLead
+                    AppPermissions.DeleteLead,
+                    AppPermissions.ViewTasks,
+                    AppPermissions.CreateTask,
+                    AppPermissions.EditTask,
+                    AppPermissions.DeleteTask
                 }
             }
         };
