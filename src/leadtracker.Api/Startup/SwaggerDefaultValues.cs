@@ -9,6 +9,7 @@ namespace leadtracker.Api.Startup
     /// <summary>
     /// Represents the Swagger/OpenAPI operation filter used to document default parameter values and deprecation.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal class SwaggerDefaultValues : IOperationFilter
     {
         public void Apply(OpenApiOperation operation, OperationFilterContext context)

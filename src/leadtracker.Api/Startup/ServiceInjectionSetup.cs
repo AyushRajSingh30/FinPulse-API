@@ -6,6 +6,7 @@ using leadtracker.Infrastructure.Services;
 
 namespace leadtracker.Api.Startup
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal static class ServiceInjectionSetup
     {
         internal static IServiceCollection AddServiceInjection(this IServiceCollection services)
@@ -19,6 +20,7 @@ namespace leadtracker.Api.Startup
             services.AddScoped<IRolePermissionService, RolePermissionService>();
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IReferenceTokenService, ReferenceTokenService>();
+            services.AddScoped<ITaskService, TaskService>();
             services.AddScoped<ISocialTokenValidator, GoogleTokenValidator>();
             services.AddScoped<ISocialTokenValidator, MicrosoftTokenValidator>();
             services.AddScoped<leadtracker.Application.Interfaces.Services.ILoggerProvider, LoggerProvider>();

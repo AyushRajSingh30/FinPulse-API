@@ -3,6 +3,7 @@ using MongoDB.Driver;
 
 namespace leadtracker.Api.Startup
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal static class HealthCheckSetup
     {
         internal static IServiceCollection AddHealthCheckerServices(this IServiceCollection services, IConfiguration configuration)

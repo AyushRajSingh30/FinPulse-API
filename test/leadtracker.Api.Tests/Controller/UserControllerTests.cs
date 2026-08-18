@@ -392,9 +392,161 @@ namespace leadtracker.Api.Tests.Controller
             var isErrorProp = value.GetType().GetProperty("isError");
             var dataProp = value.GetType().GetProperty("data");
 
-            Assert.Equal(AppMessage.UserFetchSuccess, (string?)messageProp.GetValue(value));
-            Assert.False((bool?)isErrorProp.GetValue(value));
-            Assert.Equal(listResponse, (leadtracker.Application.DTOs.ResponseDto.ListResponseDto?)dataProp.GetValue(value));
+            Assert.Equal(AppMessage.UserFetchSuccess, (string?)messageProp?.GetValue(value));
+            Assert.False((bool?)isErrorProp?.GetValue(value));
+            Assert.Equal(listResponse, (leadtracker.Application.DTOs.ResponseDto.ListResponseDto?)dataProp?.GetValue(value));
+        }
+
+        [Fact]
+        public async Task InviteUser_Success_ReturnsOk()
+        {
+            // Arrange
+            SetupHttpContext("POST", "/api/v1/User/invite");
+            var dto = new InviteUserDto { Email = "test@example.com", Role = UserRole.SaleRep };
+
+            _mockUserService
+                .Setup(s => s.InviteUserAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
+
+            // Act
+            var result = await _controller.InviteUser(dto, CancellationToken.None);
+
+            // Assert
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.OK, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task InviteUser_AppException_ReturnsBadRequest()
+        {
+            // Arrange
+            SetupHttpContext("POST", "/api/v1/User/invite");
+            var dto = new InviteUserDto { Email = "existing@example.com", Role = UserRole.SaleRep };
+
+            _mockUserService
+                .Setup(s => s.InviteUserAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("User already exists"));
+
+            // Act
+            var result = await _controller.InviteUser(dto, CancellationToken.None);
+
+            // Assert
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task InviteUser_UnhandledException_ReturnsInternalServerError()
+        {
+            // Arrange
+            SetupHttpContext("POST", "/api/v1/User/invite");
+            var dto = new InviteUserDto { Email = "test@example.com", Role = UserRole.SaleRep };
+
+            _mockUserService
+                .Setup(s => s.InviteUserAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("SMTP failure"));
+
+            // Act
+            var result = await _controller.InviteUser(dto, CancellationToken.None);
+
+            // Assert
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task AcceptInvite_Success_ReturnsOk()
+        {
+            // Arrange
+            SetupHttpContext("POST", "/api/v1/User/accept-invite");
+            var dto = new AcceptInviteDto { Token = "valid_token", Password = "NewPassword123!" };
+
+            _mockUserService
+                .Setup(s => s.AcceptInviteAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
+
+            // Act
+            var result = await _controller.AcceptInvite(dto, CancellationToken.None);
+
+            // Assert
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.OK, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task AcceptInvite_AppException_ReturnsBadRequest()
+        {
+            // Arrange
+            SetupHttpContext("POST", "/api/v1/User/accept-invite");
+            var dto = new AcceptInviteDto { Token = "invalid_token", Password = "NewPassword123!" };
+
+            _mockUserService
+                .Setup(s => s.AcceptInviteAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Invalid token"));
+
+            // Act
+            var result = await _controller.AcceptInvite(dto, CancellationToken.None);
+
+            // Assert
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task AcceptInvite_UnhandledException_ReturnsInternalServerError()
+        {
+            // Arrange
+            SetupHttpContext("POST", "/api/v1/User/accept-invite");
+            var dto = new AcceptInviteDto { Token = "token", Password = "NewPassword123!" };
+
+            _mockUserService
+                .Setup(s => s.AcceptInviteAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("Database error"));
+
+            // Act
+            var result = await _controller.AcceptInvite(dto, CancellationToken.None);
+
+            // Assert
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetUsers_AppException_ReturnsBadRequest()
+        {
+            // Arrange
+            var filter = new UserFilterDto();
+            SetupHttpContext("GET", "/api/v1/User");
+
+            _mockUserService
+                .Setup(s => s.GetUsersAsync(It.IsAny<LoggingProperties>(), filter, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Invalid filter"));
+
+            // Act
+            var result = await _controller.GetUsers(filter, CancellationToken.None);
+
+            // Assert
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetUsers_UnhandledException_ReturnsInternalServerError()
+        {
+            // Arrange
+            var filter = new UserFilterDto();
+            SetupHttpContext("GET", "/api/v1/User");
+
+            _mockUserService
+                .Setup(s => s.GetUsersAsync(It.IsAny<LoggingProperties>(), filter, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("Unexpected failure"));
+
+            // Act
+            var result = await _controller.GetUsers(filter, CancellationToken.None);
+
+            // Assert
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
         }
     }
 }

@@ -20,6 +20,7 @@ namespace leadtracker.Api.Controllers
     [ApiVersion("1.0")]
     [ApiController]
     [Route("api/v{version:apiVersion}/[controller]")]
+    [leadtracker.Api.Authorization.Attributes.Authorize(UserRole.SuperAdmin)]
     public class CompanyController : BaseController
     {
         private readonly ICompanyService _companyService;
@@ -33,6 +34,7 @@ namespace leadtracker.Api.Controllers
 
         /// <summary>
         /// Registers a new company along with its primary admin user.
+        /// Public endpoint.
         /// </summary>
         [leadtracker.Api.Authorization.Attributes.AllowAnonymous]
         [HttpPost]
@@ -70,8 +72,9 @@ namespace leadtracker.Api.Controllers
 
         /// <summary>
         /// Retrieves all companies matching the filter criteria.
+        /// Restricted to SuperAdmin users.
         /// </summary>
-        [leadtracker.Api.Authorization.Attributes.Authorize]
+        [leadtracker.Api.Authorization.Attributes.Authorize(UserRole.SuperAdmin)]
         [ValidatePagination]
         [HttpGet]
         public async Task<IActionResult> GetCompanies([FromQuery] CompanyFilterDto filter, CancellationToken cancellationToken)
@@ -108,8 +111,9 @@ namespace leadtracker.Api.Controllers
 
         /// <summary>
         /// Retrieves a company by its unique identifier.
+        /// Restricted to SuperAdmin users.
         /// </summary>
-        [leadtracker.Api.Authorization.Attributes.Authorize]
+        [leadtracker.Api.Authorization.Attributes.Authorize(UserRole.SuperAdmin)]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetCompanyById(string id, CancellationToken cancellationToken)
         {
@@ -149,8 +153,9 @@ namespace leadtracker.Api.Controllers
 
         /// <summary>
         /// Updates an existing company's details along with its primary admin user.
+        /// Restricted to SuperAdmin users.
         /// </summary>
-        [leadtracker.Api.Authorization.Attributes.Authorize]
+        [leadtracker.Api.Authorization.Attributes.Authorize(UserRole.SuperAdmin)]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateCompany(string id, [FromBody] CompanyRegisterDto dto, CancellationToken cancellationToken)
         {
@@ -186,8 +191,9 @@ namespace leadtracker.Api.Controllers
 
         /// <summary>
         /// Deletes an existing company along with all of its associated users.
+        /// Restricted to SuperAdmin users.
         /// </summary>
-        [leadtracker.Api.Authorization.Attributes.Authorize]
+        [leadtracker.Api.Authorization.Attributes.Authorize(UserRole.SuperAdmin)]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteCompany(string id, CancellationToken cancellationToken)
         {

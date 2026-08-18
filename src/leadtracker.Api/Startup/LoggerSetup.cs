@@ -3,6 +3,7 @@ using Serilog;
 
 namespace leadtracker.Api.Startup
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal static class LoggerSetup
     {
         internal static WebApplicationBuilder ConfigureSerilog(this WebApplicationBuilder builder)

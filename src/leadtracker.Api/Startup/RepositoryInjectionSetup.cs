@@ -3,6 +3,7 @@ using leadtracker.Infrastructure.Repositories;
 
 namespace leadtracker.Api.Startup
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal static class RepositoryInjectionSetup
     {
         internal static IServiceCollection AddRepositoryInjection(this IServiceCollection services)
@@ -13,6 +14,7 @@ namespace leadtracker.Api.Startup
             services.AddScoped<ICompanyRepository, CompanyRepository>();
             services.AddScoped<IUserInvitedRepository, UserInvitedRepository>();
             services.AddScoped<IRolePermissionRepository, RolePermissionRepository>();
+            services.AddScoped<ITaskRepository, TaskRepository>();
 
             return services;
         }

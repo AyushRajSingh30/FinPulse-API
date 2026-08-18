@@ -81,6 +81,16 @@ namespace leadtracker.Application.Tests.Services
                     PhoneNumber = dto.PhoneNumber
                 });
 
+            _mockMapper.Setup(m => m.Map<UserResponseDto>(It.IsAny<Users>()))
+                .Returns((Users u) => new UserResponseDto
+                {
+                    Id = u.Id,
+                    Name = $"{u.FName} {u.LName}".Trim(),
+                    Email = u.Email,
+                    Role = u.Role,
+                    Status = u.Status
+                });
+
             _mockLogger
                 .Setup(l => l.ForContext(It.IsAny<string>(), It.IsAny<object>(), It.IsAny<bool>()))
                 .Returns(_mockLogger.Object);
@@ -511,10 +521,8 @@ namespace leadtracker.Application.Tests.Services
 
             // Assert
             Assert.NotNull(result);
-            Assert.Equal("Jane", result.FName);
-            Assert.Equal("Doe", result.LName);
+            Assert.Equal("Jane Doe", result.Name);
             Assert.Equal("jane@example.com", result.Email);
-            Assert.Equal("secretPassword_encrypted", result.Password);
             Assert.Equal(UserStatus.IsPending, result.Status);
 
             _mockUserService.Verify(s => s.GetByEmailAsync(loggingProperties, dto.Email, It.IsAny<CancellationToken>()), Times.Once);

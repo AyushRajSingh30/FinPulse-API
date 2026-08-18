@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace leadtracker.Api.Startup
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal static class MvcSetup
     {
         internal static IServiceCollection AddMvcConfiguration(this IServiceCollection services)

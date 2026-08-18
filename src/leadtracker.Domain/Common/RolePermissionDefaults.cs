@@ -18,10 +18,10 @@ namespace leadtracker.Domain.Common
                     AppPermissions.ManageRoles,
                     AppPermissions.ViewCompany,
                     AppPermissions.ManageCompany,
-                    AppPermissions.ViewLeads,
-                    AppPermissions.CreateLead,
-                    AppPermissions.EditLead,
-                    AppPermissions.DeleteLead
+                    AppPermissions.ViewTasks,
+                    AppPermissions.CreateTask,
+                    AppPermissions.EditTask,
+                    AppPermissions.DeleteTask
                 }
             },
             {
@@ -33,30 +33,30 @@ namespace leadtracker.Domain.Common
                     AppPermissions.EditUser,
                     AppPermissions.DeleteUser,
                     AppPermissions.ManageRoles,
-                    AppPermissions.ViewLeads,
-                    AppPermissions.CreateLead,
-                    AppPermissions.EditLead,
-                    AppPermissions.DeleteLead
+                    AppPermissions.ViewTasks,
+                    AppPermissions.CreateTask,
+                    AppPermissions.EditTask,
+                    AppPermissions.DeleteTask
                 }
             },
             {
                 UserRole.SaleRep,
                 new List<string>
                 {
-                    AppPermissions.ViewUsers,
-                    AppPermissions.ViewLeads,
-                    AppPermissions.CreateLead,
-                    AppPermissions.EditLead
+                    AppPermissions.ViewTasks,
+                    AppPermissions.CreateTask,
+                    AppPermissions.EditTask,
+                    AppPermissions.DeleteTask
                 }
             },
             {
                 UserRole.IndividualUser,
                 new List<string>
                 {
-                    AppPermissions.ViewLeads,
-                    AppPermissions.CreateLead,
-                    AppPermissions.EditLead,
-                    AppPermissions.DeleteLead
+                    AppPermissions.ViewTasks,
+                    AppPermissions.CreateTask,
+                    AppPermissions.EditTask,
+                    AppPermissions.DeleteTask
                 }
             }
         };

@@ -1,0 +1,52 @@
+using leadtracker.Application.DTOs.Common;
+using leadtracker.Application.DTOs.RequestDto;
+using leadtracker.Application.DTOs.ResponseDto;
+using leadtracker.Domain.Entities;
+using leadtracker.Domain.Enums;
+using TaskStatus = leadtracker.Domain.Enums.TaskStatus;
+
+namespace leadtracker.Application.Interfaces.Services
+{
+    public interface ITaskService
+    {
+        /// <summary>
+        /// Creates a new task item.
+        /// </summary>
+        Task<TaskResponseDto> CreateTaskAsync(LoggingProperties loggingProperties, CreateTaskDto dto, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Retrieves a task item by its ID.
+        /// </summary>
+        Task<TaskResponseDto?> GetTaskByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Retrieves tasks matching filter criteria.
+        /// </summary>
+        Task<ListResponseDto> GetTasksAsync(LoggingProperties loggingProperties, TaskFilterDto filter, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Retrieves analytics and metrics for the dashboard.
+        /// </summary>
+        Task<TaskDashboardAnalyticsDto> GetDashboardAnalyticsAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Updates an existing task item.
+        /// </summary>
+        Task<TaskResponseDto> UpdateTaskAsync(LoggingProperties loggingProperties, string id, UpdateTaskDto dto, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Updates task status (Pending, InProgress, Completed).
+        /// </summary>
+        Task<TaskResponseDto> UpdateTaskStatusAsync(LoggingProperties loggingProperties, string id, TaskStatus status, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Toggles task pin state.
+        /// </summary>
+        Task<TaskResponseDto> TogglePinAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Deletes a task item by its ID.
+        /// </summary>
+        Task DeleteTaskAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
+    }
+}

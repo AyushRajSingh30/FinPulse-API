@@ -29,12 +29,12 @@ namespace leadtracker.Application.Tests.Services
         private readonly Mock<IRefreshTokenRepository> _mockRefreshTokenRepository;
         private readonly Mock<IJwtUtils> _mockJwtUtils;
         private readonly Mock<ILoggerProvider> _mockLoggerProvider;
+        private readonly Mock<IRolePermissionService> _mockRolePermissionService;
         private readonly Mock<ILogger> _mockLogger;
         private readonly Mock<IConfiguration> _mockConfiguration;
         private readonly Mock<IMongoClient> _mockMongoClient;
         private readonly Mock<IMongoDatabase> _mockMongoDatabase;
         private readonly Mock<IMongoCollection<RefreshToken>> _mockMongoCollection;
-        private readonly Mock<IRolePermissionService> _mockRolePermissionService;
         private readonly ReferenceTokenService _service;
 
         public ReferenceTokenServiceTests()
