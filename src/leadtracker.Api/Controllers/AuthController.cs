@@ -20,6 +20,7 @@ namespace leadtracker.Api.Controllers
     [ApiVersion("1.0")]
     [ApiController]
     [Route("api/v{version:apiVersion}/[controller]")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth-policy")]
     public class AuthController : BaseController
     {
         private readonly IAuthService _authService;

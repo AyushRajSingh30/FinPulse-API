@@ -1,4 +1,6 @@
 using leadtracker.Infrastructure.Healthchecks;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.RateLimiting;
 using MongoDB.Driver;
 
 namespace leadtracker.Api.Startup
@@ -37,7 +39,7 @@ namespace leadtracker.Api.Startup
                     };
                     await context.Response.WriteAsJsonAsync(response);
                 }
-            });
+            }).RequireRateLimiting("health-policy");
 
             return app;
         }

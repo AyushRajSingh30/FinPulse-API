@@ -8,13 +8,13 @@ name: leadtracker-api deploy.
 on:
   push:
     branches:
-      - main
+      - develop
   workflow_dispatch:
 
 jobs:
   build-and-deploy:
     runs-on: windows-latest
-    if: github.event_name == 'push' && github.ref_name == 'main'
+    if: github.event_name == 'push' && github.ref_name == 'develop'
 
     permissions:
       id-token: write # Required for Azure OIDC login

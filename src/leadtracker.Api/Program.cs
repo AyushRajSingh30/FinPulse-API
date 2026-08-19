@@ -13,6 +13,7 @@ builder.Services.AddRepositoryInjection();
 builder.Services.AddServiceInjection();
 builder.Services.AddHttpClient(); // Required by GoogleTokenValidator (userinfo endpoint)
 builder.Services.AddHealthCheckerServices(builder.Configuration);
+builder.Services.AddRateLimitingConfiguration(builder.Configuration);
 builder.Services.AddMvcConfiguration();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerConfiguration();
@@ -24,11 +25,11 @@ app.UseSwaggerConfiguration();
 app.UseJwtMiddleware();
 app.UseHttpsRedirection();
 app.UseCorsConfiguration();
+app.UseRateLimiter();
 
 app.UseAuthorization();
 
 app.MapControllers();
-
 app.MapHealthChecksConfiguration();
 
 app.Run();
