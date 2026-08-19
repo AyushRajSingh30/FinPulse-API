@@ -21,7 +21,8 @@ namespace leadtracker.Domain.Common
                     AppPermissions.ViewTasks,
                     AppPermissions.CreateTask,
                     AppPermissions.EditTask,
-                    AppPermissions.DeleteTask
+                    AppPermissions.DeleteTask,
+                    AppPermissions.ViewTimeline
                 }
             },
             {
@@ -36,7 +37,8 @@ namespace leadtracker.Domain.Common
                     AppPermissions.ViewTasks,
                     AppPermissions.CreateTask,
                     AppPermissions.EditTask,
-                    AppPermissions.DeleteTask
+                    AppPermissions.DeleteTask,
+                    AppPermissions.ViewTimeline
                 }
             },
             {
@@ -46,7 +48,8 @@ namespace leadtracker.Domain.Common
                     AppPermissions.ViewTasks,
                     AppPermissions.CreateTask,
                     AppPermissions.EditTask,
-                    AppPermissions.DeleteTask
+                    AppPermissions.DeleteTask,
+                    AppPermissions.ViewTimeline
                 }
             },
             {
@@ -56,7 +59,8 @@ namespace leadtracker.Domain.Common
                     AppPermissions.ViewTasks,
                     AppPermissions.CreateTask,
                     AppPermissions.EditTask,
-                    AppPermissions.DeleteTask
+                    AppPermissions.DeleteTask,
+                    AppPermissions.ViewTimeline
                 }
             }
         };

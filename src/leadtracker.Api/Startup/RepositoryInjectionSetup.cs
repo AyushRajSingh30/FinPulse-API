@@ -15,6 +15,7 @@ namespace leadtracker.Api.Startup
             services.AddScoped<IUserInvitedRepository, UserInvitedRepository>();
             services.AddScoped<IRolePermissionRepository, RolePermissionRepository>();
             services.AddScoped<ITaskRepository, TaskRepository>();
+            services.AddScoped<ITimelineRepository, TimelineRepository>();
 
             return services;
         }

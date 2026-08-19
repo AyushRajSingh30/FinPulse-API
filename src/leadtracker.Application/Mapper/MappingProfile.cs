@@ -30,6 +30,15 @@ namespace leadtracker.Application.Mapper
             CreateMap<UpdateTaskDto, TaskItem>()
                 .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
             CreateMap<TaskItem, TaskResponseDto>();
+
+            // Timeline Mappings
+            CreateMap<FieldChangeDto, FieldChange>();
+            CreateMap<FieldChange, FieldChangeDto>();
+            CreateMap<CreateTimelineEventDto, TimelineEvent>()
+                .ForMember(dest => dest.Changes, opt => opt.MapFrom(src => src.Changes ?? new List<FieldChangeDto>()))
+                .ForMember(dest => dest.Metadata, opt => opt.MapFrom(src => src.Metadata ?? new Dictionary<string, string>()));
+            CreateMap<TimelineEvent, TimelineResponseDto>()
+                .ForMember(dest => dest.PerformedByUserId, opt => opt.MapFrom(src => src.CreatedBy));
         }
     }
 }
