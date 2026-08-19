@@ -21,6 +21,7 @@ namespace leadtracker.Api.Startup
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IReferenceTokenService, ReferenceTokenService>();
             services.AddScoped<ITaskService, TaskService>();
+            services.AddScoped<ITimelineService, TimelineService>();
             services.AddScoped<ISocialTokenValidator, GoogleTokenValidator>();
             services.AddScoped<ISocialTokenValidator, MicrosoftTokenValidator>();
             services.AddScoped<leadtracker.Application.Interfaces.Services.ILoggerProvider, LoggerProvider>();

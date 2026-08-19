@@ -26,5 +26,8 @@ namespace leadtracker.Domain.Common
         public const string CreateTask = "CreateTask";
         public const string EditTask = "EditTask";
         public const string DeleteTask = "DeleteTask";
+
+        // Timeline Management
+        public const string ViewTimeline = "ViewTimeline";
     }
 }

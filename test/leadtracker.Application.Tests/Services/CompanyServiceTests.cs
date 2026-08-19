@@ -34,6 +34,7 @@ namespace leadtracker.Application.Tests.Services
         private readonly Mock<IEncryption> _mockEncryption;
         private readonly Mock<IUserService> _mockUserService;
         private readonly Mock<IEmailService> _mockEmailService;
+        private readonly Mock<ITimelineService> _mockTimelineService;
         private readonly Mock<IMapper> _mockMapper;
         private readonly Mock<IConfiguration> _mockConfiguration;
         private readonly CompanyService _service;
@@ -49,6 +50,7 @@ namespace leadtracker.Application.Tests.Services
             _mockEncryption = new Mock<IEncryption>();
             _mockUserService = new Mock<IUserService>();
             _mockEmailService = new Mock<IEmailService>();
+            _mockTimelineService = new Mock<ITimelineService>();
             _mockMapper = new Mock<IMapper>();
             _mockConfiguration = new Mock<IConfiguration>();
 
@@ -115,6 +117,7 @@ namespace leadtracker.Application.Tests.Services
                 _mockEncryption.Object,
                 _mockUserService.Object,
                 _mockEmailService.Object,
+                _mockTimelineService.Object,
                 _mockMapper.Object,
                 _mockConfiguration.Object,
                 _mockLoggerProvider.Object);

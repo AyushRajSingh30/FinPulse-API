@@ -19,12 +19,14 @@ namespace leadtracker.Application.Services
     public class TaskService : ITaskService
     {
         private readonly ITaskRepository _taskRepository;
+        private readonly ITimelineService _timelineService;
         private readonly IMapper _mapper;
         private readonly ILogger _logger;
 
-        public TaskService(ITaskRepository taskRepository, IMapper mapper, ILoggerProvider loggerProvider)
+        public TaskService(ITaskRepository taskRepository, ITimelineService timelineService, IMapper mapper, ILoggerProvider loggerProvider)
         {
             _taskRepository = taskRepository;
+            _timelineService = timelineService;
             _mapper = mapper;
             _logger = loggerProvider.GetLogger<TaskService>();
         }
@@ -55,6 +57,26 @@ namespace leadtracker.Application.Services
                 }
 
                 var createdTask = await _taskRepository.CreateAsync(loggingProperties, task, cancellationToken);
+
+                try
+                {
+                    await _timelineService.RecordActivityAsync(loggingProperties, new CreateTimelineEventDto
+                    {
+                        EntityType = EntityType.Task,
+                        EntityId = createdTask.Id,
+                        EntityName = string.IsNullOrWhiteSpace(createdTask.Title) ? "Untitled Task" : createdTask.Title,
+                        Action = TimelineAction.Created,
+                        Title = "Task Created",
+                        Description = $"Created task '{createdTask.Title}'",
+                        PerformedByUserId = loggingProperties.UserID,
+                        CompanyId = loggingProperties.CompanyId
+                    }, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for CreateTaskAsync: {Message}", ex.Message);
+                }
+
                 return _mapper.Map<TaskResponseDto>(createdTask);
             }
             catch (Exception ex)
@@ -182,6 +204,26 @@ namespace leadtracker.Application.Services
                 task.ModifiedOn = DateTime.UtcNow;
 
                 var updatedTask = await _taskRepository.UpdateAsync(loggingProperties, task, cancellationToken);
+
+                try
+                {
+                    await _timelineService.RecordActivityAsync(loggingProperties, new CreateTimelineEventDto
+                    {
+                        EntityType = EntityType.Task,
+                        EntityId = updatedTask.Id,
+                        EntityName = string.IsNullOrWhiteSpace(updatedTask.Title) ? "Untitled Task" : updatedTask.Title,
+                        Action = TimelineAction.Updated,
+                        Title = "Task Updated",
+                        Description = $"Updated task '{updatedTask.Title}'",
+                        PerformedByUserId = loggingProperties.UserID,
+                        CompanyId = loggingProperties.CompanyId
+                    }, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for UpdateTaskAsync: {Message}", ex.Message);
+                }
+
                 return _mapper.Map<TaskResponseDto>(updatedTask);
             }
             catch (Exception ex)
@@ -221,6 +263,26 @@ namespace leadtracker.Application.Services
                 task.ModifiedOn = DateTime.UtcNow;
 
                 var updatedTask = await _taskRepository.UpdateAsync(loggingProperties, task, cancellationToken);
+
+                try
+                {
+                    await _timelineService.RecordActivityAsync(loggingProperties, new CreateTimelineEventDto
+                    {
+                        EntityType = EntityType.Task,
+                        EntityId = updatedTask.Id,
+                        EntityName = string.IsNullOrWhiteSpace(updatedTask.Title) ? "Untitled Task" : updatedTask.Title,
+                        Action = TimelineAction.StatusChanged,
+                        Title = "Task Status Changed",
+                        Description = $"Changed status of task '{updatedTask.Title}' to {status}",
+                        PerformedByUserId = loggingProperties.UserID,
+                        CompanyId = loggingProperties.CompanyId
+                    }, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for UpdateTaskStatusAsync: {Message}", ex.Message);
+                }
+
                 return _mapper.Map<TaskResponseDto>(updatedTask);
             }
             catch (Exception ex)
@@ -251,6 +313,26 @@ namespace leadtracker.Application.Services
                 task.ModifiedOn = DateTime.UtcNow;
 
                 var updatedTask = await _taskRepository.UpdateAsync(loggingProperties, task, cancellationToken);
+
+                try
+                {
+                    await _timelineService.RecordActivityAsync(loggingProperties, new CreateTimelineEventDto
+                    {
+                        EntityType = EntityType.Task,
+                        EntityId = updatedTask.Id,
+                        EntityName = string.IsNullOrWhiteSpace(updatedTask.Title) ? "Untitled Task" : updatedTask.Title,
+                        Action = TimelineAction.Pinned,
+                        Title = updatedTask.IsPinned ? "Task Pinned" : "Task Unpinned",
+                        Description = $"{(updatedTask.IsPinned ? "Pinned" : "Unpinned")} task '{updatedTask.Title}'",
+                        PerformedByUserId = loggingProperties.UserID,
+                        CompanyId = loggingProperties.CompanyId
+                    }, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for TogglePinAsync: {Message}", ex.Message);
+                }
+
                 return _mapper.Map<TaskResponseDto>(updatedTask);
             }
             catch (Exception ex)
@@ -271,10 +353,32 @@ namespace leadtracker.Application.Services
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(DeleteTaskAsync), watch.ElapsedMilliseconds);
 
+                var existingTask = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+                var taskTitle = existingTask?.Title ?? id;
+
                 var deleted = await _taskRepository.DeleteAsync(loggingProperties, id, cancellationToken);
                 if (!deleted)
                 {
                     throw AppException.NotFound($"Task with ID {id} was not found or could not be deleted.");
+                }
+
+                try
+                {
+                    await _timelineService.RecordActivityAsync(loggingProperties, new CreateTimelineEventDto
+                    {
+                        EntityType = EntityType.Task,
+                        EntityId = id,
+                        EntityName = string.IsNullOrWhiteSpace(taskTitle) ? "Untitled Task" : taskTitle,
+                        Action = TimelineAction.Deleted,
+                        Title = "Task Deleted",
+                        Description = $"Deleted task '{taskTitle}'",
+                        PerformedByUserId = loggingProperties.UserID,
+                        CompanyId = loggingProperties.CompanyId
+                    }, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for DeleteTaskAsync: {Message}", ex.Message);
                 }
             }
             catch (Exception ex)

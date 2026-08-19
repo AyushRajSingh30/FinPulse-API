@@ -23,6 +23,7 @@ namespace leadtracker.Application.Services
         private readonly IUserOtpRepository _userOtpRepository;
         private readonly IUserInvitedRepository _userInvitedRepository;
         private readonly IEmailService _emailService;
+        private readonly ITimelineService _timelineService;
         private readonly IEncryption _encryption;
         private readonly ILogger _logger;
         private readonly IJwtUtils _jwtUtils;
@@ -34,6 +35,7 @@ namespace leadtracker.Application.Services
             IUserOtpRepository userOtpRepository,
             IUserInvitedRepository userInvitedRepository,
             IEmailService emailService,
+            ITimelineService timelineService,
             IEncryption encryption,
             IJwtUtils jwtUtils,
             IConfiguration configuration,
@@ -44,6 +46,7 @@ namespace leadtracker.Application.Services
             _userOtpRepository = userOtpRepository;
             _userInvitedRepository = userInvitedRepository;
             _emailService = emailService;
+            _timelineService = timelineService;
             _encryption = encryption;
             _jwtUtils = jwtUtils;
             _configuration = configuration;
@@ -144,6 +147,25 @@ namespace leadtracker.Application.Services
                 var acceptInviteUrlFormat = _configuration[Constants.Frontend.AcceptInviteUrl];
                 var inviteLink = string.Format(acceptInviteUrlFormat, token);
                 await _emailService.SendInviteEmailAsync(loggingProperties, dto.Email, inviteLink, cancellationToken);
+
+                try
+                {
+                    await _timelineService.RecordActivityAsync(loggingProperties, new CreateTimelineEventDto
+                    {
+                        EntityType = EntityType.User,
+                        EntityId = user.Id,
+                        EntityName = $"{user.FName} {user.LName}".Trim(),
+                        Action = TimelineAction.Invited,
+                        Title = "User Invited",
+                        Description = $"Invited user '{dto.Email}'",
+                        PerformedByUserId = loggingProperties.UserID,
+                        CompanyId = user.CompanyId ?? loggingProperties.CompanyId
+                    }, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for InviteUserAsync: {Message}", ex.Message);
+                }
             }
             catch (Exception ex)
             {
@@ -304,6 +326,26 @@ namespace leadtracker.Application.Services
                 user.ModifiedOn = DateTime.UtcNow;
 
                 await _userRepository.UpdateAsync(loggingProperties, user, cancellationToken);
+
+                try
+                {
+                    await _timelineService.RecordActivityAsync(loggingProperties, new CreateTimelineEventDto
+                    {
+                        EntityType = EntityType.User,
+                        EntityId = user.Id,
+                        EntityName = $"{user.FName} {user.LName}".Trim(),
+                        Action = TimelineAction.Updated,
+                        Title = "User Updated",
+                        Description = $"Updated profile of user '{user.Email}'",
+                        PerformedByUserId = loggingProperties.UserID,
+                        CompanyId = user.CompanyId ?? loggingProperties.CompanyId
+                    }, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for UpdateUserAsync: {Message}", ex.Message);
+                }
+
                 return user;
             }
             catch (Exception ex)
@@ -423,6 +465,25 @@ namespace leadtracker.Application.Services
                 user.Status = UserStatus.Active;
                 user.ModifiedOn = DateTime.UtcNow;
                 await _userRepository.UpdateAsync(loggingProperties, user, cancellationToken);
+
+                try
+                {
+                    await _timelineService.RecordActivityAsync(loggingProperties, new CreateTimelineEventDto
+                    {
+                        EntityType = EntityType.User,
+                        EntityId = user.Id,
+                        EntityName = $"{user.FName} {user.LName}".Trim(),
+                        Action = TimelineAction.Verified,
+                        Title = "User Verified",
+                        Description = $"User '{user.Email}' verified email via OTP",
+                        PerformedByUserId = user.Id,
+                        CompanyId = user.CompanyId
+                    }, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for VerifyEmailAsync: {Message}", ex.Message);
+                }
             }
             catch (Exception ex)
             {
@@ -448,10 +509,34 @@ namespace leadtracker.Application.Services
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionStart, nameof(DeleteUserAsync), watch.ElapsedMilliseconds);
 
+                var existingUser = await _userRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+                var userName = existingUser != null ? $"{existingUser.FName} {existingUser.LName}".Trim() : id;
+                var userEmail = existingUser?.Email ?? id;
+                var companyId = existingUser?.CompanyId;
+
                 var deleted = await _userRepository.DeleteAsync(loggingProperties, id, cancellationToken);
                 if (!deleted)
                 {
                     throw AppException.NotFound(string.Format(AppMessage.UserNotFoundFormat, id));
+                }
+
+                try
+                {
+                    await _timelineService.RecordActivityAsync(loggingProperties, new CreateTimelineEventDto
+                    {
+                        EntityType = EntityType.User,
+                        EntityId = id,
+                        EntityName = userName,
+                        Action = TimelineAction.Deleted,
+                        Title = "User Deleted",
+                        Description = $"Deleted user '{userEmail}'",
+                        PerformedByUserId = loggingProperties.UserID,
+                        CompanyId = companyId ?? loggingProperties.CompanyId
+                    }, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for DeleteUserAsync: {Message}", ex.Message);
                 }
 
                 return true;

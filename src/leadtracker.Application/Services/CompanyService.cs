@@ -26,6 +26,7 @@ namespace leadtracker.Application.Services
         private readonly IEncryption _encryption;
         private readonly IUserService _userService;
         private readonly IEmailService _emailService;
+        private readonly ITimelineService _timelineService;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
         private readonly ILogger _logger;
@@ -44,6 +45,7 @@ namespace leadtracker.Application.Services
             IEncryption encryption,
             IUserService userService,
             IEmailService emailService,
+            ITimelineService timelineService,
             IMapper mapper,
             IConfiguration configuration,
             ILoggerProvider logger)
@@ -54,6 +56,7 @@ namespace leadtracker.Application.Services
             _encryption = encryption;
             _userService = userService;
             _emailService = emailService;
+            _timelineService = timelineService;
             _mapper = mapper;
             _configuration = configuration;
             _logger = logger.GetLogger<CompanyService>();
@@ -167,6 +170,25 @@ namespace leadtracker.Application.Services
                 {
                     _logger.Enrich(loggingProperties)
                         .Warning("Failed to send OTP verification email: {Error}", emailEx.Message);
+                }
+
+                try
+                {
+                    await _timelineService.RecordActivityAsync(loggingProperties, new CreateTimelineEventDto
+                    {
+                        EntityType = EntityType.Company,
+                        EntityId = company.Id,
+                        EntityName = company.CompanyName,
+                        Action = TimelineAction.Created,
+                        Title = "Company Registered",
+                        Description = $"Registered company '{company.CompanyName}'",
+                        PerformedByUserId = user.Id,
+                        CompanyId = company.Id
+                    }, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for RegisterCompanyAsync: {Message}", ex.Message);
                 }
 
                 return company;
@@ -316,6 +338,25 @@ namespace leadtracker.Application.Services
                     await _userRepository.UpdateAsync(loggingProperties, user, cancellationToken);
                 }
 
+                try
+                {
+                    await _timelineService.RecordActivityAsync(loggingProperties, new CreateTimelineEventDto
+                    {
+                        EntityType = EntityType.Company,
+                        EntityId = company.Id,
+                        EntityName = company.CompanyName,
+                        Action = TimelineAction.Updated,
+                        Title = "Company Updated",
+                        Description = $"Updated company details for '{company.CompanyName}'",
+                        PerformedByUserId = loggingProperties.UserID,
+                        CompanyId = company.Id
+                    }, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for UpdateCompanyAsync: {Message}", ex.Message);
+                }
+
                 return company;
             }
             catch (Exception ex)
@@ -346,6 +387,8 @@ namespace leadtracker.Application.Services
                     throw AppException.NotFound(string.Format(AppMessage.CompanyNotFoundFormat, id));
                 }
 
+                var companyName = company.CompanyName;
+
                 // 2. Retrieve all users associated with this company
                 var users = await _userRepository.GetUsersByCompanyIdAsync(loggingProperties, id, cancellationToken);
                 foreach (var user in users)
@@ -355,6 +398,25 @@ namespace leadtracker.Application.Services
 
                 // 3. Delete Company
                 await _companyRepository.DeleteAsync(loggingProperties, id, cancellationToken);
+
+                try
+                {
+                    await _timelineService.RecordActivityAsync(loggingProperties, new CreateTimelineEventDto
+                    {
+                        EntityType = EntityType.Company,
+                        EntityId = id,
+                        EntityName = companyName,
+                        Action = TimelineAction.Deleted,
+                        Title = "Company Deleted",
+                        Description = $"Deleted company '{companyName}'",
+                        PerformedByUserId = loggingProperties.UserID,
+                        CompanyId = id
+                    }, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for DeleteCompanyAsync: {Message}", ex.Message);
+                }
             }
             catch (Exception ex)
             {

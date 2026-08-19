@@ -29,6 +29,7 @@ namespace leadtracker.Domain.Common
             public const string Company = "company";
             public const string RolePermissions = "rolePermissions";
             public const string Tasks = "tasks";
+            public const string Timelines = "timelines";
         }
 
         // JWT
