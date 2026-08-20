@@ -7,6 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.ConfigureSerilog();
 
 // Add services to the container
+builder.Services.AddForwardedHeadersConfiguration();
 builder.Services.AddAzureBlobConfiguration(builder.Configuration);
 builder.Services.AddMongoDbConfiguration(builder.Configuration);
 builder.Services.AddRepositoryInjection();
@@ -21,6 +22,7 @@ builder.Services.AddSwaggerConfiguration();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline
+app.UseForwardedHeadersConfiguration();
 app.UseSwaggerConfiguration();
 app.UseJwtMiddleware();
 app.UseHttpsRedirection();
