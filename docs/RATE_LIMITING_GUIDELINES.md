@@ -1,4 +1,4 @@
-# 🛡️ ASP.NET Core Web API Rate Limiting Guidelines & Architecture
+﻿# ðŸ›¡ï¸ ASP.NET Core Web API Rate Limiting Guidelines & Architecture
 
 ## 1. Executive Summary & Overview
 
@@ -8,7 +8,7 @@ Rate limiting protects application availability, guards against Distributed Deni
 
 ---
 
-## 2. 🛡️ Rate Limiting Architecture & Policy Strategies
+## 2. ðŸ›¡ï¸ Rate Limiting Architecture & Policy Strategies
 
 The rate limiting middleware is configured using a **Partitioned Multi-Policy Strategy** in `RateLimitingSetup.cs`:
 
@@ -22,7 +22,7 @@ The rate limiting middleware is configured using a **Partitioned Multi-Policy St
 
 ---
 
-## 3. 🚨 Custom `429 OnRejected` Callback & Headers
+## 3. ðŸš¨ Custom `429 OnRejected` Callback & Headers
 
 When a client exceeds their permitted request threshold, the `OnRejected` delegate executes:
 
@@ -40,7 +40,7 @@ When a client exceeds their permitted request threshold, the `OnRejected` delega
 
 ---
 
-## 4. ⚙️ Environment Configuration
+## 4. âš™ï¸ Environment Configuration
 
 Rate limit thresholds are fully configurable per environment in `appsettings.json` and `appsettings.Development.json` without requiring code recompilation:
 
@@ -57,16 +57,16 @@ Rate limit thresholds are fully configurable per environment in `appsettings.jso
 
 ---
 
-## 5. 📁 Key Source Files
+## 5. ðŸ“ Key Source Files
 
-- **`src/leadtracker.Api/Startup/RateLimitingSetup.cs`** `[NEW]`: Configures partitioned sliding & fixed window policies and the custom 429 `OnRejected` handler.
-- **`src/leadtracker.Api/Program.cs`**: Registers `builder.Services.AddRateLimitingConfiguration(...)` and pipeline middleware `app.UseRateLimiter()`.
-- **`src/leadtracker.Api/Startup/HealthCheckSetup.cs`**: Added `.RequireRateLimiting("health-policy")` to `/health`.
-- **`src/leadtracker.Api/Controllers/AuthController.cs`**: Decorated class with `[EnableRateLimiting("auth-policy")]`.
+- **`src/taskmanager.Api/Startup/RateLimitingSetup.cs`** `[NEW]`: Configures partitioned sliding & fixed window policies and the custom 429 `OnRejected` handler.
+- **`src/taskmanager.Api/Program.cs`**: Registers `builder.Services.AddRateLimitingConfiguration(...)` and pipeline middleware `app.UseRateLimiter()`.
+- **`src/taskmanager.Api/Startup/HealthCheckSetup.cs`**: Added `.RequireRateLimiting("health-policy")` to `/health`.
+- **`src/taskmanager.Api/Controllers/AuthController.cs`**: Decorated class with `[EnableRateLimiting("auth-policy")]`.
 
 ---
 
-## 6. 🧪 Testing Rate Limits with `k6.js`
+## 6. ðŸ§ª Testing Rate Limits with `k6.js`
 
 To run the load testing and rate limit verification script:
 
@@ -79,7 +79,7 @@ To run the load testing and rate limit verification script:
 
 ```text
 ========================================================================================
-                          📊 RATE LIMIT TEST SUMMARY REPORT
+                          ðŸ“Š RATE LIMIT TEST SUMMARY REPORT
 ========================================================================================
   Target Environment  : LOCAL
   Total Requests Sent : 300

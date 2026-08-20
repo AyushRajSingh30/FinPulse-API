@@ -1,0 +1,44 @@
+﻿using AutoMapper;
+using taskmanager.Domain.Entities;
+using taskmanager.Application.DTOs.RequestDto;
+using taskmanager.Application.DTOs.ResponseDto;
+
+namespace taskmanager.Application.Mapper
+{
+    public class MappingProfile : Profile
+    {
+        public MappingProfile()
+        {
+            // User Mappings
+            CreateMap<InviteUserDto, Users>();
+            CreateMap<UserCreateDto, Users>();
+            CreateMap<UserUpdateDto, Users>();
+            CreateMap<Users, UserResponseDto>()
+                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => $"{src.FName} {src.LName}".Trim()));
+
+            // Company Mappings
+            CreateMap<CompanyCreateDto, Company>();
+
+            // Task Mappings
+            CreateMap<ChecklistItemDto, ChecklistItem>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => string.IsNullOrWhiteSpace(src.Id) ? Guid.NewGuid().ToString("N") : src.Id));
+            CreateMap<ChecklistItem, ChecklistItemDto>();
+            CreateMap<CreateTaskDto, TaskItem>()
+                .ForMember(dest => dest.Color, opt => opt.MapFrom(src => string.IsNullOrWhiteSpace(src.Color) ? "#ffffff" : src.Color))
+                .ForMember(dest => dest.Labels, opt => opt.MapFrom(src => src.Labels ?? new List<string>()))
+                .ForMember(dest => dest.Checklist, opt => opt.MapFrom(src => src.Checklist ?? new List<ChecklistItemDto>()));
+            CreateMap<UpdateTaskDto, TaskItem>()
+                .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
+            CreateMap<TaskItem, TaskResponseDto>();
+
+            // Timeline Mappings
+            CreateMap<FieldChangeDto, FieldChange>();
+            CreateMap<FieldChange, FieldChangeDto>();
+            CreateMap<CreateTimelineEventDto, TimelineEvent>()
+                .ForMember(dest => dest.Changes, opt => opt.MapFrom(src => src.Changes ?? new List<FieldChangeDto>()))
+                .ForMember(dest => dest.Metadata, opt => opt.MapFrom(src => src.Metadata ?? new Dictionary<string, string>()));
+            CreateMap<TimelineEvent, TimelineResponseDto>()
+                .ForMember(dest => dest.PerformedByUserId, opt => opt.MapFrom(src => src.CreatedBy));
+        }
+    }
+}

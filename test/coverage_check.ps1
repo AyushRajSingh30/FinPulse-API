@@ -1,10 +1,10 @@
-$coverageFile = (Get-ChildItem -Path . -Filter "coverage.cobertura.xml" -Recurse | Select-Object -First 1).FullName
+﻿$coverageFile = (Get-ChildItem -Path . -Filter "coverage.cobertura.xml" -Recurse | Select-Object -First 1).FullName
 if (-not $coverageFile) {
     Write-Error "No coverage.cobertura.xml file found!"
     exit 1
 }
 [xml]$xml = Get-Content $coverageFile
-$package = $xml.coverage.packages.package | Where-Object { $_.name -eq 'leadtracker.Api' }
+$package = $xml.coverage.packages.package | Where-Object { $_.name -eq 'taskmanager.Api' }
 if (-not $package) {
     $package = $xml.coverage.packages.package | Where-Object { $_.name -notlike '*test*' }
 }
@@ -42,13 +42,13 @@ if ($coveragePercent -lt 60) {
     Write-Host "Minimum required coverage: 60%"
     Write-Host "Actual coverage: $coveragePercent%"
     Write-Host ""
-    Write-Host "❌ Classes that do not meet the 60% coverage threshold:"
+    Write-Host "âŒ Classes that do not meet the 60% coverage threshold:"
     foreach ($fc in $failedClasses) {
         Write-Host "  - $($fc.Name) ($($fc.Coverage)%)"
     }
     exit 1
 } else {
     Write-Host ""
-    Write-Host "✅[SUCCESS] Code coverage check passed!"
+    Write-Host "âœ…[SUCCESS] Code coverage check passed!"
     Write-Host "Actual coverage: $coveragePercent% (Minimum required: 60%)"
 }

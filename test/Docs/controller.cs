@@ -1,9 +1,9 @@
-using LeadTracker.Controllers;
-using LeadTracker.Exceptions;
-using LeadTracker.Logging;
-using LeadTracker.Model;
-using LeadTracker.Model.ResponseDto;
-using LeadTracker.Services.Interface;
+﻿using taskmanager.Controllers;
+using taskmanager.Exceptions;
+using taskmanager.Logging;
+using taskmanager.Model;
+using taskmanager.Model.ResponseDto;
+using taskmanager.Services.Interface;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -13,7 +13,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 using ILogger = Serilog.ILogger;
-using ILoggerProvider = LeadTracker.Logging.ILoggerProvider;
+using ILoggerProvider = taskmanager.Logging.ILoggerProvider;
 
 namespace test.Controller
 {

@@ -1,9 +1,9 @@
-# Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
+﻿# Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
 # More GitHub Actions for Azure: https://github.com/Azure/actions
 
 ### Production deployment only - Combined single job without artifact uploads (prevents GitHub Actions storage limit errors)
 
-name: leadtracker-api deploy.
+name: taskmanager-api deploy.
 
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
 
     permissions:
       id-token: write # Required for Azure OIDC login
-      contents: read  # Required for checkout
+      contents: read # Required for checkout
 
     steps:
       - uses: actions/checkout@v4
@@ -39,12 +39,12 @@ jobs:
       - name: Build with dotnet
         run: |
           dotnet build --configuration Release --no-restore # Builds project without repeating package restoration
-          echo "Build completed successfully. ✅"
+          echo "Build completed successfully. âœ…"
 
       - name: dotnet publish
         run: |
           dotnet publish -c Release -o "${{env.DOTNET_ROOT}}/myapp" --no-restore # Publishes the app directly into output directory
-          echo "Publish completed successfully. ✅"
+          echo "Publish completed successfully. âœ…"
 
       # Login to Azure using OIDC
       - name: Login to Azure
@@ -85,7 +85,7 @@ jobs:
   #     - name: Check formatting
   #       run: |
   #         dotnet format --verify-no-changes --no-restore
-  #         echo "Code formatting is correct. ✅"
+  #         echo "Code formatting is correct. âœ…"
 
   # test-with-coverage:
   #   runs-on: windows-latest
