@@ -1,4 +1,4 @@
-﻿using System.Threading.RateLimiting;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Serilog;
 
@@ -98,6 +98,14 @@ namespace taskmanager.Api.Startup
 
         private static string GetClientIpAddress(HttpContext httpContext)
         {
+            // 1. Connection.RemoteIpAddress (populated by UseForwardedHeaders when trusted)
+            var remoteIp = httpContext.Connection.RemoteIpAddress?.ToString();
+            if (!string.IsNullOrWhiteSpace(remoteIp) && remoteIp != "::1" && remoteIp != "127.0.0.1")
+            {
+                return remoteIp;
+            }
+
+            // 2. Check X-Forwarded-For header (first entry in comma-separated chain)
             var forwardedFor = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault();
             if (!string.IsNullOrWhiteSpace(forwardedFor))
             {
@@ -108,7 +116,21 @@ namespace taskmanager.Api.Startup
                 }
             }
 
-            return httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown_ip";
+            // 3. Check Cloudflare CF-Connecting-IP
+            var cfIp = httpContext.Request.Headers["CF-Connecting-IP"].FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(cfIp))
+            {
+                return cfIp.Trim();
+            }
+
+            // 4. Check X-Real-IP (NGINX / Azure)
+            var realIp = httpContext.Request.Headers["X-Real-IP"].FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(realIp))
+            {
+                return realIp.Trim();
+            }
+
+            return remoteIp ?? "unknown_ip";
         }
     }
 }

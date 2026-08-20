@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,6 +16,7 @@ namespace taskmanager.Api.Startup
                 // Clear known networks and proxies so headers forwarded from Cloudflare / Load Balancers are trusted
                 options.KnownNetworks.Clear();
                 options.KnownProxies.Clear();
+                options.ForwardLimit = null;
             });
 
             return services;

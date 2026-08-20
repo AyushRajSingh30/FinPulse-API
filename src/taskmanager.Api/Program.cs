@@ -1,4 +1,4 @@
-﻿using taskmanager.Api.Middlewares;
+using taskmanager.Api.Middlewares;
 using taskmanager.Api.Startup;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,11 +24,11 @@ var app = builder.Build();
 // Configure the HTTP request pipeline
 app.UseForwardedHeadersConfiguration();
 app.UseSwaggerConfiguration();
-app.UseJwtMiddleware();
 app.UseHttpsRedirection();
+app.UseRouting();
 app.UseCorsConfiguration();
 app.UseRateLimiter();
-
+app.UseJwtMiddleware();
 app.UseAuthorization();
 
 app.MapControllers();
