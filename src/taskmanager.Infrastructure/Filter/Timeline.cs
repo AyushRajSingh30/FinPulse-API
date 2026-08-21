@@ -1,21 +1,25 @@
-﻿using taskmanager.Application.DTOs.RequestDto;
-using taskmanager.Domain.Entities;
-using MongoDB.Bson;
 using MongoDB.Driver;
-using System.Text.RegularExpressions;
+using taskmanager.Application.DTOs.Common;
+using taskmanager.Application.DTOs.RequestDto;
+using taskmanager.Domain.Entities;
 
 namespace taskmanager.Infrastructure.Filter
 {
     public static class Timeline
     {
-        public static FilterDefinition<TimelineEvent> BuildFilter(TimelineFilterDto filter, string? currentUserId = null, string? currentCompanyId = null)
+        public static FilterDefinition<TimelineEvent> BuildFilter(TimelineFilterDto? filter, LoggingProperties loggingProperties)
         {
             var builder = Builders<TimelineEvent>.Filter;
             var filters = new List<FilterDefinition<TimelineEvent>>();
 
-            if (!string.IsNullOrWhiteSpace(currentCompanyId))
+            if (!string.IsNullOrWhiteSpace(loggingProperties?.CompanyId))
             {
-                filters.Add(builder.Eq(t => t.CompanyId, currentCompanyId));
+                filters.Add(builder.Eq(t => t.CompanyId, loggingProperties.CompanyId));
+            }
+
+            if (!string.IsNullOrWhiteSpace(loggingProperties?.UserID))
+            {
+                filters.Add(builder.Eq(t => t.CreatedBy, loggingProperties.UserID));
             }
 
             if (filter == null)
@@ -43,16 +47,6 @@ namespace taskmanager.Infrastructure.Filter
                 filters.Add(builder.Eq(t => t.Action, filter.Action.Value));
             }
 
-            if (!string.IsNullOrWhiteSpace(filter.PerformedByUserId))
-            {
-                filters.Add(builder.Eq(t => t.CreatedBy, filter.PerformedByUserId));
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter.CompanyId))
-            {
-                filters.Add(builder.Eq(t => t.CompanyId, filter.CompanyId));
-            }
-
             if (filter.StartDate.HasValue)
             {
                 filters.Add(builder.Gte(t => t.CreatedOn, filter.StartDate.Value));
@@ -65,13 +59,7 @@ namespace taskmanager.Infrastructure.Filter
 
             if (!string.IsNullOrWhiteSpace(filter.SearchQuery))
             {
-                var regex = new BsonRegularExpression(Regex.Escape(filter.SearchQuery), "i");
-                var titleFilter = builder.Regex(t => t.Title, regex);
-                var descFilter = builder.Regex(t => t.Description, regex);
-                var entityNameFilter = builder.Regex(t => t.EntityName, regex);
-                var performedByNameFilter = builder.Regex(t => t.PerformedByName, regex);
-
-                filters.Add(builder.Or(titleFilter, descFilter, entityNameFilter, performedByNameFilter));
+                filters.Add(builder.Text(filter.SearchQuery));
             }
 
             return filters.Any() ? builder.And(filters) : builder.Empty;
