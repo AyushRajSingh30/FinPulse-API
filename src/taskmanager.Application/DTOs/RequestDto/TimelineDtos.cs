@@ -1,4 +1,4 @@
-﻿using taskmanager.Domain.Enums;
+using taskmanager.Domain.Enums;
 
 namespace taskmanager.Application.DTOs.RequestDto
 {
@@ -32,8 +32,8 @@ namespace taskmanager.Application.DTOs.RequestDto
         public string? EntityId { get; set; }
         public string? DocumentId { get; set; }
         public TimelineAction? Action { get; set; }
-        public string? PerformedByUserId { get; set; }
         public string? CompanyId { get; set; }
+        public string? PerformedByUserId { get; set; }
         public string? SearchQuery { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
