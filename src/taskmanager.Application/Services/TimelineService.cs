@@ -45,6 +45,8 @@ namespace taskmanager.Application.Services
                 var timelineEvent = _mapper.Map<TimelineEvent>(dto);
                 timelineEvent.CreatedBy = string.IsNullOrWhiteSpace(dto.PerformedByUserId) ? loggingProperties.UserID : dto.PerformedByUserId;
                 timelineEvent.CompanyId = string.IsNullOrWhiteSpace(dto.CompanyId) ? loggingProperties.CompanyId : dto.CompanyId;
+                timelineEvent.CreatedOn = DateTime.UtcNow;
+                timelineEvent.ModifiedOn = DateTime.UtcNow;
 
                 if (string.IsNullOrWhiteSpace(timelineEvent.PerformedByName) && !string.IsNullOrWhiteSpace(timelineEvent.CreatedBy))
                 {
