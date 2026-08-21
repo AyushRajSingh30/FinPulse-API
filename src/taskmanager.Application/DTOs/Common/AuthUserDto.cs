@@ -1,0 +1,12 @@
+﻿using taskmanager.Domain.Enums;
+
+namespace taskmanager.Application.DTOs.Common
+{
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+    public class AuthUserDto
+    {
+        public string UserId { get; set; } = string.Empty;
+        public UserRole Role { get; set; }
+        public string CompanyId { get; set; } = string.Empty;
+    }
+}
