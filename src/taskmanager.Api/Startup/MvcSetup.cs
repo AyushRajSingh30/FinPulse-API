@@ -1,4 +1,5 @@
-﻿using Asp.Versioning;
+using System.Text.Json.Serialization;
+using Asp.Versioning;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace taskmanager.Api.Startup
@@ -8,7 +9,11 @@ namespace taskmanager.Api.Startup
     {
         internal static IServiceCollection AddMvcConfiguration(this IServiceCollection services)
         {
-            services.AddControllers();
+            services.AddControllers()
+                .AddJsonOptions(options =>
+                {
+                    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+                });
 
             services.AddApiVersioning(options =>
             {
