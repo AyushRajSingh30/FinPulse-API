@@ -1,4 +1,4 @@
-﻿using taskmanager.Domain.Enums;
+using taskmanager.Domain.Enums;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using TaskStatus = taskmanager.Domain.Enums.TaskStatus;
@@ -10,10 +10,6 @@ namespace taskmanager.Domain.Entities
         [BsonId]
         [BsonRepresentation(BsonType.ObjectId)]
         public string Id { get; set; } = string.Empty;
-
-        [BsonElement("userId")]
-        [BsonRepresentation(BsonType.ObjectId)]
-        public string? UserId { get; set; }
 
         [BsonElement("companyId")]
         [BsonRepresentation(BsonType.ObjectId)]

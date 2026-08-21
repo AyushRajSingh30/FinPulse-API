@@ -1,12 +1,13 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Net;
 using Asp.Versioning;
+using taskmanager.Api.Authorization.Attributes;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Application.Interfaces.Services;
 using taskmanager.Application.Logging;
-using taskmanager.Domain.Enums;
+using taskmanager.Domain.Common;
 using taskmanager.Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,7 +19,7 @@ namespace taskmanager.Api.Controllers
     [ApiVersion("1.0")]
     [ApiController]
     [Route("api/v{version:apiVersion}/[controller]")]
-    [taskmanager.Api.Authorization.Attributes.Authorize]
+    [Authorize]
     public class TimelineController : BaseController
     {
         private readonly ITimelineService _timelineService;
@@ -47,7 +48,7 @@ namespace taskmanager.Api.Controllers
                 var createdEvent = await _timelineService.RecordActivityAsync(loggingProperties, dto, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.Created;
-                response.Message = "Timeline event recorded successfully.";
+                response.Message = AppMessage.TimelineEventRecordSuccess;
                 response.Data = createdEvent;
             }
             catch (AppException ex)
@@ -69,6 +70,7 @@ namespace taskmanager.Api.Controllers
         /// <summary>
         /// Retrieves paginated activity timeline logs matching filter criteria.
         /// </summary>
+        [ValidatePagination]
         [HttpGet]
         public async Task<IActionResult> GetTimeline([FromQuery] TimelineFilterDto filter, CancellationToken cancellationToken)
         {
@@ -83,7 +85,7 @@ namespace taskmanager.Api.Controllers
                 var timeline = await _timelineService.GetTimelineAsync(loggingProperties, filter, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Timeline events fetched successfully.";
+                response.Message = AppMessage.TimelineEventsFetchSuccess;
                 response.Data = timeline;
             }
             catch (AppException ex)
@@ -119,7 +121,7 @@ namespace taskmanager.Api.Controllers
                 var timelineEvent = await _timelineService.GetByIdAsync(loggingProperties, id, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Timeline event fetched successfully.";
+                response.Message = AppMessage.TimelineEventFetchSuccess;
                 response.Data = timelineEvent;
             }
             catch (AppException ex)
@@ -133,78 +135,6 @@ namespace taskmanager.Api.Controllers
             finally
             {
                 LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(GetById), watch);
-            }
-
-            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
-        }
-
-        /// <summary>
-        /// Retrieves activity timeline logs for a specific entity type and ID.
-        /// </summary>
-        [HttpGet("entity/{entityType}/{entityId}")]
-        public async Task<IActionResult> GetTimelineByEntity(EntityType entityType, string entityId, [FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 50, CancellationToken cancellationToken = default)
-        {
-            var watch = Stopwatch.StartNew();
-            var loggingProperties = InitializeLoggingProperties();
-            var response = new ResponseDto();
-
-            try
-            {
-                LoggingHelper.LogRequestReceived(loggingProperties, new { entityType, entityId, pageIndex, pageSize }, _logger, nameof(GetTimelineByEntity), watch);
-
-                var timeline = await _timelineService.GetTimelineByEntityAsync(loggingProperties, entityType, entityId, pageIndex, pageSize, cancellationToken);
-
-                response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Entity timeline events fetched successfully.";
-                response.Data = timeline;
-            }
-            catch (AppException ex)
-            {
-                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(GetTimelineByEntity), _logger);
-            }
-            catch (Exception ex)
-            {
-                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(GetTimelineByEntity), _logger);
-            }
-            finally
-            {
-                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(GetTimelineByEntity), watch);
-            }
-
-            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
-        }
-
-        /// <summary>
-        /// Retrieves activity timeline logs performed by a specific user.
-        /// </summary>
-        [HttpGet("user/{userId}")]
-        public async Task<IActionResult> GetTimelineByUser(string userId, [FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 50, CancellationToken cancellationToken = default)
-        {
-            var watch = Stopwatch.StartNew();
-            var loggingProperties = InitializeLoggingProperties();
-            var response = new ResponseDto();
-
-            try
-            {
-                LoggingHelper.LogRequestReceived(loggingProperties, new { userId, pageIndex, pageSize }, _logger, nameof(GetTimelineByUser), watch);
-
-                var timeline = await _timelineService.GetTimelineByUserAsync(loggingProperties, userId, pageIndex, pageSize, cancellationToken);
-
-                response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "User timeline events fetched successfully.";
-                response.Data = timeline;
-            }
-            catch (AppException ex)
-            {
-                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(GetTimelineByUser), _logger);
-            }
-            catch (Exception ex)
-            {
-                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(GetTimelineByUser), _logger);
-            }
-            finally
-            {
-                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(GetTimelineByUser), watch);
             }
 
             return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
@@ -227,7 +157,7 @@ namespace taskmanager.Api.Controllers
                 await _timelineService.DeleteTimelineEventAsync(loggingProperties, id, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Timeline event deleted successfully.";
+                response.Message = AppMessage.TimelineEventDeleteSuccess;
             }
             catch (AppException ex)
             {

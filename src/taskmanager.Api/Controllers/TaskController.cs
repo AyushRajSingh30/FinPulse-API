@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Net;
 using Asp.Versioning;
 using taskmanager.Api.Authorization.Attributes;
@@ -7,6 +7,7 @@ using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Application.Interfaces.Services;
 using taskmanager.Application.Logging;
+using taskmanager.Domain.Common;
 using taskmanager.Domain.Enums;
 using taskmanager.Domain.Exceptions;
 using TaskStatus = taskmanager.Domain.Enums.TaskStatus;
@@ -20,6 +21,7 @@ namespace taskmanager.Api.Controllers
     [ApiVersion("1.0")]
     [ApiController]
     [Route("api/v{version:apiVersion}/[controller]")]
+    [taskmanager.Api.Authorization.Attributes.Authorize]
     public class TaskController : BaseController
     {
         private readonly ITaskService _taskService;
@@ -34,7 +36,6 @@ namespace taskmanager.Api.Controllers
         /// <summary>
         /// Creates a new task note/checklist item.
         /// </summary>
-        [taskmanager.Api.Authorization.Attributes.AllowAnonymous]
         [HttpPost]
         public async Task<IActionResult> CreateTask([FromBody] CreateTaskDto dto, CancellationToken cancellationToken)
         {
@@ -49,7 +50,7 @@ namespace taskmanager.Api.Controllers
                 var task = await _taskService.CreateTaskAsync(loggingProperties, dto, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.Created;
-                response.Message = "Task created successfully.";
+                response.Message = AppMessage.TaskCreateSuccess;
                 response.Data = task;
             }
             catch (AppException ex)
@@ -71,7 +72,6 @@ namespace taskmanager.Api.Controllers
         /// <summary>
         /// Retrieves a task by its unique identifier.
         /// </summary>
-        [taskmanager.Api.Authorization.Attributes.AllowAnonymous]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetTaskById(string id, CancellationToken cancellationToken)
         {
@@ -86,7 +86,7 @@ namespace taskmanager.Api.Controllers
                 var task = await _taskService.GetTaskByIdAsync(loggingProperties, id, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Task fetched successfully.";
+                response.Message = AppMessage.TaskFetchSuccess;
                 response.Data = task;
             }
             catch (AppException ex)
@@ -108,7 +108,7 @@ namespace taskmanager.Api.Controllers
         /// <summary>
         /// Retrieves all tasks matching filter criteria.
         /// </summary>
-        [taskmanager.Api.Authorization.Attributes.AllowAnonymous]
+        [ValidatePagination]
         [HttpGet]
         public async Task<IActionResult> GetTasks([FromQuery] TaskFilterDto filter, CancellationToken cancellationToken)
         {
@@ -123,7 +123,7 @@ namespace taskmanager.Api.Controllers
                 var tasks = await _taskService.GetTasksAsync(loggingProperties, filter, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Tasks fetched successfully.";
+                response.Message = AppMessage.TaskFetchListSuccess;
                 response.Data = tasks;
             }
             catch (AppException ex)
@@ -145,7 +145,6 @@ namespace taskmanager.Api.Controllers
         /// <summary>
         /// Retrieves task dashboard analytics (total, completed, pending, in-progress, velocity graphs).
         /// </summary>
-        [taskmanager.Api.Authorization.Attributes.AllowAnonymous]
         [HttpGet("dashboard-analytics")]
         public async Task<IActionResult> GetDashboardAnalytics(CancellationToken cancellationToken)
         {
@@ -160,7 +159,7 @@ namespace taskmanager.Api.Controllers
                 var analytics = await _taskService.GetDashboardAnalyticsAsync(loggingProperties, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Dashboard analytics fetched successfully.";
+                response.Message = AppMessage.TaskDashboardAnalyticsSuccess;
                 response.Data = analytics;
             }
             catch (AppException ex)
@@ -182,7 +181,6 @@ namespace taskmanager.Api.Controllers
         /// <summary>
         /// Updates an existing task item.
         /// </summary>
-        [taskmanager.Api.Authorization.Attributes.AllowAnonymous]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateTask(string id, [FromBody] UpdateTaskDto dto, CancellationToken cancellationToken)
         {
@@ -197,7 +195,7 @@ namespace taskmanager.Api.Controllers
                 var task = await _taskService.UpdateTaskAsync(loggingProperties, id, dto, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Task updated successfully.";
+                response.Message = AppMessage.TaskUpdateSuccess;
                 response.Data = task;
             }
             catch (AppException ex)
@@ -219,7 +217,6 @@ namespace taskmanager.Api.Controllers
         /// <summary>
         /// Updates the completion status of a task.
         /// </summary>
-        [taskmanager.Api.Authorization.Attributes.AllowAnonymous]
         [HttpPatch("{id}/status")]
         public async Task<IActionResult> UpdateTaskStatus(string id, [FromQuery] TaskStatus status, CancellationToken cancellationToken)
         {
@@ -234,7 +231,7 @@ namespace taskmanager.Api.Controllers
                 var task = await _taskService.UpdateTaskStatusAsync(loggingProperties, id, status, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Task status updated successfully.";
+                response.Message = AppMessage.TaskStatusUpdateSuccess;
                 response.Data = task;
             }
             catch (AppException ex)
@@ -256,7 +253,6 @@ namespace taskmanager.Api.Controllers
         /// <summary>
         /// Toggles task pin status.
         /// </summary>
-        [taskmanager.Api.Authorization.Attributes.AllowAnonymous]
         [HttpPatch("{id}/pin")]
         public async Task<IActionResult> TogglePin(string id, CancellationToken cancellationToken)
         {
@@ -271,7 +267,7 @@ namespace taskmanager.Api.Controllers
                 var task = await _taskService.TogglePinAsync(loggingProperties, id, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Task pin updated successfully.";
+                response.Message = AppMessage.TaskPinUpdateSuccess;
                 response.Data = task;
             }
             catch (AppException ex)
@@ -293,7 +289,6 @@ namespace taskmanager.Api.Controllers
         /// <summary>
         /// Deletes a task by its ID.
         /// </summary>
-        [taskmanager.Api.Authorization.Attributes.AllowAnonymous]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteTask(string id, CancellationToken cancellationToken)
         {
@@ -308,7 +303,7 @@ namespace taskmanager.Api.Controllers
                 await _taskService.DeleteTaskAsync(loggingProperties, id, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Task deleted successfully.";
+                response.Message = AppMessage.TaskDeleteSuccess;
             }
             catch (AppException ex)
             {

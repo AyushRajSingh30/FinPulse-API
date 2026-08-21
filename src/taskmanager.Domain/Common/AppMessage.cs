@@ -1,4 +1,4 @@
-﻿namespace taskmanager.Domain.Common
+namespace taskmanager.Domain.Common
 {
     public class AppMessage
     {
@@ -82,5 +82,25 @@
         public const string CompanyDeleteSuccess = "Company deleted successfully.";
         public const string CompanyNotFoundFormat = "Company with ID '{0}' not found.";
         public const string CompanyConflictFormat = "Company with name or email '{0}' already exists.";
+
+        // Task messages
+        public const string TaskCreateSuccess = "Task created successfully.";
+        public const string TaskFetchSuccess = "Task fetched successfully.";
+        public const string TaskFetchListSuccess = "Tasks fetched successfully.";
+        public const string TaskDashboardAnalyticsSuccess = "Dashboard analytics fetched successfully.";
+        public const string TaskUpdateSuccess = "Task updated successfully.";
+        public const string TaskStatusUpdateSuccess = "Task status updated successfully.";
+        public const string TaskPinUpdateSuccess = "Task pin updated successfully.";
+        public const string TaskDeleteSuccess = "Task deleted successfully.";
+        public const string TaskNotFoundFormat = "Task with ID '{0}' was not found.";
+
+        // Timeline messages
+        public const string TimelineEventRecordSuccess = "Timeline event recorded successfully.";
+        public const string TimelineEventsFetchSuccess = "Timeline events fetched successfully.";
+        public const string TimelineEventFetchSuccess = "Timeline event fetched successfully.";
+        public const string TimelineEntityEventsFetchSuccess = "Entity timeline events fetched successfully.";
+        public const string TimelineUserEventsFetchSuccess = "User timeline events fetched successfully.";
+        public const string TimelineEventDeleteSuccess = "Timeline event deleted successfully.";
+        public const string TimelineEventNotFoundFormat = "Timeline event with ID '{0}' was not found.";
     }
 }

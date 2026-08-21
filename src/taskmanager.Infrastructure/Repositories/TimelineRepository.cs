@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.Interfaces.Repositories;
@@ -29,12 +29,30 @@ namespace taskmanager.Infrastructure.Repositories
             try
             {
                 var indexKeys = Builders<TimelineEvent>.IndexKeys;
-                Collection.Indexes.CreateOne(new CreateIndexModel<TimelineEvent>(indexKeys.Ascending(t => t.EntityType)));
-                Collection.Indexes.CreateOne(new CreateIndexModel<TimelineEvent>(indexKeys.Ascending(t => t.EntityId)));
-                Collection.Indexes.CreateOne(new CreateIndexModel<TimelineEvent>(indexKeys.Ascending(t => t.DocumentId)));
-                Collection.Indexes.CreateOne(new CreateIndexModel<TimelineEvent>(indexKeys.Ascending(t => t.CreatedBy)));
-                Collection.Indexes.CreateOne(new CreateIndexModel<TimelineEvent>(indexKeys.Ascending(t => t.CompanyId)));
-                Collection.Indexes.CreateOne(new CreateIndexModel<TimelineEvent>(indexKeys.Descending(t => t.CreatedOn)));
+
+                // 1. Compound index for standard query filters
+                Collection.Indexes.CreateOne(new CreateIndexModel<TimelineEvent>(
+                    indexKeys.Combine(
+                        indexKeys.Ascending(t => t.CompanyId),
+                        indexKeys.Ascending(t => t.CreatedBy),
+                        indexKeys.Ascending(t => t.EntityType),
+                        indexKeys.Descending(t => t.CreatedOn)
+                    ),
+                    new CreateIndexOptions { Name = "timeline_company_user_type_created_idx" }
+                ));
+
+                // 2. Single compound Text index for Full-Text Search
+                Collection.Indexes.CreateOne(new CreateIndexModel<TimelineEvent>(
+                    indexKeys.Combine(
+                        indexKeys.Ascending(t => t.CompanyId),
+                        indexKeys.Ascending(t => t.CreatedBy),
+                        indexKeys.Text(t => t.Title),
+                        indexKeys.Text(t => t.Description),
+                        indexKeys.Text(t => t.EntityName),
+                        indexKeys.Text(t => t.PerformedByName)
+                    ),
+                    new CreateIndexOptions { Name = "timeline_company_user_text_search_idx" }
+                ));
             }
             catch
             {
@@ -91,7 +109,7 @@ namespace taskmanager.Infrastructure.Repositories
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetTimelineAsync), watch.ElapsedMilliseconds);
 
-                var combinedFilter = Filter.Timeline.BuildFilter(filter, loggingProperties.UserID, loggingProperties.CompanyId);
+                var combinedFilter = Filter.Timeline.BuildFilter(filter, loggingProperties);
 
                 var totalCount = await Collection.CountDocumentsAsync(combinedFilter, cancellationToken: cancellationToken);
 
