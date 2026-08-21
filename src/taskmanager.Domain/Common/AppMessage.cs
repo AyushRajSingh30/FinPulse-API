@@ -1,4 +1,4 @@
-﻿namespace taskmanager.Domain.Common
+namespace taskmanager.Domain.Common
 {
     public class AppMessage
     {
@@ -82,5 +82,16 @@
         public const string CompanyDeleteSuccess = "Company deleted successfully.";
         public const string CompanyNotFoundFormat = "Company with ID '{0}' not found.";
         public const string CompanyConflictFormat = "Company with name or email '{0}' already exists.";
+
+        // Task messages
+        public const string TaskCreateSuccess = "Task created successfully.";
+        public const string TaskFetchSuccess = "Task fetched successfully.";
+        public const string TaskFetchListSuccess = "Tasks fetched successfully.";
+        public const string TaskDashboardAnalyticsSuccess = "Dashboard analytics fetched successfully.";
+        public const string TaskUpdateSuccess = "Task updated successfully.";
+        public const string TaskStatusUpdateSuccess = "Task status updated successfully.";
+        public const string TaskPinUpdateSuccess = "Task pin updated successfully.";
+        public const string TaskDeleteSuccess = "Task deleted successfully.";
+        public const string TaskNotFoundFormat = "Task with ID '{0}' was not found.";
     }
 }

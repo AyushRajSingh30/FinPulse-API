@@ -9,6 +9,7 @@ using taskmanager.Application.Logging;
 using taskmanager.Domain.Enums;
 using taskmanager.Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc;
+using taskmanager.Api.Authorization.Attributes;
 
 namespace taskmanager.Api.Controllers
 {
@@ -69,6 +70,8 @@ namespace taskmanager.Api.Controllers
         /// <summary>
         /// Retrieves paginated activity timeline logs matching filter criteria.
         /// </summary>
+
+        [ValidatePagination]
         [HttpGet]
         public async Task<IActionResult> GetTimeline([FromQuery] TimelineFilterDto filter, CancellationToken cancellationToken)
         {
