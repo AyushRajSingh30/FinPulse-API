@@ -1,4 +1,4 @@
-﻿using taskmanager.Api.Controllers;
+using taskmanager.Api.Controllers;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
@@ -489,6 +489,7 @@ namespace taskmanager.Api.Tests.Controller
             var loginResponse = new LoginResponseDto
             {
                 Token = "google-jwt",
+                RefreshToken = "google-refresh-token",
                 ValidTo = DateTime.UtcNow.AddMinutes(15),
                 IsTwoFactorRequired = false
             };
@@ -514,6 +515,7 @@ namespace taskmanager.Api.Tests.Controller
             var loginResponse = new LoginResponseDto
             {
                 Token = "microsoft-jwt",
+                RefreshToken = "microsoft-refresh-token",
                 ValidTo = DateTime.UtcNow.AddMinutes(15),
                 IsTwoFactorRequired = false
             };
@@ -528,6 +530,244 @@ namespace taskmanager.Api.Tests.Controller
             // Assert
             var objectResult = Assert.IsType<ObjectResult>(result);
             Assert.Equal((int)HttpStatusCode.OK, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task ResendOtp_Success_Returns200()
+        {
+            SetupHttpContext("POST", "/api/Auth/resend-otp");
+            var dto = new ResendOtpRequestDto { Email = "test@example.com" };
+
+            _mockAuthService
+                .Setup(s => s.ResendOtpAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
+
+            var result = await _controller.ResendOtp(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.OK, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task ResendOtp_AppException_ReturnsBadRequest()
+        {
+            SetupHttpContext("POST", "/api/Auth/resend-otp");
+            var dto = new ResendOtpRequestDto { Email = "test@example.com" };
+
+            _mockAuthService
+                .Setup(s => s.ResendOtpAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("OTP limit reached"));
+
+            var result = await _controller.ResendOtp(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task ResendOtp_UnhandledException_Returns500()
+        {
+            SetupHttpContext("POST", "/api/Auth/resend-otp");
+            var dto = new ResendOtpRequestDto { Email = "test@example.com" };
+
+            _mockAuthService
+                .Setup(s => s.ResendOtpAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("System failure"));
+
+            var result = await _controller.ResendOtp(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task ResetPassword_Success_Returns200()
+        {
+            SetupHttpContext("POST", "/api/Auth/reset-password");
+            var dto = new ResetPasswordRequestDto { Email = "test@example.com", OtpCode = "123456", Password = "NewPassword123!" };
+
+            _mockAuthService
+                .Setup(s => s.ResetPasswordAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
+
+            var result = await _controller.ResetPassword(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.OK, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task ResetPassword_AppException_ReturnsBadRequest()
+        {
+            SetupHttpContext("POST", "/api/Auth/reset-password");
+            var dto = new ResetPasswordRequestDto { Email = "test@example.com" };
+
+            _mockAuthService
+                .Setup(s => s.ResetPasswordAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Invalid OTP"));
+
+            var result = await _controller.ResetPassword(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task ResetPassword_UnhandledException_Returns500()
+        {
+            SetupHttpContext("POST", "/api/Auth/reset-password");
+            var dto = new ResetPasswordRequestDto { Email = "test@example.com" };
+
+            _mockAuthService
+                .Setup(s => s.ResetPasswordAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("System error"));
+
+            var result = await _controller.ResetPassword(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GoogleLogin_AppException_ReturnsBadRequest()
+        {
+            SetupHttpContext("POST", "/api/Auth/google/login");
+            var dto = new SocialLoginRequestDto { Provider = AuthProvider.Google, IdToken = "invalid-token" };
+
+            _mockAuthService
+                .Setup(s => s.SocialLoginAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Invalid token"));
+
+            var result = await _controller.GoogleLogin(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GoogleLogin_UnhandledException_Returns500()
+        {
+            SetupHttpContext("POST", "/api/Auth/google/login");
+            var dto = new SocialLoginRequestDto { Provider = AuthProvider.Google, IdToken = "token" };
+
+            _mockAuthService
+                .Setup(s => s.SocialLoginAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("Google auth server down"));
+
+            var result = await _controller.GoogleLogin(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task MicrosoftLogin_AppException_ReturnsBadRequest()
+        {
+            SetupHttpContext("POST", "/api/Auth/microsoft/login");
+            var dto = new SocialLoginRequestDto { Provider = AuthProvider.Microsoft, IdToken = "invalid-token" };
+
+            _mockAuthService
+                .Setup(s => s.SocialLoginAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Invalid token"));
+
+            var result = await _controller.MicrosoftLogin(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task MicrosoftLogin_UnhandledException_Returns500()
+        {
+            SetupHttpContext("POST", "/api/Auth/microsoft/login");
+            var dto = new SocialLoginRequestDto { Provider = AuthProvider.Microsoft, IdToken = "token" };
+
+            _mockAuthService
+                .Setup(s => s.SocialLoginAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("Microsoft auth server down"));
+
+            var result = await _controller.MicrosoftLogin(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task VerifyEmail_UnhandledException_Returns500()
+        {
+            SetupHttpContext("POST", "/api/Auth/verify-email");
+            var dto = new VerifyOtpRequestDto { Email = "test@example.com" };
+
+            _mockAuthService
+                .Setup(s => s.VerifyEmailAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("Server error"));
+
+            var result = await _controller.VerifyEmail(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task Register_UnhandledException_Returns500()
+        {
+            SetupHttpContext("POST", "/api/Auth/register");
+            var dto = new UserCreateDto { Email = "test@example.com" };
+
+            _mockAuthService
+                .Setup(s => s.RegisterAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("Database error"));
+
+            var result = await _controller.Register(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task VerifyOtp_UnhandledException_Returns500()
+        {
+            SetupHttpContext("POST", "/api/Auth/verify-otp");
+            var dto = new VerifyOtpRequestDto { Email = "test@example.com" };
+
+            _mockAuthService
+                .Setup(s => s.VerifyOtpAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("Server error"));
+
+            var result = await _controller.VerifyOtp(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task Logout_AppException_ReturnsBadRequest()
+        {
+            SetupHttpContext("POST", "/api/Auth/logout", refreshTokenCookie: "valid_token");
+
+            _mockAuthService
+                .Setup(s => s.LogoutAsync(It.IsAny<LoggingProperties>(), "valid_token", It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Token expired"));
+
+            var result = await _controller.Logout(CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task Logout_UnhandledException_Returns500()
+        {
+            SetupHttpContext("POST", "/api/Auth/logout", refreshTokenCookie: "valid_token");
+
+            _mockAuthService
+                .Setup(s => s.LogoutAsync(It.IsAny<LoggingProperties>(), "valid_token", It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("Database connection failure"));
+
+            var result = await _controller.Logout(CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
         }
     }
 }

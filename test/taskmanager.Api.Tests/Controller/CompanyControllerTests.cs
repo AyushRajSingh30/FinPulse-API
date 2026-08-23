@@ -1,4 +1,4 @@
-﻿using taskmanager.Api.Controllers;
+using taskmanager.Api.Controllers;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
@@ -272,6 +272,168 @@ namespace taskmanager.Api.Tests.Controller
             Assert.Equal(AppMessage.CompanyFetchSuccess, (string?)messageProp.GetValue(value));
             Assert.False((bool?)isErrorProp.GetValue(value));
             Assert.Equal(listResponse, (ListResponseDto?)dataProp.GetValue(value));
+        }
+
+        [Fact]
+        public async Task RegisterCompany_AppException_ReturnsBadRequest()
+        {
+            var dto = GetSampleDto();
+            SetupHttpContext("POST", "/api/v1/Company");
+
+            _mockCompanyService
+                .Setup(s => s.RegisterCompanyAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Company name already exists"));
+
+            var result = await _controller.RegisterCompany(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task RegisterCompany_UnhandledException_Returns500()
+        {
+            var dto = GetSampleDto();
+            SetupHttpContext("POST", "/api/v1/Company");
+
+            _mockCompanyService
+                .Setup(s => s.RegisterCompanyAsync(It.IsAny<LoggingProperties>(), dto, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("DB connection error"));
+
+            var result = await _controller.RegisterCompany(dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetCompanies_AppException_ReturnsBadRequest()
+        {
+            var filter = new CompanyFilterDto();
+            SetupHttpContext("GET", "/api/v1/Company");
+
+            _mockCompanyService
+                .Setup(s => s.GetCompaniesAsync(It.IsAny<LoggingProperties>(), filter, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Invalid pagination"));
+
+            var result = await _controller.GetCompanies(filter, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetCompanies_UnhandledException_Returns500()
+        {
+            var filter = new CompanyFilterDto();
+            SetupHttpContext("GET", "/api/v1/Company");
+
+            _mockCompanyService
+                .Setup(s => s.GetCompaniesAsync(It.IsAny<LoggingProperties>(), filter, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("Server error"));
+
+            var result = await _controller.GetCompanies(filter, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetCompanyById_AppException_ReturnsBadRequest()
+        {
+            string companyId = "invalid_id";
+            SetupHttpContext("GET", $"/api/v1/Company/{companyId}");
+
+            _mockCompanyService
+                .Setup(s => s.GetCompanyByIdAsync(It.IsAny<LoggingProperties>(), companyId, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Invalid ID format"));
+
+            var result = await _controller.GetCompanyById(companyId, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetCompanyById_UnhandledException_Returns500()
+        {
+            string companyId = "c123";
+            SetupHttpContext("GET", $"/api/v1/Company/{companyId}");
+
+            _mockCompanyService
+                .Setup(s => s.GetCompanyByIdAsync(It.IsAny<LoggingProperties>(), companyId, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("Unhandled DB error"));
+
+            var result = await _controller.GetCompanyById(companyId, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task UpdateCompany_AppException_ReturnsBadRequest()
+        {
+            string companyId = "c123";
+            var dto = GetSampleDto();
+            SetupHttpContext("PUT", $"/api/v1/Company/{companyId}");
+
+            _mockCompanyService
+                .Setup(s => s.UpdateCompanyAsync(It.IsAny<LoggingProperties>(), companyId, dto, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Invalid payload"));
+
+            var result = await _controller.UpdateCompany(companyId, dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task UpdateCompany_UnhandledException_Returns500()
+        {
+            string companyId = "c123";
+            var dto = GetSampleDto();
+            SetupHttpContext("PUT", $"/api/v1/Company/{companyId}");
+
+            _mockCompanyService
+                .Setup(s => s.UpdateCompanyAsync(It.IsAny<LoggingProperties>(), companyId, dto, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("System error"));
+
+            var result = await _controller.UpdateCompany(companyId, dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task DeleteCompany_AppException_ReturnsNotFound()
+        {
+            string companyId = "c123";
+            SetupHttpContext("DELETE", $"/api/v1/Company/{companyId}");
+
+            _mockCompanyService
+                .Setup(s => s.DeleteCompanyAsync(It.IsAny<LoggingProperties>(), companyId, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.NotFound("Company not found"));
+
+            var result = await _controller.DeleteCompany(companyId, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.NotFound, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task DeleteCompany_UnhandledException_Returns500()
+        {
+            string companyId = "c123";
+            SetupHttpContext("DELETE", $"/api/v1/Company/{companyId}");
+
+            _mockCompanyService
+                .Setup(s => s.DeleteCompanyAsync(It.IsAny<LoggingProperties>(), companyId, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("System error"));
+
+            var result = await _controller.DeleteCompany(companyId, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using taskmanager.Api.Controllers;
+using taskmanager.Api.Controllers;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
@@ -267,6 +267,214 @@ namespace taskmanager.Api.Tests.Controller
             // Assert
             var objectResult = Assert.IsType<ObjectResult>(result);
             Assert.Equal((int)HttpStatusCode.OK, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetTaskById_UnhandledException_Returns500()
+        {
+            string id = "123";
+            SetupHttpContext("GET", $"/api/v1/Task/{id}");
+
+            _mockTaskService
+                .Setup(s => s.GetTaskByIdAsync(It.IsAny<LoggingProperties>(), id, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("System error"));
+
+            var result = await _controller.GetTaskById(id, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetTasks_AppException_ReturnsBadRequest()
+        {
+            var filter = new TaskFilterDto();
+            SetupHttpContext("GET", "/api/v1/Task");
+
+            _mockTaskService
+                .Setup(s => s.GetTasksAsync(It.IsAny<LoggingProperties>(), filter, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Invalid filter"));
+
+            var result = await _controller.GetTasks(filter, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetTasks_UnhandledException_Returns500()
+        {
+            var filter = new TaskFilterDto();
+            SetupHttpContext("GET", "/api/v1/Task");
+
+            _mockTaskService
+                .Setup(s => s.GetTasksAsync(It.IsAny<LoggingProperties>(), filter, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("System error"));
+
+            var result = await _controller.GetTasks(filter, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetDashboardAnalytics_AppException_ReturnsBadRequest()
+        {
+            SetupHttpContext("GET", "/api/v1/Task/dashboard-analytics");
+
+            _mockTaskService
+                .Setup(s => s.GetDashboardAnalyticsAsync(It.IsAny<LoggingProperties>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Analytics failed"));
+
+            var result = await _controller.GetDashboardAnalytics(CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetDashboardAnalytics_UnhandledException_Returns500()
+        {
+            SetupHttpContext("GET", "/api/v1/Task/dashboard-analytics");
+
+            _mockTaskService
+                .Setup(s => s.GetDashboardAnalyticsAsync(It.IsAny<LoggingProperties>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("Analytics error"));
+
+            var result = await _controller.GetDashboardAnalytics(CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task UpdateTask_AppException_ReturnsBadRequest()
+        {
+            string id = "123";
+            SetupHttpContext("PUT", $"/api/v1/Task/{id}");
+            var dto = new UpdateTaskDto { Title = "Updated Task" };
+
+            _mockTaskService
+                .Setup(s => s.UpdateTaskAsync(It.IsAny<LoggingProperties>(), id, dto, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Invalid payload"));
+
+            var result = await _controller.UpdateTask(id, dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task UpdateTask_UnhandledException_Returns500()
+        {
+            string id = "123";
+            SetupHttpContext("PUT", $"/api/v1/Task/{id}");
+            var dto = new UpdateTaskDto { Title = "Updated Task" };
+
+            _mockTaskService
+                .Setup(s => s.UpdateTaskAsync(It.IsAny<LoggingProperties>(), id, dto, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("System error"));
+
+            var result = await _controller.UpdateTask(id, dto, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task UpdateTaskStatus_AppException_ReturnsBadRequest()
+        {
+            string id = "123";
+            SetupHttpContext("PATCH", $"/api/v1/Task/{id}/status");
+
+            _mockTaskService
+                .Setup(s => s.UpdateTaskStatusAsync(It.IsAny<LoggingProperties>(), id, TaskStatus.Completed, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Invalid transition"));
+
+            var result = await _controller.UpdateTaskStatus(id, TaskStatus.Completed, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task UpdateTaskStatus_UnhandledException_Returns500()
+        {
+            string id = "123";
+            SetupHttpContext("PATCH", $"/api/v1/Task/{id}/status");
+
+            _mockTaskService
+                .Setup(s => s.UpdateTaskStatusAsync(It.IsAny<LoggingProperties>(), id, TaskStatus.Completed, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("System error"));
+
+            var result = await _controller.UpdateTaskStatus(id, TaskStatus.Completed, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task TogglePin_AppException_ReturnsBadRequest()
+        {
+            string id = "123";
+            SetupHttpContext("PATCH", $"/api/v1/Task/{id}/pin");
+
+            _mockTaskService
+                .Setup(s => s.TogglePinAsync(It.IsAny<LoggingProperties>(), id, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Toggle failed"));
+
+            var result = await _controller.TogglePin(id, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task TogglePin_UnhandledException_Returns500()
+        {
+            string id = "123";
+            SetupHttpContext("PATCH", $"/api/v1/Task/{id}/pin");
+
+            _mockTaskService
+                .Setup(s => s.TogglePinAsync(It.IsAny<LoggingProperties>(), id, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("System error"));
+
+            var result = await _controller.TogglePin(id, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task DeleteTask_AppException_ReturnsNotFound()
+        {
+            string id = "123";
+            SetupHttpContext("DELETE", $"/api/v1/Task/{id}");
+
+            _mockTaskService
+                .Setup(s => s.DeleteTaskAsync(It.IsAny<LoggingProperties>(), id, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.NotFound("Task not found"));
+
+            var result = await _controller.DeleteTask(id, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.NotFound, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task DeleteTask_UnhandledException_Returns500()
+        {
+            string id = "123";
+            SetupHttpContext("DELETE", $"/api/v1/Task/{id}");
+
+            _mockTaskService
+                .Setup(s => s.DeleteTaskAsync(It.IsAny<LoggingProperties>(), id, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("System error"));
+
+            var result = await _controller.DeleteTask(id, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
         }
     }
 }
