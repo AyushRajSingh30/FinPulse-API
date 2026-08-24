@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
@@ -34,9 +34,27 @@ namespace taskmanager.Infrastructure.Repositories
             try
             {
                 var indexKeys = Builders<TaskItem>.IndexKeys;
-                Collection.Indexes.CreateOne(new CreateIndexModel<TaskItem>(indexKeys.Ascending(t => t.UserId)));
-                Collection.Indexes.CreateOne(new CreateIndexModel<TaskItem>(indexKeys.Ascending(t => t.Status)));
-                Collection.Indexes.CreateOne(new CreateIndexModel<TaskItem>(indexKeys.Ascending(t => t.IsPinned)));
+
+                // 1. Compound B-Tree Index: User list filtering & sorting (UserId + Status + IsPinned + CreatedOn)
+                Collection.Indexes.CreateOne(new CreateIndexModel<TaskItem>(
+                    indexKeys.Combine(
+                        indexKeys.Ascending(t => t.CreatedBy),
+                        indexKeys.Ascending(t => t.Status),
+                        indexKeys.Descending(t => t.IsPinned),
+                        indexKeys.Descending(t => t.CreatedOn)
+                    ),
+                    new CreateIndexOptions { Name = "task_user_status_pinned_created_idx" }
+                ));
+
+                // 2. Compound Text Index: User Search (UserId + Title + Content)
+                Collection.Indexes.CreateOne(new CreateIndexModel<TaskItem>(
+                    indexKeys.Combine(
+                        indexKeys.Ascending(t => t.CreatedBy),
+                        indexKeys.Text(t => t.Title),
+                        indexKeys.Text(t => t.Content)
+                    ),
+                    new CreateIndexOptions { Name = "task_user_text_search_idx" }
+                ));
             }
             catch
             {
@@ -93,7 +111,7 @@ namespace taskmanager.Infrastructure.Repositories
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetTasksAsync), watch.ElapsedMilliseconds);
 
-                var combinedFilter = Filter.Task.BuildFilter(filter, loggingProperties.UserID);
+                var combinedFilter = Filter.Task.BuildFilter(loggingProperties, filter);
 
                 var totalCount = await Collection.CountDocumentsAsync(combinedFilter, cancellationToken: cancellationToken);
 
@@ -151,7 +169,7 @@ namespace taskmanager.Infrastructure.Repositories
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetAnalyticsAsync), watch.ElapsedMilliseconds);
 
                 var builder = Builders<TaskItem>.Filter;
-                var userFilter = !string.IsNullOrWhiteSpace(loggingProperties.UserID) ? builder.Eq(t => t.UserId, loggingProperties.UserID) : builder.Empty;
+                var userFilter = !string.IsNullOrWhiteSpace(loggingProperties.UserID) ? builder.Eq(t => t.CreatedBy, loggingProperties.UserID) : builder.Empty;
 
                 var allTasks = await Collection.Find(userFilter).ToListAsync(cancellationToken);
 

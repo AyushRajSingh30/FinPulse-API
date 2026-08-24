@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using AutoMapper;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
@@ -44,7 +44,6 @@ namespace taskmanager.Application.Services
                 }
 
                 var task = _mapper.Map<TaskItem>(dto);
-                task.UserId = loggingProperties.UserID;
                 task.CompanyId = loggingProperties.CompanyId;
                 task.CreatedOn = DateTime.UtcNow;
                 task.ModifiedOn = DateTime.UtcNow;
@@ -178,7 +177,7 @@ namespace taskmanager.Application.Services
                 var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
                 if (task == null)
                 {
-                    throw AppException.NotFound($"Task with ID {id} was not found.");
+                    throw AppException.NotFound(string.Format(AppMessage.TaskNotFoundFormat, id));
                 }
 
                 var previousStatus = task.Status;
@@ -207,14 +206,15 @@ namespace taskmanager.Application.Services
 
                 try
                 {
+                    bool isDeleted = updatedTask.IsArchived;
                     await _timelineService.RecordActivityAsync(loggingProperties, new CreateTimelineEventDto
                     {
                         EntityType = EntityType.Task,
                         EntityId = updatedTask.Id,
                         EntityName = string.IsNullOrWhiteSpace(updatedTask.Title) ? "Untitled Task" : updatedTask.Title,
-                        Action = TimelineAction.Updated,
-                        Title = "Task Updated",
-                        Description = $"Updated task '{updatedTask.Title}'",
+                        Action = isDeleted ? TimelineAction.Deleted : TimelineAction.Updated,
+                        Title = isDeleted ? "Task Deleted" : "Task Updated",
+                        Description = isDeleted ? $"Deleted task '{updatedTask.Title}'" : $"Updated task '{updatedTask.Title}'",
                         PerformedByUserId = loggingProperties.UserID,
                         CompanyId = loggingProperties.CompanyId
                     }, cancellationToken);
@@ -247,7 +247,7 @@ namespace taskmanager.Application.Services
                 var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
                 if (task == null)
                 {
-                    throw AppException.NotFound($"Task with ID {id} was not found.");
+                    throw AppException.NotFound(string.Format(AppMessage.TaskNotFoundFormat, id));
                 }
 
                 if (status == TaskStatus.Completed && task.Status != TaskStatus.Completed)
@@ -306,7 +306,7 @@ namespace taskmanager.Application.Services
                 var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
                 if (task == null)
                 {
-                    throw AppException.NotFound($"Task with ID {id} was not found.");
+                    throw AppException.NotFound(string.Format(AppMessage.TaskNotFoundFormat, id));
                 }
 
                 task.IsPinned = !task.IsPinned;
@@ -351,16 +351,14 @@ namespace taskmanager.Application.Services
             var watch = Stopwatch.StartNew();
             try
             {
-                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(DeleteTaskAsync), watch.ElapsedMilliseconds);
-
                 var existingTask = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
-                var taskTitle = existingTask?.Title ?? id;
-
-                var deleted = await _taskRepository.DeleteAsync(loggingProperties, id, cancellationToken);
-                if (!deleted)
+                if (existingTask == null)
                 {
-                    throw AppException.NotFound($"Task with ID {id} was not found or could not be deleted.");
+                    throw AppException.NotFound(string.Format(AppMessage.TaskNotFoundFormat, id));
                 }
+
+                var taskTitle = string.IsNullOrWhiteSpace(existingTask.Title) ? "Untitled Task" : existingTask.Title;
+                await _taskRepository.DeleteAsync(loggingProperties, id, cancellationToken);
 
                 try
                 {
@@ -368,7 +366,7 @@ namespace taskmanager.Application.Services
                     {
                         EntityType = EntityType.Task,
                         EntityId = id,
-                        EntityName = string.IsNullOrWhiteSpace(taskTitle) ? "Untitled Task" : taskTitle,
+                        EntityName = taskTitle,
                         Action = TimelineAction.Deleted,
                         Title = "Task Deleted",
                         Description = $"Deleted task '{taskTitle}'",
