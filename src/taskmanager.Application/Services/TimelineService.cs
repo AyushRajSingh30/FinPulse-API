@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using AutoMapper;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
@@ -6,6 +6,7 @@ using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Application.Interfaces.Repositories;
 using taskmanager.Application.Interfaces.Services;
 using taskmanager.Application.Logging;
+using taskmanager.Domain.Common;
 using taskmanager.Domain.Entities;
 using taskmanager.Domain.Enums;
 using taskmanager.Domain.Exceptions;
@@ -42,44 +43,20 @@ namespace taskmanager.Application.Services
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(RecordActivityAsync), watch.ElapsedMilliseconds);
 
                 var timelineEvent = _mapper.Map<TimelineEvent>(dto);
-
-                // Populate PerformedBy details if not explicitly specified
-                var actorUserId = !string.IsNullOrWhiteSpace(dto.PerformedByUserId) ? dto.PerformedByUserId : loggingProperties.UserID;
-                timelineEvent.CreatedBy = actorUserId;
-                timelineEvent.CompanyId = !string.IsNullOrWhiteSpace(dto.CompanyId) ? dto.CompanyId : loggingProperties.CompanyId;
-
-                if (!string.IsNullOrWhiteSpace(actorUserId) && (string.IsNullOrWhiteSpace(timelineEvent.PerformedByName) || string.IsNullOrWhiteSpace(timelineEvent.PerformedByEmail)))
-                {
-                    try
-                    {
-                        var actorUser = await _userRepository.GetByIdAsync(loggingProperties, actorUserId, cancellationToken);
-                        if (actorUser != null)
-                        {
-                            if (string.IsNullOrWhiteSpace(timelineEvent.PerformedByName))
-                            {
-                                timelineEvent.PerformedByName = $"{actorUser.FName} {actorUser.LName}".Trim();
-                            }
-                            if (string.IsNullOrWhiteSpace(timelineEvent.PerformedByEmail))
-                            {
-                                timelineEvent.PerformedByEmail = actorUser.Email;
-                            }
-                        }
-                    }
-                    catch
-                    {
-                        // Fallback if user lookup fails
-                    }
-                }
-
-                if (string.IsNullOrWhiteSpace(timelineEvent.PerformedByName))
-                {
-                    timelineEvent.PerformedByName = "System / User";
-                }
-
+                timelineEvent.CreatedBy = string.IsNullOrWhiteSpace(dto.PerformedByUserId) ? loggingProperties.UserID : dto.PerformedByUserId;
+                timelineEvent.CompanyId = string.IsNullOrWhiteSpace(dto.CompanyId) ? loggingProperties.CompanyId : dto.CompanyId;
                 timelineEvent.CreatedOn = DateTime.UtcNow;
                 timelineEvent.ModifiedOn = DateTime.UtcNow;
-                timelineEvent.CreatedBy = actorUserId;
-                timelineEvent.ModifiedBy = actorUserId;
+
+                if (string.IsNullOrWhiteSpace(timelineEvent.PerformedByName) && !string.IsNullOrWhiteSpace(timelineEvent.CreatedBy))
+                {
+                    var user = await _userRepository.GetByIdAsync(loggingProperties, timelineEvent.CreatedBy, cancellationToken);
+                    if (user != null)
+                    {
+                        timelineEvent.PerformedByName = $"{user.FName} {user.LName}".Trim();
+                        timelineEvent.PerformedByEmail = user.Email;
+                    }
+                }
 
                 var createdEvent = await _timelineRepository.CreateAsync(loggingProperties, timelineEvent, cancellationToken);
                 return _mapper.Map<TimelineResponseDto>(createdEvent);
@@ -140,7 +117,7 @@ namespace taskmanager.Application.Services
                 var timelineEvent = await _timelineRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
                 if (timelineEvent == null)
                 {
-                    throw AppException.NotFound($"Timeline event with ID '{id}' was not found.");
+                    throw AppException.NotFound(string.Format(AppMessage.TimelineEventNotFoundFormat, id));
                 }
 
                 return _mapper.Map<TimelineResponseDto>(timelineEvent);
@@ -156,61 +133,6 @@ namespace taskmanager.Application.Services
             }
         }
 
-        public async Task<TimelineListDto> GetTimelineByEntityAsync(LoggingProperties loggingProperties, EntityType entityType, string entityId, int pageIndex = 1, int pageSize = 50, CancellationToken cancellationToken = default)
-        {
-            var watch = Stopwatch.StartNew();
-            try
-            {
-                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetTimelineByEntityAsync), watch.ElapsedMilliseconds);
-
-                var filter = new TimelineFilterDto
-                {
-                    EntityType = entityType,
-                    EntityId = entityId,
-                    PageIndex = pageIndex,
-                    PageSize = pageSize
-                };
-
-                return await GetTimelineAsync(loggingProperties, filter, cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(GetTimelineByEntityAsync), ex.Message);
-                throw;
-            }
-            finally
-            {
-                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetTimelineByEntityAsync), watch.ElapsedMilliseconds);
-            }
-        }
-
-        public async Task<TimelineListDto> GetTimelineByUserAsync(LoggingProperties loggingProperties, string userId, int pageIndex = 1, int pageSize = 50, CancellationToken cancellationToken = default)
-        {
-            var watch = Stopwatch.StartNew();
-            try
-            {
-                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetTimelineByUserAsync), watch.ElapsedMilliseconds);
-
-                var filter = new TimelineFilterDto
-                {
-                    PerformedByUserId = userId,
-                    PageIndex = pageIndex,
-                    PageSize = pageSize
-                };
-
-                return await GetTimelineAsync(loggingProperties, filter, cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(GetTimelineByUserAsync), ex.Message);
-                throw;
-            }
-            finally
-            {
-                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetTimelineByUserAsync), watch.ElapsedMilliseconds);
-            }
-        }
-
         public async Task<bool> DeleteTimelineEventAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
@@ -218,13 +140,13 @@ namespace taskmanager.Application.Services
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(DeleteTimelineEventAsync), watch.ElapsedMilliseconds);
 
-                var deleted = await _timelineRepository.DeleteAsync(loggingProperties, id, cancellationToken);
-                if (!deleted)
+                var existingEvent = await _timelineRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+                if (existingEvent == null)
                 {
-                    throw AppException.NotFound($"Timeline event with ID '{id}' was not found.");
+                    throw AppException.NotFound(string.Format(AppMessage.TimelineEventNotFoundFormat, id));
                 }
 
-                return true;
+                return await _timelineRepository.DeleteAsync(loggingProperties, id, cancellationToken);
             }
             catch (Exception ex)
             {
