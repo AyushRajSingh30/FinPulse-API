@@ -205,95 +205,20 @@ namespace taskmanager.Api.Tests.Controller
         }
 
         [Fact]
-        public async Task GetTimelineByEntity_Success_Returns200()
+        public async Task GetTimeline_WithEntityFilter_Returns200()
         {
-            SetupHttpContext("GET", "/api/v1/timeline/entity/Task/task1");
+            SetupHttpContext("GET", "/api/v1/timeline?entityType=Task&entityId=task1");
             var timelineList = new TimelineListDto();
+            var filter = new TimelineFilterDto { EntityType = EntityType.Task, EntityId = "task1" };
 
             _mockTimelineService
-                .Setup(s => s.GetTimelineByEntityAsync(It.IsAny<LoggingProperties>(), EntityType.Task, "task1", 1, 50, It.IsAny<CancellationToken>()))
+                .Setup(s => s.GetTimelineAsync(It.IsAny<LoggingProperties>(), filter, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(timelineList);
 
-            var result = await _controller.GetTimelineByEntity(EntityType.Task, "task1", 1, 50, CancellationToken.None);
+            var result = await _controller.GetTimeline(filter, CancellationToken.None);
 
             var objectResult = Assert.IsType<ObjectResult>(result);
             Assert.Equal((int)HttpStatusCode.OK, objectResult.StatusCode);
-        }
-
-        [Fact]
-        public async Task GetTimelineByEntity_AppException_ReturnsErrorStatus()
-        {
-            SetupHttpContext("GET", "/api/v1/timeline/entity/Task/task1");
-
-            _mockTimelineService
-                .Setup(s => s.GetTimelineByEntityAsync(It.IsAny<LoggingProperties>(), EntityType.Task, "task1", 1, 50, It.IsAny<CancellationToken>()))
-                .ThrowsAsync(AppException.BadRequest("Invalid request"));
-
-            var result = await _controller.GetTimelineByEntity(EntityType.Task, "task1", 1, 50, CancellationToken.None);
-
-            var objectResult = Assert.IsType<ObjectResult>(result);
-            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
-        }
-
-        [Fact]
-        public async Task GetTimelineByEntity_UnhandledException_Returns500()
-        {
-            SetupHttpContext("GET", "/api/v1/timeline/entity/Task/task1");
-
-            _mockTimelineService
-                .Setup(s => s.GetTimelineByEntityAsync(It.IsAny<LoggingProperties>(), EntityType.Task, "task1", 1, 50, It.IsAny<CancellationToken>()))
-                .ThrowsAsync(new Exception("Unhandled failure"));
-
-            var result = await _controller.GetTimelineByEntity(EntityType.Task, "task1", 1, 50, CancellationToken.None);
-
-            var objectResult = Assert.IsType<ObjectResult>(result);
-            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
-        }
-
-        [Fact]
-        public async Task GetTimelineByUser_Success_Returns200()
-        {
-            SetupHttpContext("GET", "/api/v1/timeline/user/user1");
-            var timelineList = new TimelineListDto();
-
-            _mockTimelineService
-                .Setup(s => s.GetTimelineByUserAsync(It.IsAny<LoggingProperties>(), "user1", 1, 50, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(timelineList);
-
-            var result = await _controller.GetTimelineByUser("user1", 1, 50, CancellationToken.None);
-
-            var objectResult = Assert.IsType<ObjectResult>(result);
-            Assert.Equal((int)HttpStatusCode.OK, objectResult.StatusCode);
-        }
-
-        [Fact]
-        public async Task GetTimelineByUser_AppException_ReturnsErrorStatus()
-        {
-            SetupHttpContext("GET", "/api/v1/timeline/user/user1");
-
-            _mockTimelineService
-                .Setup(s => s.GetTimelineByUserAsync(It.IsAny<LoggingProperties>(), "user1", 1, 50, It.IsAny<CancellationToken>()))
-                .ThrowsAsync(AppException.BadRequest("User not found"));
-
-            var result = await _controller.GetTimelineByUser("user1", 1, 50, CancellationToken.None);
-
-            var objectResult = Assert.IsType<ObjectResult>(result);
-            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
-        }
-
-        [Fact]
-        public async Task GetTimelineByUser_UnhandledException_Returns500()
-        {
-            SetupHttpContext("GET", "/api/v1/timeline/user/user1");
-
-            _mockTimelineService
-                .Setup(s => s.GetTimelineByUserAsync(It.IsAny<LoggingProperties>(), "user1", 1, 50, It.IsAny<CancellationToken>()))
-                .ThrowsAsync(new Exception("Unhandled failure"));
-
-            var result = await _controller.GetTimelineByUser("user1", 1, 50, CancellationToken.None);
-
-            var objectResult = Assert.IsType<ObjectResult>(result);
-            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
         }
 
         [Fact]

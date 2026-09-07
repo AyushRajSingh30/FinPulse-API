@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using taskmanager.Domain.Entities;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
@@ -39,6 +39,12 @@ namespace taskmanager.Application.Mapper
                 .ForMember(dest => dest.Metadata, opt => opt.MapFrom(src => src.Metadata ?? new Dictionary<string, string>()));
             CreateMap<TimelineEvent, TimelineResponseDto>()
                 .ForMember(dest => dest.PerformedByUserId, opt => opt.MapFrom(src => src.CreatedBy));
+
+            // Label Mappings
+            CreateMap<CreateLabelDto, LabelItem>();
+            CreateMap<UpdateLabelDto, LabelItem>()
+                .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
+            CreateMap<LabelItem, LabelResponseDto>();
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿namespace taskmanager.Domain.Common
+namespace taskmanager.Domain.Common
 {
     public class Constants
     {
@@ -30,6 +30,7 @@
             public const string RolePermissions = "rolePermissions";
             public const string Tasks = "tasks";
             public const string Timelines = "timelines";
+            public const string Labels = "labels";
         }
 
         // JWT
