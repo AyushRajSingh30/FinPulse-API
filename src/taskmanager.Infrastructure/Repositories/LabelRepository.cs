@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
+using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Application.Interfaces.Repositories;
 using taskmanager.Application.Interfaces.Services;
 using taskmanager.Application.Logging;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.Configuration;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using taskmanager.Infrastructure.Filter;
+using TaskStatus = taskmanager.Domain.Enums.TaskStatus;
 
 namespace taskmanager.Infrastructure.Repositories
 {
@@ -122,7 +124,7 @@ namespace taskmanager.Infrastructure.Repositories
             }
         }
 
-        public async Task<(List<LabelItem> Items, long TotalCount)> GetLabelsAsync(LoggingProperties loggingProperties, LabelFilterDto filter, CancellationToken cancellationToken = default)
+        public async Task<(List<LabelResponseDto> Items, long TotalCount)> GetLabelsAsync(LoggingProperties loggingProperties, LabelFilterDto filter, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
@@ -136,10 +138,74 @@ namespace taskmanager.Infrastructure.Repositories
 
                 var totalCount = await Collection.CountDocumentsAsync(combinedFilter, cancellationToken: cancellationToken);
 
-                var items = await Collection.Find(combinedFilter)
+                var pageNumber = filter.PageNumber <= 0 ? 1 : filter.PageNumber;
+                var pageSize = filter.PageSize <= 0 ? 10 : filter.PageSize;
+
+                var items = await Collection.Aggregate()
+                    .Match(combinedFilter)
                     .Sort(sort)
-                    .Skip((filter.PageNumber - 1) * filter.PageSize)
-                    .Limit(filter.PageSize)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Limit(pageSize)
+                    .AppendStage<BsonDocument>(new BsonDocument("$lookup", new BsonDocument
+                    {
+                        { "from", Constants.Collection.Tasks },
+                        { "let", new BsonDocument
+                            {
+                                { "labelId", "$_id" },
+                                { "labelIdStr", new BsonDocument("$toString", "$_id") }
+                            }
+                        },
+                        { "pipeline", new BsonArray
+                            {
+                                new BsonDocument("$match", new BsonDocument("$expr", new BsonDocument("$or", new BsonArray
+                                {
+                                    new BsonDocument("$in", new BsonArray { "$$labelId", new BsonDocument("$ifNull", new BsonArray { "$labels", new BsonArray() }) }),
+                                    new BsonDocument("$in", new BsonArray { "$$labelIdStr", new BsonDocument("$ifNull", new BsonArray { "$labels", new BsonArray() }) })
+                                }))),
+                                new BsonDocument("$group", new BsonDocument
+                                {
+                                    { "_id", BsonNull.Value },
+                                    { "total", new BsonDocument("$sum", 1) },
+                                    { "completed", new BsonDocument("$sum", new BsonDocument("$cond", new BsonArray
+                                        {
+                                            new BsonDocument("$or", new BsonArray
+                                            {
+                                                new BsonDocument("$eq", new BsonArray { "$status", (int)TaskStatus.Completed }),
+                                                new BsonDocument("$eq", new BsonArray { "$status", TaskStatus.Completed.ToString() })
+                                            }),
+                                            1,
+                                            0
+                                        }))
+                                    },
+                                    { "active", new BsonDocument("$sum", new BsonDocument("$cond", new BsonArray
+                                        {
+                                            new BsonDocument("$and", new BsonArray
+                                            {
+                                                new BsonDocument("$ne", new BsonArray { "$status", (int)TaskStatus.Completed }),
+                                                new BsonDocument("$ne", new BsonArray { "$status", TaskStatus.Completed.ToString() })
+                                            }),
+                                            1,
+                                            0
+                                        }))
+                                    }
+                                })
+                            }
+                        },
+                        { "as", "taskStats" }
+                    }))
+                    .AppendStage<BsonDocument>(new BsonDocument("$addFields", new BsonDocument("stats", new BsonDocument("$arrayElemAt", new BsonArray { "$taskStats", 0 }))))
+                    .Project<LabelResponseDto>(new BsonDocument
+                    {
+                        { "_id", new BsonDocument("$toString", "$_id") },
+                        { "companyId", 1 },
+                        { "name", 1 },
+                        { "color", 1 },
+                        { "createdOn", 1 },
+                        { "modifiedOn", 1 },
+                        { "totalTasks", new BsonDocument("$ifNull", new BsonArray { "$stats.total", 0 }) },
+                        { "activeTasks", new BsonDocument("$ifNull", new BsonArray { "$stats.active", 0 }) },
+                        { "completedTasks", new BsonDocument("$ifNull", new BsonArray { "$stats.completed", 0 }) }
+                    })
                     .ToListAsync(cancellationToken);
 
                 return (items, totalCount);

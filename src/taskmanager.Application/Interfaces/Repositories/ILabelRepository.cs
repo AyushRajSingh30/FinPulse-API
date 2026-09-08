@@ -1,5 +1,6 @@
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
+using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Domain.Entities;
 
 namespace taskmanager.Application.Interfaces.Repositories
@@ -25,9 +26,9 @@ namespace taskmanager.Application.Interfaces.Repositories
         Task<LabelItem?> GetByNameAsync(LoggingProperties loggingProperties, string name, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Asynchronously retrieves paginated labels matching filter criteria along with total count.
+        /// Asynchronously retrieves paginated labels with aggregated task metrics (total, active, completed) matching filter criteria along with total count.
         /// </summary>
-        Task<(List<LabelItem> Items, long TotalCount)> GetLabelsAsync(LoggingProperties loggingProperties, LabelFilterDto filter, CancellationToken cancellationToken = default);
+        Task<(List<LabelResponseDto> Items, long TotalCount)> GetLabelsAsync(LoggingProperties loggingProperties, LabelFilterDto filter, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Asynchronously updates an existing label in the database.

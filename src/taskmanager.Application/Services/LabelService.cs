@@ -104,7 +104,7 @@ namespace taskmanager.Application.Services
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetLabelsAsync), watch.ElapsedMilliseconds);
 
                 var (items, totalCount) = await _labelRepository.GetLabelsAsync(loggingProperties, filter, cancellationToken);
-                return (_mapper.Map<List<LabelResponseDto>>(items), totalCount);
+                return (items, totalCount);
             }
             catch (Exception ex)
             {
