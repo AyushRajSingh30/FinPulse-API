@@ -120,13 +120,15 @@ namespace taskmanager.Application.Tests.Services
             _mockLabelRepository.Setup(r => r.GetLabelsAsync(_loggingProperties, filter, It.IsAny<CancellationToken>()))
                 .ReturnsAsync((expectedResponse, 2L));
 
-            var (items, totalCount) = await _service.GetLabelsAsync(_loggingProperties, filter);
+            var result = await _service.GetLabelsAsync(_loggingProperties, filter);
 
+            Assert.NotNull(result);
+            Assert.Equal(2L, result.TotalCount);
+            var items = Assert.IsAssignableFrom<List<LabelResponseDto>>(result.Items);
             Assert.Equal(2, items.Count);
             Assert.Equal(5, items[0].TotalTasks);
             Assert.Equal(3, items[0].ActiveTasks);
             Assert.Equal(2, items[0].CompletedTasks);
-            Assert.Equal(2L, totalCount);
         }
 
         [Fact]

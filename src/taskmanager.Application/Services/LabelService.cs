@@ -96,7 +96,7 @@ namespace taskmanager.Application.Services
             }
         }
 
-        public async Task<(List<LabelResponseDto> Items, long TotalCount)> GetLabelsAsync(LoggingProperties loggingProperties, LabelFilterDto filter, CancellationToken cancellationToken = default)
+        public async Task<ListResponseDto> GetLabelsAsync(LoggingProperties loggingProperties, LabelFilterDto filter, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
@@ -104,7 +104,17 @@ namespace taskmanager.Application.Services
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetLabelsAsync), watch.ElapsedMilliseconds);
 
                 var (items, totalCount) = await _labelRepository.GetLabelsAsync(loggingProperties, filter, cancellationToken);
-                return (items, totalCount);
+
+                int totalPages = filter.PageSize > 0
+                    ? (int)Math.Ceiling((double)totalCount / filter.PageSize)
+                    : 0;
+
+                return new ListResponseDto
+                {
+                    Items = items,
+                    TotalCount = totalCount,
+                    TotalPages = totalPages
+                };
             }
             catch (Exception ex)
             {

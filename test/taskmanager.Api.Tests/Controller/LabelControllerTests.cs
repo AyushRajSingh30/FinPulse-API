@@ -87,9 +87,15 @@ namespace taskmanager.Api.Tests.Controller
             SetupHttpContext("GET", "/api/v1/label");
             var filter = new LabelFilterDto();
             var responseList = new List<LabelResponseDto> { new LabelResponseDto { Id = "l1", Name = "A" } };
+            var listResponse = new ListResponseDto
+            {
+                Items = responseList,
+                TotalCount = 1,
+                TotalPages = 1
+            };
 
             _mockLabelService.Setup(s => s.GetLabelsAsync(It.IsAny<LoggingProperties>(), filter, It.IsAny<CancellationToken>()))
-                .ReturnsAsync((responseList, 1L));
+                .ReturnsAsync(listResponse);
 
             var result = await _controller.GetLabels(filter, CancellationToken.None) as ObjectResult;
 

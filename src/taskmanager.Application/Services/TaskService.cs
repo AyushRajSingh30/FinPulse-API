@@ -125,8 +125,9 @@ namespace taskmanager.Application.Services
 
                 var (items, totalCount) = await _taskRepository.GetTasksAsync(loggingProperties, filter, cancellationToken);
 
-                var pageSize = filter.PageSize <= 0 ? 50 : filter.PageSize;
-                var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
+                int totalPages = filter.PageSize > 0
+                    ? (int)Math.Ceiling((double)totalCount / filter.PageSize)
+                    : 0;
 
                 return new ListResponseDto
                 {

@@ -106,6 +106,7 @@ namespace taskmanager.Api.Controllers
         /// <summary>
         /// Retrieves all labels matching search criteria with pagination.
         /// </summary>
+        [ValidatePagination]
         [HttpGet]
         public async Task<IActionResult> GetLabels([FromQuery] LabelFilterDto filter, CancellationToken cancellationToken)
         {
@@ -117,11 +118,11 @@ namespace taskmanager.Api.Controllers
             {
                 LoggingHelper.LogRequestReceived(loggingProperties, new { filter.SearchQuery, filter.PageNumber, filter.PageSize }, _logger, nameof(GetLabels), watch);
 
-                var (items, totalCount) = await _labelService.GetLabelsAsync(loggingProperties, filter, cancellationToken);
+                var listResponse = await _labelService.GetLabelsAsync(loggingProperties, filter, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
                 response.Message = AppMessage.LabelFetchListSuccess;
-                response.Data = new { items, totalCount };
+                response.Data = listResponse;
             }
             catch (AppException ex)
             {

@@ -81,9 +81,9 @@ namespace taskmanager.Application.Services
 
                 var (items, totalCount) = await _timelineRepository.GetTimelineAsync(loggingProperties, filter, cancellationToken);
 
-                var pageSize = filter.PageSize <= 0 ? 50 : filter.PageSize;
-                var pageIndex = filter.PageIndex <= 0 ? 1 : filter.PageIndex;
-                var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
+                int totalPages = filter.PageSize > 0
+                    ? (int)Math.Ceiling((double)totalCount / filter.PageSize)
+                    : 0;
 
                 var mappedItems = _mapper.Map<List<TimelineResponseDto>>(items);
 
@@ -92,8 +92,8 @@ namespace taskmanager.Application.Services
                     Items = mappedItems,
                     TotalCount = totalCount,
                     TotalPages = totalPages,
-                    PageIndex = pageIndex,
-                    PageSize = pageSize
+                    PageIndex = filter.PageIndex,
+                    PageSize = filter.PageSize
                 };
             }
             catch (Exception ex)

@@ -22,7 +22,7 @@ namespace taskmanager.Application.Interfaces.Services
         /// <summary>
         /// Asynchronously retrieves paginated labels matching filter criteria along with total count.
         /// </summary>
-        Task<(List<LabelResponseDto> Items, long TotalCount)> GetLabelsAsync(LoggingProperties loggingProperties, LabelFilterDto filter, CancellationToken cancellationToken = default);
+        Task<ListResponseDto> GetLabelsAsync(LoggingProperties loggingProperties, LabelFilterDto filter, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Asynchronously updates an existing label.

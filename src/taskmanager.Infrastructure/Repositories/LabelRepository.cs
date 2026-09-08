@@ -138,14 +138,11 @@ namespace taskmanager.Infrastructure.Repositories
 
                 var totalCount = await Collection.CountDocumentsAsync(combinedFilter, cancellationToken: cancellationToken);
 
-                var pageNumber = filter.PageNumber <= 0 ? 1 : filter.PageNumber;
-                var pageSize = filter.PageSize <= 0 ? 10 : filter.PageSize;
-
                 var items = await Collection.Aggregate()
                     .Match(combinedFilter)
                     .Sort(sort)
-                    .Skip((pageNumber - 1) * pageSize)
-                    .Limit(pageSize)
+                    .Skip((filter.PageNumber - 1) * filter.PageSize)
+                    .Limit(filter.PageSize)
                     .AppendStage<BsonDocument>(new BsonDocument("$lookup", new BsonDocument
                     {
                         { "from", Constants.Collection.Tasks },
@@ -197,7 +194,6 @@ namespace taskmanager.Infrastructure.Repositories
                     .Project<LabelResponseDto>(new BsonDocument
                     {
                         { "_id", new BsonDocument("$toString", "$_id") },
-                        { "companyId", 1 },
                         { "name", 1 },
                         { "color", 1 },
                         { "createdOn", 1 },

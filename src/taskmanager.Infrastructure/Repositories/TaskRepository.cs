@@ -142,9 +142,6 @@ namespace taskmanager.Infrastructure.Repositories
 
                 var totalCount = await Collection.CountDocumentsAsync(combinedFilter, cancellationToken: cancellationToken);
 
-                var pageIndex = filter.PageIndex <= 0 ? 1 : filter.PageIndex;
-                var pageSize = filter.PageSize <= 0 ? 50 : filter.PageSize;
-
                 var sort = Builders<TaskItem>.Sort
                     .Descending(t => t.IsPinned)
                     .Descending(t => t.CreatedOn);
@@ -152,8 +149,8 @@ namespace taskmanager.Infrastructure.Repositories
                 var items = await Collection.Aggregate()
                     .Match(combinedFilter)
                     .Sort(sort)
-                    .Skip((pageIndex - 1) * pageSize)
-                    .Limit(pageSize)
+                    .Skip((filter.PageIndex - 1) * filter.PageSize)
+                    .Limit(filter.PageSize)
                     .Lookup<LabelItem, BsonDocument>(
                         Constants.Collection.Labels,
                         "labels",

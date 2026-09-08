@@ -1,3 +1,4 @@
+using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace taskmanager.Application.DTOs.ResponseDto
@@ -7,10 +8,8 @@ namespace taskmanager.Application.DTOs.ResponseDto
     {
         [BsonId]
         [BsonElement("_id")]
-        public string Id { get; set; } = string.Empty;
-
-        [BsonElement("companyId")]
-        public string? CompanyId { get; set; }
+        [BsonRepresentation(BsonType.ObjectId)]
+        public string Id { get; set; }
 
         [BsonElement("name")]
         public string Name { get; set; } = string.Empty;
