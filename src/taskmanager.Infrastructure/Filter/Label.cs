@@ -31,6 +31,15 @@ namespace taskmanager.Infrastructure.Filter
                 filters.Add(builder.Regex(l => l.Name, new BsonRegularExpression(filter.SearchQuery, "i")));
             }
 
+            if (filter?.IsArchived.HasValue == true)
+            {
+                filters.Add(builder.Eq(l => l.IsArchived, filter.IsArchived.Value));
+            }
+            else
+            {
+                filters.Add(builder.Ne(l => l.IsArchived, true));
+            }
+
             return builder.And(filters);
         }
 

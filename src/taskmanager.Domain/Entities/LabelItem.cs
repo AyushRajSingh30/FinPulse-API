@@ -21,5 +21,8 @@ namespace taskmanager.Domain.Entities
 
         [BsonElement("isPinned")]
         public bool IsPinned { get; set; } = false;
+
+        [BsonElement("isArchived")]
+        public bool IsArchived { get; set; } = false;
     }
 }

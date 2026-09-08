@@ -12,11 +12,13 @@ namespace taskmanager.Application.DTOs.RequestDto
         public string? Name { get; set; }
         public string? Color { get; set; }
         public bool? IsPinned { get; set; }
+        public bool? IsArchived { get; set; }
     }
 
     public class LabelFilterDto
     {
         public string? SearchQuery { get; set; }
+        public bool? IsArchived { get; set; }
         public int PageNumber { get; set; } = 1;
         public int PageSize { get; set; } = 10;
     }

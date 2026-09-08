@@ -20,6 +20,9 @@ namespace taskmanager.Application.DTOs.ResponseDto
         [BsonElement("isPinned")]
         public bool IsPinned { get; set; } = false;
 
+        [BsonElement("isArchived")]
+        public bool IsArchived { get; set; } = false;
+
         [BsonElement("createdOn")]
         public DateTime CreatedOn { get; set; }
 

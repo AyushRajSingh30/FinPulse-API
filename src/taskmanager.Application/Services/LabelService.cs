@@ -164,6 +164,22 @@ namespace taskmanager.Application.Services
                     label.IsPinned = dto.IsPinned.Value;
                 }
 
+                if (dto.IsArchived.HasValue)
+                {
+                    label.IsArchived = dto.IsArchived.Value;
+                    if (label.IsArchived)
+                    {
+                        try
+                        {
+                            await _taskService.RemoveLabelFromTasksAsync(loggingProperties, id, cancellationToken);
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.Enrich(loggingProperties).Warning("Failed to unlink archived label {LabelId} from tasks: {Message}", id, ex.Message);
+                        }
+                    }
+                }
+
                 label.ModifiedBy = loggingProperties.UserID;
                 label.ModifiedOn = DateTime.UtcNow;
 

@@ -82,7 +82,8 @@ namespace taskmanager.Infrastructure.Repositories
                 var builder = Builders<LabelItem>.Filter;
                 var filter = builder.And(
                     builder.Eq(l => l.Id, id),
-                    builder.Eq(l => l.CreatedBy, loggingProperties.UserID)
+                    builder.Eq(l => l.CreatedBy, loggingProperties.UserID),
+                    builder.Ne(l => l.IsArchived, true)
                 );
 
                 return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
@@ -108,7 +109,8 @@ namespace taskmanager.Infrastructure.Repositories
                 var builder = Builders<LabelItem>.Filter;
                 var filter = builder.And(
                     builder.Eq(l => l.CreatedBy, loggingProperties.UserID),
-                    builder.Regex(l => l.Name, new BsonRegularExpression($"^{Regex.Escape(name.Trim())}$", "i"))
+                    builder.Regex(l => l.Name, new BsonRegularExpression($"^{Regex.Escape(name.Trim())}$", "i")),
+                    builder.Ne(l => l.IsArchived, true)
                 );
 
                 return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
@@ -199,6 +201,7 @@ namespace taskmanager.Infrastructure.Repositories
                         { "name", 1 },
                         { "color", 1 },
                         { "isPinned", new BsonDocument("$ifNull", new BsonArray { "$isPinned", false }) },
+                        { "isArchived", new BsonDocument("$ifNull", new BsonArray { "$isArchived", false }) },
                         { "createdOn", 1 },
                         { "modifiedOn", 1 },
                         { "totalTasks", new BsonDocument("$ifNull", new BsonArray { "$stats.total", 0 }) },
