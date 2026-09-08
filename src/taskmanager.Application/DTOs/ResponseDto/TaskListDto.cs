@@ -1,10 +1,23 @@
-﻿using taskmanager.Application.DTOs.RequestDto;
+using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Domain.Enums;
+using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using TaskStatus = taskmanager.Domain.Enums.TaskStatus;
 
 namespace taskmanager.Application.DTOs.ResponseDto
 {
+    [BsonIgnoreExtraElements]
+    public class TaskLabelDto
+    {
+        [BsonId]
+        [BsonElement("_id")]
+        [BsonRepresentation(BsonType.ObjectId)]
+        public string Id { get; set; } = string.Empty;
+
+        [BsonElement("name")]
+        public string Name { get; set; } = string.Empty;
+    }
+
     [BsonIgnoreExtraElements]
     public class TaskListDto
     {
@@ -31,7 +44,7 @@ namespace taskmanager.Application.DTOs.ResponseDto
         public string Color { get; set; } = "#ffffff";
 
         [BsonElement("labels")]
-        public List<string> Labels { get; set; } = new();
+        public List<TaskLabelDto> Labels { get; set; } = new();
 
         [BsonElement("isPinned")]
         public bool IsPinned { get; set; } = false;

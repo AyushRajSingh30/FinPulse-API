@@ -94,15 +94,15 @@ namespace taskmanager.Application.Services
             }
         }
 
-        public async Task<List<LabelResponseDto>> GetLabelsAsync(LoggingProperties loggingProperties, LabelFilterDto filter, CancellationToken cancellationToken = default)
+        public async Task<(List<LabelResponseDto> Items, long TotalCount)> GetLabelsAsync(LoggingProperties loggingProperties, LabelFilterDto filter, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetLabelsAsync), watch.ElapsedMilliseconds);
 
-                var labels = await _labelRepository.GetLabelsAsync(loggingProperties, filter, cancellationToken);
-                return _mapper.Map<List<LabelResponseDto>>(labels);
+                var (items, totalCount) = await _labelRepository.GetLabelsAsync(loggingProperties, filter, cancellationToken);
+                return (_mapper.Map<List<LabelResponseDto>>(items), totalCount);
             }
             catch (Exception ex)
             {

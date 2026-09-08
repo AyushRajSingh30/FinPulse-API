@@ -1,4 +1,4 @@
-﻿using taskmanager.Application.DTOs.Common;
+using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Domain.Entities;
@@ -13,9 +13,9 @@ namespace taskmanager.Application.Interfaces.Repositories
         Task<TaskItem> CreateAsync(LoggingProperties loggingProperties, TaskItem task, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Asynchronously retrieves a task by its ID.
+        /// Asynchronously retrieves a task by its ID with label lookups.
         /// </summary>
-        Task<TaskItem?> GetByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
+        Task<TaskResponseDto?> GetByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Asynchronously retrieves tasks matching filter criteria using database projection.

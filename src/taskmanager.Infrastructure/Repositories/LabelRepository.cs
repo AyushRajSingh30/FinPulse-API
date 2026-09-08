@@ -10,6 +10,7 @@ using taskmanager.Domain.Entities;
 using Microsoft.Extensions.Configuration;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using taskmanager.Infrastructure.Filter;
 
 namespace taskmanager.Infrastructure.Repositories
 {
@@ -121,33 +122,27 @@ namespace taskmanager.Infrastructure.Repositories
             }
         }
 
-        public async Task<List<LabelItem>> GetLabelsAsync(LoggingProperties loggingProperties, LabelFilterDto filter, CancellationToken cancellationToken = default)
+        public async Task<(List<LabelItem> Items, long TotalCount)> GetLabelsAsync(LoggingProperties loggingProperties, LabelFilterDto filter, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetLabelsAsync), watch.ElapsedMilliseconds);
 
-                var builder = Builders<LabelItem>.Filter;
-                var filters = new List<FilterDefinition<LabelItem>>
-                {
-                    builder.Eq(l => l.CreatedBy, loggingProperties.UserID)
-                };
+                filter ??= new LabelFilterDto();
 
-                if (!string.IsNullOrWhiteSpace(loggingProperties.CompanyId))
-                {
-                    filters.Add(builder.Eq(l => l.CompanyId, loggingProperties.CompanyId));
-                }
+                var combinedFilter = Label.BuildFilter(loggingProperties, filter);
+                var sort = Builders<LabelItem>.Sort.Descending(l => l.CreatedOn);
 
-                if (!string.IsNullOrWhiteSpace(filter?.SearchQuery))
-                {
-                    filters.Add(builder.Regex(l => l.Name, new BsonRegularExpression(filter.SearchQuery, "i")));
-                }
+                var totalCount = await Collection.CountDocumentsAsync(combinedFilter, cancellationToken: cancellationToken);
 
-                var combinedFilter = builder.And(filters);
-                var sort = Builders<LabelItem>.Sort.Ascending(l => l.Name);
+                var items = await Collection.Find(combinedFilter)
+                    .Sort(sort)
+                    .Skip((filter.PageNumber - 1) * filter.PageSize)
+                    .Limit(filter.PageSize)
+                    .ToListAsync(cancellationToken);
 
-                return await Collection.Find(combinedFilter).Sort(sort).ToListAsync(cancellationToken);
+                return (items, totalCount);
             }
             catch (Exception ex)
             {

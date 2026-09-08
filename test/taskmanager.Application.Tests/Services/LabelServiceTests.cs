@@ -113,12 +113,13 @@ namespace taskmanager.Application.Tests.Services
             var expectedResponse = new List<LabelResponseDto> { new LabelResponseDto { Id = "l1", Name = "A" }, new LabelResponseDto { Id = "l2", Name = "B" } };
 
             _mockLabelRepository.Setup(r => r.GetLabelsAsync(_loggingProperties, filter, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(labelList);
+                .ReturnsAsync((labelList, 2L));
             _mockMapper.Setup(m => m.Map<List<LabelResponseDto>>(labelList)).Returns(expectedResponse);
 
-            var result = await _service.GetLabelsAsync(_loggingProperties, filter);
+            var (items, totalCount) = await _service.GetLabelsAsync(_loggingProperties, filter);
 
-            Assert.Equal(2, result.Count);
+            Assert.Equal(2, items.Count);
+            Assert.Equal(2L, totalCount);
         }
 
         [Fact]
