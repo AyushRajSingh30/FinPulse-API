@@ -5,6 +5,9 @@ using taskmanager.Domain.Entities;
 
 namespace taskmanager.Application.Interfaces.Repositories
 {
+    /// <summary>
+    /// Repository interface for performing database persistence operations on Task entities.
+    /// </summary>
     public interface ITaskRepository
     {
         /// <summary>

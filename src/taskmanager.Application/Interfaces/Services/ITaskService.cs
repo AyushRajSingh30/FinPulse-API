@@ -7,6 +7,9 @@ using TaskStatus = taskmanager.Domain.Enums.TaskStatus;
 
 namespace taskmanager.Application.Interfaces.Services
 {
+    /// <summary>
+    /// Service interface for business logic related to tasks, filtering, pinning, and dashboard analytics.
+    /// </summary>
     public interface ITaskService
     {
         /// <summary>

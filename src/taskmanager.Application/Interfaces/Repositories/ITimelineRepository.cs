@@ -1,9 +1,12 @@
-﻿using taskmanager.Application.DTOs.Common;
+using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Domain.Entities;
 
 namespace taskmanager.Application.Interfaces.Repositories
 {
+    /// <summary>
+    /// Repository interface for persisting and querying timeline event audit logs in the database.
+    /// </summary>
     public interface ITimelineRepository
     {
         /// <summary>

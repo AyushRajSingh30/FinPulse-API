@@ -1,10 +1,13 @@
-﻿using taskmanager.Domain.Entities;
+using taskmanager.Domain.Entities;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
 
 namespace taskmanager.Application.Interfaces.Services
 {
+    /// <summary>
+    /// Service interface for authentication, user registration, OTP verification, password reset, and session termination.
+    /// </summary>
     public interface IAuthService
     {
         /// <summary>

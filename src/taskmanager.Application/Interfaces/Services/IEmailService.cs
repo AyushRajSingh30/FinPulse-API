@@ -1,7 +1,10 @@
-﻿using taskmanager.Application.DTOs.Common;
+using taskmanager.Application.DTOs.Common;
 
 namespace taskmanager.Application.Interfaces.Services
 {
+    /// <summary>
+    /// Service interface for dispatching notification, OTP verification, and invitation emails.
+    /// </summary>
     public interface IEmailService
     {
         /// <summary>
