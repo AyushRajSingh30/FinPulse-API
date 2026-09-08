@@ -30,6 +30,11 @@ namespace taskmanager.Application.Interfaces.Services
         Task<LabelResponseDto> UpdateLabelAsync(LoggingProperties loggingProperties, string id, UpdateLabelDto dto, CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Asynchronously toggles the pin status of a label.
+        /// </summary>
+        Task<LabelResponseDto> TogglePinAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Asynchronously deletes a label by its unique ID and detaches it from tasks.
         /// </summary>
         Task DeleteLabelAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);

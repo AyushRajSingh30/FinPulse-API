@@ -108,6 +108,7 @@ namespace taskmanager.Domain.Common
         public const string LabelFetchSuccess = "Label fetched successfully.";
         public const string LabelFetchListSuccess = "Labels fetched successfully.";
         public const string LabelUpdateSuccess = "Label updated successfully.";
+        public const string LabelPinUpdateSuccess = "Label pin updated successfully.";
         public const string LabelDeleteSuccess = "Label deleted successfully.";
         public const string LabelNotFoundFormat = "Label with ID '{0}' was not found.";
         public const string LabelNameRequired = "Label name is required.";

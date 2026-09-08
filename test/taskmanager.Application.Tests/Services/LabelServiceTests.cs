@@ -168,5 +168,25 @@ namespace taskmanager.Application.Tests.Services
             _mockLabelRepository.Verify(r => r.DeleteAsync(_loggingProperties, "l1", It.IsAny<CancellationToken>()), Times.Once);
             _mockTaskService.Verify(s => s.RemoveLabelFromTasksAsync(_loggingProperties, "l1", It.IsAny<CancellationToken>()), Times.Once);
         }
+
+        [Fact]
+        public async Task TogglePinAsync_ExistingId_TogglesPinSuccessfully()
+        {
+            var existingLabel = new LabelItem { Id = "l1", Name = "Work", IsPinned = false };
+            var updatedLabel = new LabelItem { Id = "l1", Name = "Work", IsPinned = true };
+            var expectedResponse = new LabelResponseDto { Id = "l1", Name = "Work", IsPinned = true };
+
+            _mockLabelRepository.Setup(r => r.GetByIdAsync(_loggingProperties, "l1", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(existingLabel);
+            _mockLabelRepository.Setup(r => r.UpdateAsync(_loggingProperties, existingLabel, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(updatedLabel);
+            _mockMapper.Setup(m => m.Map<LabelResponseDto>(updatedLabel)).Returns(expectedResponse);
+
+            var result = await _service.TogglePinAsync(_loggingProperties, "l1");
+
+            Assert.NotNull(result);
+            Assert.True(result.IsPinned);
+            Assert.True(existingLabel.IsPinned);
+        }
     }
 }

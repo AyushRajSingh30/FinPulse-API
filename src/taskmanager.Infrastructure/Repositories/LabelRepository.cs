@@ -134,7 +134,9 @@ namespace taskmanager.Infrastructure.Repositories
                 filter ??= new LabelFilterDto();
 
                 var combinedFilter = Label.BuildFilter(loggingProperties, filter);
-                var sort = Builders<LabelItem>.Sort.Descending(l => l.CreatedOn);
+                var sort = Builders<LabelItem>.Sort
+                    .Descending(l => l.IsPinned)
+                    .Descending(l => l.CreatedOn);
 
                 var totalCount = await Collection.CountDocumentsAsync(combinedFilter, cancellationToken: cancellationToken);
 
@@ -196,6 +198,7 @@ namespace taskmanager.Infrastructure.Repositories
                         { "_id", new BsonDocument("$toString", "$_id") },
                         { "name", 1 },
                         { "color", 1 },
+                        { "isPinned", new BsonDocument("$ifNull", new BsonArray { "$isPinned", false }) },
                         { "createdOn", 1 },
                         { "modifiedOn", 1 },
                         { "totalTasks", new BsonDocument("$ifNull", new BsonArray { "$stats.total", 0 }) },

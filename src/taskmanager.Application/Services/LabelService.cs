@@ -159,6 +159,11 @@ namespace taskmanager.Application.Services
                     label.Color = dto.Color;
                 }
 
+                if (dto.IsPinned.HasValue)
+                {
+                    label.IsPinned = dto.IsPinned.Value;
+                }
+
                 label.ModifiedBy = loggingProperties.UserID;
                 label.ModifiedOn = DateTime.UtcNow;
 
@@ -173,6 +178,37 @@ namespace taskmanager.Application.Services
             finally
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(UpdateLabelAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<LabelResponseDto> TogglePinAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(TogglePinAsync), watch.ElapsedMilliseconds);
+
+                var label = await _labelRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+                if (label == null)
+                {
+                    throw AppException.NotFound(string.Format(AppMessage.LabelNotFoundFormat, id));
+                }
+
+                label.IsPinned = !label.IsPinned;
+                label.ModifiedBy = loggingProperties.UserID;
+                label.ModifiedOn = DateTime.UtcNow;
+
+                var updatedLabel = await _labelRepository.UpdateAsync(loggingProperties, label, cancellationToken);
+                return _mapper.Map<LabelResponseDto>(updatedLabel);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(TogglePinAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(TogglePinAsync), watch.ElapsedMilliseconds);
             }
         }
 

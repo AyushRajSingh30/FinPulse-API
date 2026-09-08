@@ -177,6 +177,42 @@ namespace taskmanager.Api.Controllers
         }
 
         /// <summary>
+        /// Toggles the pin status of a label.
+        /// </summary>
+        [HttpPatch("{id}/pin")]
+        public async Task<IActionResult> TogglePin(string id, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                LoggingHelper.LogRequestReceived(loggingProperties, new { id }, _logger, nameof(TogglePin), watch);
+
+                var label = await _labelService.TogglePinAsync(loggingProperties, id, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.LabelPinUpdateSuccess;
+                response.Data = label;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(TogglePin), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(TogglePin), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(TogglePin), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        /// <summary>
         /// Deletes a label by its ID.
         /// </summary>
         [HttpDelete("{id}")]

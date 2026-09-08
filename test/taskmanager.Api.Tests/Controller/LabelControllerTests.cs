@@ -132,5 +132,20 @@ namespace taskmanager.Api.Tests.Controller
             Assert.NotNull(result);
             Assert.Equal((int)HttpStatusCode.OK, result.StatusCode);
         }
+
+        [Fact]
+        public async Task TogglePin_Success_ReturnsOk()
+        {
+            SetupHttpContext("PATCH", "/api/v1/label/66b123456789012345678901/pin");
+            var responseDto = new LabelResponseDto { Id = "66b123456789012345678901", Name = "Work", IsPinned = true };
+
+            _mockLabelService.Setup(s => s.TogglePinAsync(It.IsAny<LoggingProperties>(), "66b123456789012345678901", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(responseDto);
+
+            var result = await _controller.TogglePin("66b123456789012345678901", CancellationToken.None) as ObjectResult;
+
+            Assert.NotNull(result);
+            Assert.Equal((int)HttpStatusCode.OK, result.StatusCode);
+        }
     }
 }

@@ -17,6 +17,9 @@ namespace taskmanager.Application.DTOs.ResponseDto
         [BsonElement("color")]
         public string Color { get; set; } = "#e0e7ff";
 
+        [BsonElement("isPinned")]
+        public bool IsPinned { get; set; } = false;
+
         [BsonElement("createdOn")]
         public DateTime CreatedOn { get; set; }
 
