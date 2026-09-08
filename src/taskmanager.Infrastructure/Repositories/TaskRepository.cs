@@ -307,5 +307,31 @@ namespace taskmanager.Infrastructure.Repositories
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(DeleteAsync), watch.ElapsedMilliseconds);
             }
         }
+
+        public async Task<long> RemoveLabelFromTasksAsync(LoggingProperties loggingProperties, string labelId, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(RemoveLabelFromTasksAsync), watch.ElapsedMilliseconds);
+
+                var filter = Builders<TaskItem>.Filter.AnyEq(t => t.Labels, labelId);
+                var update = Builders<TaskItem>.Update.Pull(t => t.Labels, labelId);
+
+                var result = await Collection.UpdateManyAsync(filter, update, cancellationToken: cancellationToken);
+
+                return result.ModifiedCount;
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(RemoveLabelFromTasksAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(RemoveLabelFromTasksAsync), watch.ElapsedMilliseconds);
+            }
+        }
     }
 }
+

@@ -18,6 +18,7 @@ namespace taskmanager.Application.Tests.Services
     public class LabelServiceTests
     {
         private readonly Mock<ILabelRepository> _mockLabelRepository;
+        private readonly Mock<ITaskService> _mockTaskService;
         private readonly Mock<IMapper> _mockMapper;
         private readonly Mock<ILoggerProvider> _mockLoggerProvider;
         private readonly Mock<ILogger> _mockLogger;
@@ -27,6 +28,7 @@ namespace taskmanager.Application.Tests.Services
         public LabelServiceTests()
         {
             _mockLabelRepository = new Mock<ILabelRepository>();
+            _mockTaskService = new Mock<ITaskService>();
             _mockMapper = new Mock<IMapper>();
             _mockLoggerProvider = new Mock<ILoggerProvider>();
             _mockLogger = new Mock<ILogger>();
@@ -34,7 +36,7 @@ namespace taskmanager.Application.Tests.Services
             _mockLoggerProvider.Setup(l => l.GetLogger<LabelService>()).Returns(_mockLogger.Object);
             _mockLogger.Setup(l => l.ForContext(It.IsAny<string>(), It.IsAny<object>(), It.IsAny<bool>())).Returns(_mockLogger.Object);
 
-            _service = new LabelService(_mockLabelRepository.Object, _mockMapper.Object, _mockLoggerProvider.Object);
+            _service = new LabelService(_mockLabelRepository.Object, _mockTaskService.Object, _mockMapper.Object, _mockLoggerProvider.Object);
             _loggingProperties = new LoggingProperties { UserID = "user123", CompanyId = "company123" };
         }
 
@@ -157,6 +159,7 @@ namespace taskmanager.Application.Tests.Services
             await _service.DeleteLabelAsync(_loggingProperties, "l1");
 
             _mockLabelRepository.Verify(r => r.DeleteAsync(_loggingProperties, "l1", It.IsAny<CancellationToken>()), Times.Once);
+            _mockTaskService.Verify(s => s.RemoveLabelFromTasksAsync(_loggingProperties, "l1", It.IsAny<CancellationToken>()), Times.Once);
         }
     }
 }

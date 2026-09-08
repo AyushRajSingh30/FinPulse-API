@@ -17,12 +17,14 @@ namespace taskmanager.Application.Services
     public class LabelService : ILabelService
     {
         private readonly ILabelRepository _labelRepository;
+        private readonly ITaskService _taskService;
         private readonly IMapper _mapper;
         private readonly ILogger _logger;
 
-        public LabelService(ILabelRepository labelRepository, IMapper mapper, ILoggerProvider loggerProvider)
+        public LabelService(ILabelRepository labelRepository, ITaskService taskService, IMapper mapper, ILoggerProvider loggerProvider)
         {
             _labelRepository = labelRepository;
+            _taskService = taskService;
             _mapper = mapper;
             _logger = loggerProvider.GetLogger<LabelService>();
         }
@@ -178,6 +180,15 @@ namespace taskmanager.Application.Services
                 }
 
                 await _labelRepository.DeleteAsync(loggingProperties, id, cancellationToken);
+
+                try
+                {
+                    await _taskService.RemoveLabelFromTasksAsync(loggingProperties, id, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Enrich(loggingProperties).Warning("Failed to unlink deleted label {LabelId} from tasks: {Message}", id, ex.Message);
+                }
             }
             catch (Exception ex)
             {

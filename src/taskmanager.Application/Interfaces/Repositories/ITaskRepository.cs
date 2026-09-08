@@ -36,5 +36,10 @@ namespace taskmanager.Application.Interfaces.Repositories
         /// Asynchronously deletes a task by its ID.
         /// </summary>
         Task<bool> DeleteAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Asynchronously removes a label reference from all tasks.
+        /// </summary>
+        Task<long> RemoveLabelFromTasksAsync(LoggingProperties loggingProperties, string labelId, CancellationToken cancellationToken = default);
     }
 }

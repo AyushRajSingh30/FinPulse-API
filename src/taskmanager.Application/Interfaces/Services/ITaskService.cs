@@ -1,4 +1,4 @@
-﻿using taskmanager.Application.DTOs.Common;
+using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Domain.Entities;
@@ -48,5 +48,10 @@ namespace taskmanager.Application.Interfaces.Services
         /// Deletes a task item by its ID.
         /// </summary>
         Task DeleteTaskAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Removes a label reference from all tasks.
+        /// </summary>
+        Task<long> RemoveLabelFromTasksAsync(LoggingProperties loggingProperties, string labelId, CancellationToken cancellationToken = default);
     }
 }
