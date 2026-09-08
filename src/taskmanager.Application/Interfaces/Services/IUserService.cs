@@ -1,10 +1,13 @@
-﻿using taskmanager.Domain.Entities;
+using taskmanager.Domain.Entities;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
 
 namespace taskmanager.Application.Interfaces.Services
 {
+    /// <summary>
+    /// Service interface for user account management, invitations, profile updates, and email verification.
+    /// </summary>
     public interface IUserService
     {
         /// <summary>

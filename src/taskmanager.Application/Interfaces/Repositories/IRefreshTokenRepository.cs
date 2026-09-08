@@ -1,8 +1,11 @@
-﻿using taskmanager.Domain.Entities;
+using taskmanager.Domain.Entities;
 using taskmanager.Application.DTOs.Common;
 
 namespace taskmanager.Application.Interfaces.Repositories
 {
+    /// <summary>
+    /// Repository interface for persisting, retrieving, and removing refresh tokens in the database.
+    /// </summary>
     public interface IRefreshTokenRepository
     {
         /// <summary>

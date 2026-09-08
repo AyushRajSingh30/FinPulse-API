@@ -113,15 +113,12 @@ namespace taskmanager.Infrastructure.Repositories
 
                 var totalCount = await Collection.CountDocumentsAsync(combinedFilter, cancellationToken: cancellationToken);
 
-                var pageIndex = filter.PageIndex <= 0 ? 1 : filter.PageIndex;
-                var pageSize = filter.PageSize <= 0 ? 50 : filter.PageSize;
-
                 var sort = Builders<TimelineEvent>.Sort.Descending(t => t.CreatedOn);
 
                 var items = await Collection.Find(combinedFilter)
                     .Sort(sort)
-                    .Skip((pageIndex - 1) * pageSize)
-                    .Limit(pageSize)
+                    .Skip((filter.PageIndex - 1) * filter.PageSize)
+                    .Limit(filter.PageSize)
                     .ToListAsync(cancellationToken);
 
                 return (items, totalCount);

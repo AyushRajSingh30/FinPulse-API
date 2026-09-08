@@ -1,8 +1,11 @@
-﻿using taskmanager.Application.DTOs.Common;
+using taskmanager.Application.DTOs.Common;
 using Microsoft.AspNetCore.Http;
 
 namespace taskmanager.Application.Interfaces.Services
 {
+    /// <summary>
+    /// Service interface for interacting with Azure Blob Storage (uploading and deleting files).
+    /// </summary>
     public interface IAzureService
     {
         /// <summary>

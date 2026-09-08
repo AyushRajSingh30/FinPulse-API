@@ -1,4 +1,4 @@
-﻿namespace taskmanager.Domain.Common
+namespace taskmanager.Domain.Common
 {
     public static class AppPermissions
     {
@@ -26,6 +26,12 @@
         public const string CreateTask = "CreateTask";
         public const string EditTask = "EditTask";
         public const string DeleteTask = "DeleteTask";
+
+        // Label Management
+        public const string ViewLabels = "ViewLabels";
+        public const string CreateLabel = "CreateLabel";
+        public const string EditLabel = "EditLabel";
+        public const string DeleteLabel = "DeleteLabel";
 
         // Timeline Management
         public const string ViewTimeline = "ViewTimeline";

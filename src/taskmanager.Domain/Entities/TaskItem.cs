@@ -34,6 +34,7 @@ namespace taskmanager.Domain.Entities
         public string Color { get; set; } = "#ffffff";
 
         [BsonElement("labels")]
+        [BsonRepresentation(BsonType.ObjectId)]
         public List<string> Labels { get; set; } = new();
 
         [BsonElement("isPinned")]

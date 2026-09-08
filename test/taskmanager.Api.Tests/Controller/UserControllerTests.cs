@@ -1,4 +1,4 @@
-﻿using taskmanager.Api.Controllers;
+using taskmanager.Api.Controllers;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
@@ -545,6 +545,38 @@ namespace taskmanager.Api.Tests.Controller
             var result = await _controller.GetUsers(filter, CancellationToken.None);
 
             // Assert
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetUserDetailedById_AppException_ReturnsBadRequest()
+        {
+            string userId = "invalid_id";
+            SetupHttpContext("GET", $"/api/v1/User/detailed/{userId}");
+
+            _mockUserService
+                .Setup(s => s.GetUserDetailedByIdAsync(It.IsAny<LoggingProperties>(), userId, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(AppException.BadRequest("Invalid user ID"));
+
+            var result = await _controller.GetUserDetailedById(userId, CancellationToken.None);
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetUserDetailedById_UnhandledException_ReturnsInternalServerError()
+        {
+            string userId = "123";
+            SetupHttpContext("GET", $"/api/v1/User/detailed/{userId}");
+
+            _mockUserService
+                .Setup(s => s.GetUserDetailedByIdAsync(It.IsAny<LoggingProperties>(), userId, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new Exception("Database connection failure"));
+
+            var result = await _controller.GetUserDetailedById(userId, CancellationToken.None);
+
             var objectResult = Assert.IsType<ObjectResult>(result);
             Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
         }

@@ -1,4 +1,4 @@
-﻿using taskmanager.Application.Interfaces.Services;
+using taskmanager.Application.Interfaces.Services;
 using taskmanager.Application.Services;
 using taskmanager.Infrastructure.Encryption;
 using taskmanager.Infrastructure.Logging;
@@ -22,6 +22,7 @@ namespace taskmanager.Api.Startup
             services.AddScoped<IReferenceTokenService, ReferenceTokenService>();
             services.AddScoped<ITaskService, TaskService>();
             services.AddScoped<ITimelineService, TimelineService>();
+            services.AddScoped<ILabelService, LabelService>();
             services.AddScoped<ISocialTokenValidator, GoogleTokenValidator>();
             services.AddScoped<ISocialTokenValidator, MicrosoftTokenValidator>();
             services.AddScoped<taskmanager.Application.Interfaces.Services.ILoggerProvider, LoggerProvider>();

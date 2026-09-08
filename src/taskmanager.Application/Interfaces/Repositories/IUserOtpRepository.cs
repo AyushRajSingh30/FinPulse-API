@@ -1,8 +1,11 @@
-﻿using taskmanager.Domain.Entities;
+using taskmanager.Domain.Entities;
 using taskmanager.Application.DTOs.Common;
 
 namespace taskmanager.Application.Interfaces.Repositories
 {
+    /// <summary>
+    /// Repository interface for storing, fetching, and managing user OTP codes in the database.
+    /// </summary>
     public interface IUserOtpRepository
     {
         /// <summary>

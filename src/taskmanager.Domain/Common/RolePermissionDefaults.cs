@@ -1,4 +1,4 @@
-﻿using taskmanager.Domain.Enums;
+using taskmanager.Domain.Enums;
 using System.Collections.Generic;
 
 namespace taskmanager.Domain.Common
@@ -22,6 +22,10 @@ namespace taskmanager.Domain.Common
                     AppPermissions.CreateTask,
                     AppPermissions.EditTask,
                     AppPermissions.DeleteTask,
+                    AppPermissions.ViewLabels,
+                    AppPermissions.CreateLabel,
+                    AppPermissions.EditLabel,
+                    AppPermissions.DeleteLabel,
                     AppPermissions.ViewTimeline
                 }
             },
@@ -38,6 +42,10 @@ namespace taskmanager.Domain.Common
                     AppPermissions.CreateTask,
                     AppPermissions.EditTask,
                     AppPermissions.DeleteTask,
+                    AppPermissions.ViewLabels,
+                    AppPermissions.CreateLabel,
+                    AppPermissions.EditLabel,
+                    AppPermissions.DeleteLabel,
                     AppPermissions.ViewTimeline
                 }
             },
@@ -49,6 +57,10 @@ namespace taskmanager.Domain.Common
                     AppPermissions.CreateTask,
                     AppPermissions.EditTask,
                     AppPermissions.DeleteTask,
+                    AppPermissions.ViewLabels,
+                    AppPermissions.CreateLabel,
+                    AppPermissions.EditLabel,
+                    AppPermissions.DeleteLabel,
                     AppPermissions.ViewTimeline
                 }
             },
@@ -60,6 +72,10 @@ namespace taskmanager.Domain.Common
                     AppPermissions.CreateTask,
                     AppPermissions.EditTask,
                     AppPermissions.DeleteTask,
+                    AppPermissions.ViewLabels,
+                    AppPermissions.CreateLabel,
+                    AppPermissions.EditLabel,
+                    AppPermissions.DeleteLabel,
                     AppPermissions.ViewTimeline
                 }
             }

@@ -1,4 +1,4 @@
-﻿using taskmanager.Application.Interfaces.Repositories;
+using taskmanager.Application.Interfaces.Repositories;
 using taskmanager.Infrastructure.Repositories;
 
 namespace taskmanager.Api.Startup
@@ -16,6 +16,7 @@ namespace taskmanager.Api.Startup
             services.AddScoped<IRolePermissionRepository, RolePermissionRepository>();
             services.AddScoped<ITaskRepository, TaskRepository>();
             services.AddScoped<ITimelineRepository, TimelineRepository>();
+            services.AddScoped<ILabelRepository, LabelRepository>();
 
             return services;
         }

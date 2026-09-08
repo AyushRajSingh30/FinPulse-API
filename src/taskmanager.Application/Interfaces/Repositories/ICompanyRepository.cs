@@ -1,10 +1,13 @@
-﻿using taskmanager.Domain.Entities;
+using taskmanager.Domain.Entities;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
 
 namespace taskmanager.Application.Interfaces.Repositories
 {
+    /// <summary>
+    /// Repository interface for performing database persistence operations on Company entities.
+    /// </summary>
     public interface ICompanyRepository
     {
         /// <summary>

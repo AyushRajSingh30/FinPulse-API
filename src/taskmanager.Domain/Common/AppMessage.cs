@@ -102,5 +102,16 @@ namespace taskmanager.Domain.Common
         public const string TimelineUserEventsFetchSuccess = "User timeline events fetched successfully.";
         public const string TimelineEventDeleteSuccess = "Timeline event deleted successfully.";
         public const string TimelineEventNotFoundFormat = "Timeline event with ID '{0}' was not found.";
+
+        // Label messages
+        public const string LabelCreateSuccess = "Label created successfully.";
+        public const string LabelFetchSuccess = "Label fetched successfully.";
+        public const string LabelFetchListSuccess = "Labels fetched successfully.";
+        public const string LabelUpdateSuccess = "Label updated successfully.";
+        public const string LabelPinUpdateSuccess = "Label pin updated successfully.";
+        public const string LabelDeleteSuccess = "Label deleted successfully.";
+        public const string LabelNotFoundFormat = "Label with ID '{0}' was not found.";
+        public const string LabelNameRequired = "Label name is required.";
+        public const string LabelAlreadyExistsFormat = "Label with name '{0}' already exists.";
     }
 }
