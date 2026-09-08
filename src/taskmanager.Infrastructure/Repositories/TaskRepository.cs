@@ -83,7 +83,7 @@ namespace taskmanager.Infrastructure.Repositories
             }
         }
 
-        public async Task<TaskItem?> GetByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        public async Task<TaskResponseDto?> GetByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
@@ -91,7 +91,34 @@ namespace taskmanager.Infrastructure.Repositories
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetByIdAsync), watch.ElapsedMilliseconds);
 
                 var filter = Builders<TaskItem>.Filter.Eq(t => t.Id, id);
-                return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
+                return await Collection.Aggregate()
+                    .Match(filter)
+                    .Lookup<LabelItem, BsonDocument>(
+                        Constants.Collection.Labels,
+                        "labels",
+                        "_id",
+                        "labelDetails"
+                    )
+                    .Project<TaskResponseDto>(new BsonDocument
+                    {
+                        { "_id", new BsonDocument("$toString", "$_id") },
+                        { "userId", new BsonDocument("$toString", "$createdBy") },
+                        { "companyId", new BsonDocument("$toString", "$companyId") },
+                        { "title", 1 },
+                        { "content", 1 },
+                        { "checklist", 1 },
+                        { "status", 1 },
+                        { "priority", 1 },
+                        { "color", 1 },
+                        { "labels", "$labelDetails" },
+                        { "isPinned", 1 },
+                        { "isArchived", 1 },
+                        { "reminderDate", 1 },
+                        { "completedAt", 1 },
+                        { "createdOn", 1 },
+                        { "modifiedOn", 1 }
+                    })
+                    .FirstOrDefaultAsync(cancellationToken);
             }
             catch (Exception ex)
             {
@@ -115,37 +142,38 @@ namespace taskmanager.Infrastructure.Repositories
 
                 var totalCount = await Collection.CountDocumentsAsync(combinedFilter, cancellationToken: cancellationToken);
 
-                var pageIndex = filter.PageIndex <= 0 ? 1 : filter.PageIndex;
-                var pageSize = filter.PageSize <= 0 ? 50 : filter.PageSize;
-
                 var sort = Builders<TaskItem>.Sort
                     .Descending(t => t.IsPinned)
                     .Descending(t => t.CreatedOn);
 
-                var projection = Builders<TaskItem>.Projection
-                    .Expression(t => new TaskListDto
-                    {
-                        Id = t.Id,
-                        Title = t.Title,
-                        Content = t.Content,
-                        Checklist = t.Checklist.Select(c => new ChecklistItemDto { Id = c.Id, Text = c.Text, IsCompleted = c.IsCompleted }).ToList(),
-                        Status = t.Status,
-                        Priority = t.Priority,
-                        Color = t.Color,
-                        Labels = t.Labels,
-                        IsPinned = t.IsPinned,
-                        IsArchived = t.IsArchived,
-                        ReminderDate = t.ReminderDate,
-                        CompletedAt = t.CompletedAt,
-                        CreatedOn = t.CreatedOn,
-                        ModifiedOn = t.ModifiedOn
-                    });
-
-                var items = await Collection.Find(combinedFilter)
+                var items = await Collection.Aggregate()
+                    .Match(combinedFilter)
                     .Sort(sort)
-                    .Skip((pageIndex - 1) * pageSize)
-                    .Limit(pageSize)
-                    .Project(projection)
+                    .Skip((filter.PageIndex - 1) * filter.PageSize)
+                    .Limit(filter.PageSize)
+                    .Lookup<LabelItem, BsonDocument>(
+                        Constants.Collection.Labels,
+                        "labels",
+                        "_id",
+                        "labelDetails"
+                    )
+                    .Project<TaskListDto>(new BsonDocument
+                    {
+                        { "_id", new BsonDocument("$toString", "$_id") },
+                        { "title", 1 },
+                        { "content", 1 },
+                        { "checklist", 1 },
+                        { "status", 1 },
+                        { "priority", 1 },
+                        { "color", 1 },
+                        { "labels", "$labelDetails" },
+                        { "isPinned", 1 },
+                        { "isArchived", 1 },
+                        { "reminderDate", 1 },
+                        { "completedAt", 1 },
+                        { "createdOn", 1 },
+                        { "modifiedOn", 1 }
+                    })
                     .ToListAsync(cancellationToken);
 
                 return (items, totalCount);
@@ -276,5 +304,31 @@ namespace taskmanager.Infrastructure.Repositories
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(DeleteAsync), watch.ElapsedMilliseconds);
             }
         }
+
+        public async Task<long> RemoveLabelFromTasksAsync(LoggingProperties loggingProperties, string labelId, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(RemoveLabelFromTasksAsync), watch.ElapsedMilliseconds);
+
+                var filter = Builders<TaskItem>.Filter.AnyEq(t => t.Labels, labelId);
+                var update = Builders<TaskItem>.Update.Pull(t => t.Labels, labelId);
+
+                var result = await Collection.UpdateManyAsync(filter, update, cancellationToken: cancellationToken);
+
+                return result.ModifiedCount;
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(RemoveLabelFromTasksAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(RemoveLabelFromTasksAsync), watch.ElapsedMilliseconds);
+            }
+        }
     }
 }
+

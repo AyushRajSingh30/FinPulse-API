@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
+using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Application.Interfaces.Repositories;
 using taskmanager.Application.Interfaces.Services;
 using taskmanager.Application.Logging;
@@ -10,6 +11,8 @@ using taskmanager.Domain.Entities;
 using Microsoft.Extensions.Configuration;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using taskmanager.Infrastructure.Filter;
+using TaskStatus = taskmanager.Domain.Enums.TaskStatus;
 
 namespace taskmanager.Infrastructure.Repositories
 {
@@ -79,7 +82,8 @@ namespace taskmanager.Infrastructure.Repositories
                 var builder = Builders<LabelItem>.Filter;
                 var filter = builder.And(
                     builder.Eq(l => l.Id, id),
-                    builder.Eq(l => l.CreatedBy, loggingProperties.UserID)
+                    builder.Eq(l => l.CreatedBy, loggingProperties.UserID),
+                    builder.Ne(l => l.IsArchived, true)
                 );
 
                 return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
@@ -105,7 +109,8 @@ namespace taskmanager.Infrastructure.Repositories
                 var builder = Builders<LabelItem>.Filter;
                 var filter = builder.And(
                     builder.Eq(l => l.CreatedBy, loggingProperties.UserID),
-                    builder.Regex(l => l.Name, new BsonRegularExpression($"^{Regex.Escape(name.Trim())}$", "i"))
+                    builder.Regex(l => l.Name, new BsonRegularExpression($"^{Regex.Escape(name.Trim())}$", "i")),
+                    builder.Ne(l => l.IsArchived, true)
                 );
 
                 return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
@@ -121,33 +126,91 @@ namespace taskmanager.Infrastructure.Repositories
             }
         }
 
-        public async Task<List<LabelItem>> GetLabelsAsync(LoggingProperties loggingProperties, LabelFilterDto filter, CancellationToken cancellationToken = default)
+        public async Task<(List<LabelResponseDto> Items, long TotalCount)> GetLabelsAsync(LoggingProperties loggingProperties, LabelFilterDto filter, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetLabelsAsync), watch.ElapsedMilliseconds);
 
-                var builder = Builders<LabelItem>.Filter;
-                var filters = new List<FilterDefinition<LabelItem>>
-                {
-                    builder.Eq(l => l.CreatedBy, loggingProperties.UserID)
-                };
+                filter ??= new LabelFilterDto();
 
-                if (!string.IsNullOrWhiteSpace(loggingProperties.CompanyId))
-                {
-                    filters.Add(builder.Eq(l => l.CompanyId, loggingProperties.CompanyId));
-                }
+                var combinedFilter = Label.BuildFilter(loggingProperties, filter);
+                var sort = Builders<LabelItem>.Sort
+                    .Descending(l => l.IsPinned)
+                    .Descending(l => l.CreatedOn);
 
-                if (!string.IsNullOrWhiteSpace(filter?.SearchQuery))
-                {
-                    filters.Add(builder.Regex(l => l.Name, new BsonRegularExpression(filter.SearchQuery, "i")));
-                }
+                var totalCount = await Collection.CountDocumentsAsync(combinedFilter, cancellationToken: cancellationToken);
 
-                var combinedFilter = builder.And(filters);
-                var sort = Builders<LabelItem>.Sort.Ascending(l => l.Name);
+                var items = await Collection.Aggregate()
+                    .Match(combinedFilter)
+                    .Sort(sort)
+                    .Skip((filter.PageNumber - 1) * filter.PageSize)
+                    .Limit(filter.PageSize)
+                    .AppendStage<BsonDocument>(new BsonDocument("$lookup", new BsonDocument
+                    {
+                        { "from", Constants.Collection.Tasks },
+                        { "let", new BsonDocument
+                            {
+                                { "labelId", "$_id" },
+                                { "labelIdStr", new BsonDocument("$toString", "$_id") }
+                            }
+                        },
+                        { "pipeline", new BsonArray
+                            {
+                                new BsonDocument("$match", new BsonDocument("$expr", new BsonDocument("$or", new BsonArray
+                                {
+                                    new BsonDocument("$in", new BsonArray { "$$labelId", new BsonDocument("$ifNull", new BsonArray { "$labels", new BsonArray() }) }),
+                                    new BsonDocument("$in", new BsonArray { "$$labelIdStr", new BsonDocument("$ifNull", new BsonArray { "$labels", new BsonArray() }) })
+                                }))),
+                                new BsonDocument("$group", new BsonDocument
+                                {
+                                    { "_id", BsonNull.Value },
+                                    { "total", new BsonDocument("$sum", 1) },
+                                    { "completed", new BsonDocument("$sum", new BsonDocument("$cond", new BsonArray
+                                        {
+                                            new BsonDocument("$or", new BsonArray
+                                            {
+                                                new BsonDocument("$eq", new BsonArray { "$status", (int)TaskStatus.Completed }),
+                                                new BsonDocument("$eq", new BsonArray { "$status", TaskStatus.Completed.ToString() })
+                                            }),
+                                            1,
+                                            0
+                                        }))
+                                    },
+                                    { "active", new BsonDocument("$sum", new BsonDocument("$cond", new BsonArray
+                                        {
+                                            new BsonDocument("$and", new BsonArray
+                                            {
+                                                new BsonDocument("$ne", new BsonArray { "$status", (int)TaskStatus.Completed }),
+                                                new BsonDocument("$ne", new BsonArray { "$status", TaskStatus.Completed.ToString() })
+                                            }),
+                                            1,
+                                            0
+                                        }))
+                                    }
+                                })
+                            }
+                        },
+                        { "as", "taskStats" }
+                    }))
+                    .AppendStage<BsonDocument>(new BsonDocument("$addFields", new BsonDocument("stats", new BsonDocument("$arrayElemAt", new BsonArray { "$taskStats", 0 }))))
+                    .Project<LabelResponseDto>(new BsonDocument
+                    {
+                        { "_id", new BsonDocument("$toString", "$_id") },
+                        { "name", 1 },
+                        { "color", 1 },
+                        { "isPinned", new BsonDocument("$ifNull", new BsonArray { "$isPinned", false }) },
+                        { "isArchived", new BsonDocument("$ifNull", new BsonArray { "$isArchived", false }) },
+                        { "createdOn", 1 },
+                        { "modifiedOn", 1 },
+                        { "totalTasks", new BsonDocument("$ifNull", new BsonArray { "$stats.total", 0 }) },
+                        { "activeTasks", new BsonDocument("$ifNull", new BsonArray { "$stats.active", 0 }) },
+                        { "completedTasks", new BsonDocument("$ifNull", new BsonArray { "$stats.completed", 0 }) }
+                    })
+                    .ToListAsync(cancellationToken);
 
-                return await Collection.Find(combinedFilter).Sort(sort).ToListAsync(cancellationToken);
+                return (items, totalCount);
             }
             catch (Exception ex)
             {

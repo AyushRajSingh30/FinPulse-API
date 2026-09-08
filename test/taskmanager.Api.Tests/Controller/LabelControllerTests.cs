@@ -87,9 +87,15 @@ namespace taskmanager.Api.Tests.Controller
             SetupHttpContext("GET", "/api/v1/label");
             var filter = new LabelFilterDto();
             var responseList = new List<LabelResponseDto> { new LabelResponseDto { Id = "l1", Name = "A" } };
+            var listResponse = new ListResponseDto
+            {
+                Items = responseList,
+                TotalCount = 1,
+                TotalPages = 1
+            };
 
             _mockLabelService.Setup(s => s.GetLabelsAsync(It.IsAny<LoggingProperties>(), filter, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(responseList);
+                .ReturnsAsync(listResponse);
 
             var result = await _controller.GetLabels(filter, CancellationToken.None) as ObjectResult;
 
@@ -122,6 +128,21 @@ namespace taskmanager.Api.Tests.Controller
                 .Returns(Task.CompletedTask);
 
             var result = await _controller.DeleteLabel("66b123456789012345678901", CancellationToken.None) as ObjectResult;
+
+            Assert.NotNull(result);
+            Assert.Equal((int)HttpStatusCode.OK, result.StatusCode);
+        }
+
+        [Fact]
+        public async Task TogglePin_Success_ReturnsOk()
+        {
+            SetupHttpContext("PATCH", "/api/v1/label/66b123456789012345678901/pin");
+            var responseDto = new LabelResponseDto { Id = "66b123456789012345678901", Name = "Work", IsPinned = true };
+
+            _mockLabelService.Setup(s => s.TogglePinAsync(It.IsAny<LoggingProperties>(), "66b123456789012345678901", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(responseDto);
+
+            var result = await _controller.TogglePin("66b123456789012345678901", CancellationToken.None) as ObjectResult;
 
             Assert.NotNull(result);
             Assert.Equal((int)HttpStatusCode.OK, result.StatusCode);

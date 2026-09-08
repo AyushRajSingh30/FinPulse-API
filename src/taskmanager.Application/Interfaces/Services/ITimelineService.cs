@@ -4,6 +4,9 @@ using taskmanager.Application.DTOs.ResponseDto;
 
 namespace taskmanager.Application.Interfaces.Services
 {
+    /// <summary>
+    /// Service interface for logging and querying chronological audit timeline activities.
+    /// </summary>
     public interface ITimelineService
     {
         /// <summary>

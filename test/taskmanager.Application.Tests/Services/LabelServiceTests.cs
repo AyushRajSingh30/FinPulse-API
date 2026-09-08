@@ -18,6 +18,7 @@ namespace taskmanager.Application.Tests.Services
     public class LabelServiceTests
     {
         private readonly Mock<ILabelRepository> _mockLabelRepository;
+        private readonly Mock<ITaskService> _mockTaskService;
         private readonly Mock<IMapper> _mockMapper;
         private readonly Mock<ILoggerProvider> _mockLoggerProvider;
         private readonly Mock<ILogger> _mockLogger;
@@ -27,6 +28,7 @@ namespace taskmanager.Application.Tests.Services
         public LabelServiceTests()
         {
             _mockLabelRepository = new Mock<ILabelRepository>();
+            _mockTaskService = new Mock<ITaskService>();
             _mockMapper = new Mock<IMapper>();
             _mockLoggerProvider = new Mock<ILoggerProvider>();
             _mockLogger = new Mock<ILogger>();
@@ -34,7 +36,7 @@ namespace taskmanager.Application.Tests.Services
             _mockLoggerProvider.Setup(l => l.GetLogger<LabelService>()).Returns(_mockLogger.Object);
             _mockLogger.Setup(l => l.ForContext(It.IsAny<string>(), It.IsAny<object>(), It.IsAny<bool>())).Returns(_mockLogger.Object);
 
-            _service = new LabelService(_mockLabelRepository.Object, _mockMapper.Object, _mockLoggerProvider.Object);
+            _service = new LabelService(_mockLabelRepository.Object, _mockTaskService.Object, _mockMapper.Object, _mockLoggerProvider.Object);
             _loggingProperties = new LoggingProperties { UserID = "user123", CompanyId = "company123" };
         }
 
@@ -109,16 +111,24 @@ namespace taskmanager.Application.Tests.Services
         public async Task GetLabelsAsync_ReturnsLabelList()
         {
             var filter = new LabelFilterDto();
-            var labelList = new List<LabelItem> { new LabelItem { Id = "l1", Name = "A" }, new LabelItem { Id = "l2", Name = "B" } };
-            var expectedResponse = new List<LabelResponseDto> { new LabelResponseDto { Id = "l1", Name = "A" }, new LabelResponseDto { Id = "l2", Name = "B" } };
+            var expectedResponse = new List<LabelResponseDto>
+            {
+                new LabelResponseDto { Id = "l1", Name = "A", TotalTasks = 5, ActiveTasks = 3, CompletedTasks = 2 },
+                new LabelResponseDto { Id = "l2", Name = "B", TotalTasks = 0, ActiveTasks = 0, CompletedTasks = 0 }
+            };
 
             _mockLabelRepository.Setup(r => r.GetLabelsAsync(_loggingProperties, filter, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(labelList);
-            _mockMapper.Setup(m => m.Map<List<LabelResponseDto>>(labelList)).Returns(expectedResponse);
+                .ReturnsAsync((expectedResponse, 2L));
 
             var result = await _service.GetLabelsAsync(_loggingProperties, filter);
 
-            Assert.Equal(2, result.Count);
+            Assert.NotNull(result);
+            Assert.Equal(2L, result.TotalCount);
+            var items = Assert.IsAssignableFrom<List<LabelResponseDto>>(result.Items);
+            Assert.Equal(2, items.Count);
+            Assert.Equal(5, items[0].TotalTasks);
+            Assert.Equal(3, items[0].ActiveTasks);
+            Assert.Equal(2, items[0].CompletedTasks);
         }
 
         [Fact]
@@ -156,6 +166,27 @@ namespace taskmanager.Application.Tests.Services
             await _service.DeleteLabelAsync(_loggingProperties, "l1");
 
             _mockLabelRepository.Verify(r => r.DeleteAsync(_loggingProperties, "l1", It.IsAny<CancellationToken>()), Times.Once);
+            _mockTaskService.Verify(s => s.RemoveLabelFromTasksAsync(_loggingProperties, "l1", It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task TogglePinAsync_ExistingId_TogglesPinSuccessfully()
+        {
+            var existingLabel = new LabelItem { Id = "l1", Name = "Work", IsPinned = false };
+            var updatedLabel = new LabelItem { Id = "l1", Name = "Work", IsPinned = true };
+            var expectedResponse = new LabelResponseDto { Id = "l1", Name = "Work", IsPinned = true };
+
+            _mockLabelRepository.Setup(r => r.GetByIdAsync(_loggingProperties, "l1", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(existingLabel);
+            _mockLabelRepository.Setup(r => r.UpdateAsync(_loggingProperties, existingLabel, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(updatedLabel);
+            _mockMapper.Setup(m => m.Map<LabelResponseDto>(updatedLabel)).Returns(expectedResponse);
+
+            var result = await _service.TogglePinAsync(_loggingProperties, "l1");
+
+            Assert.NotNull(result);
+            Assert.True(result.IsPinned);
+            Assert.True(existingLabel.IsPinned);
         }
     }
 }

@@ -104,8 +104,9 @@ namespace taskmanager.Api.Controllers
         }
 
         /// <summary>
-        /// Retrieves all labels matching search criteria.
+        /// Retrieves all labels matching search criteria with pagination.
         /// </summary>
+        [ValidatePagination]
         [HttpGet]
         public async Task<IActionResult> GetLabels([FromQuery] LabelFilterDto filter, CancellationToken cancellationToken)
         {
@@ -115,13 +116,13 @@ namespace taskmanager.Api.Controllers
 
             try
             {
-                LoggingHelper.LogRequestReceived(loggingProperties, new { filter.SearchQuery }, _logger, nameof(GetLabels), watch);
+                LoggingHelper.LogRequestReceived(loggingProperties, new { filter.SearchQuery, filter.PageNumber, filter.PageSize }, _logger, nameof(GetLabels), watch);
 
-                var labels = await _labelService.GetLabelsAsync(loggingProperties, filter, cancellationToken);
+                var listResponse = await _labelService.GetLabelsAsync(loggingProperties, filter, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
                 response.Message = AppMessage.LabelFetchListSuccess;
-                response.Data = labels;
+                response.Data = listResponse;
             }
             catch (AppException ex)
             {
@@ -170,6 +171,42 @@ namespace taskmanager.Api.Controllers
             finally
             {
                 LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(UpdateLabel), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        /// <summary>
+        /// Toggles the pin status of a label.
+        /// </summary>
+        [HttpPatch("{id}/pin")]
+        public async Task<IActionResult> TogglePin(string id, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                LoggingHelper.LogRequestReceived(loggingProperties, new { id }, _logger, nameof(TogglePin), watch);
+
+                var label = await _labelService.TogglePinAsync(loggingProperties, id, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.LabelPinUpdateSuccess;
+                response.Data = label;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(TogglePin), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(TogglePin), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(TogglePin), watch);
             }
 
             return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });

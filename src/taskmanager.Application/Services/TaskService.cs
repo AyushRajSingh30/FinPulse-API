@@ -76,7 +76,8 @@ namespace taskmanager.Application.Services
                     _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for CreateTaskAsync: {Message}", ex.Message);
                 }
 
-                return _mapper.Map<TaskResponseDto>(createdTask);
+                var result = await _taskRepository.GetByIdAsync(loggingProperties, createdTask.Id, cancellationToken);
+                return result ?? _mapper.Map<TaskResponseDto>(createdTask);
             }
             catch (Exception ex)
             {
@@ -102,7 +103,7 @@ namespace taskmanager.Application.Services
                     throw AppException.NotFound($"Task with ID {id} was not found.");
                 }
 
-                return _mapper.Map<TaskResponseDto>(task);
+                return task;
             }
             catch (Exception ex)
             {
@@ -124,8 +125,9 @@ namespace taskmanager.Application.Services
 
                 var (items, totalCount) = await _taskRepository.GetTasksAsync(loggingProperties, filter, cancellationToken);
 
-                var pageSize = filter.PageSize <= 0 ? 50 : filter.PageSize;
-                var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
+                int totalPages = filter.PageSize > 0
+                    ? (int)Math.Ceiling((double)totalCount / filter.PageSize)
+                    : 0;
 
                 return new ListResponseDto
                 {
@@ -174,11 +176,13 @@ namespace taskmanager.Application.Services
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(UpdateTaskAsync), watch.ElapsedMilliseconds);
 
-                var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
-                if (task == null)
+                var existingTask = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+                if (existingTask == null)
                 {
                     throw AppException.NotFound(string.Format(AppMessage.TaskNotFoundFormat, id));
                 }
+
+                var task = _mapper.Map<TaskItem>(existingTask);
 
                 var previousStatus = task.Status;
                 _mapper.Map(dto, task);
@@ -224,7 +228,8 @@ namespace taskmanager.Application.Services
                     _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for UpdateTaskAsync: {Message}", ex.Message);
                 }
 
-                return _mapper.Map<TaskResponseDto>(updatedTask);
+                var result = await _taskRepository.GetByIdAsync(loggingProperties, updatedTask.Id, cancellationToken);
+                return result ?? _mapper.Map<TaskResponseDto>(updatedTask);
             }
             catch (Exception ex)
             {
@@ -244,11 +249,13 @@ namespace taskmanager.Application.Services
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(UpdateTaskStatusAsync), watch.ElapsedMilliseconds);
 
-                var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
-                if (task == null)
+                var existingTask = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+                if (existingTask == null)
                 {
                     throw AppException.NotFound(string.Format(AppMessage.TaskNotFoundFormat, id));
                 }
+
+                var task = _mapper.Map<TaskItem>(existingTask);
 
                 if (status == TaskStatus.Completed && task.Status != TaskStatus.Completed)
                 {
@@ -283,7 +290,8 @@ namespace taskmanager.Application.Services
                     _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for UpdateTaskStatusAsync: {Message}", ex.Message);
                 }
 
-                return _mapper.Map<TaskResponseDto>(updatedTask);
+                var result = await _taskRepository.GetByIdAsync(loggingProperties, updatedTask.Id, cancellationToken);
+                return result ?? _mapper.Map<TaskResponseDto>(updatedTask);
             }
             catch (Exception ex)
             {
@@ -303,11 +311,13 @@ namespace taskmanager.Application.Services
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(TogglePinAsync), watch.ElapsedMilliseconds);
 
-                var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
-                if (task == null)
+                var existingTask = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
+                if (existingTask == null)
                 {
                     throw AppException.NotFound(string.Format(AppMessage.TaskNotFoundFormat, id));
                 }
+
+                var task = _mapper.Map<TaskItem>(existingTask);
 
                 task.IsPinned = !task.IsPinned;
                 task.ModifiedOn = DateTime.UtcNow;
@@ -333,7 +343,8 @@ namespace taskmanager.Application.Services
                     _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for TogglePinAsync: {Message}", ex.Message);
                 }
 
-                return _mapper.Map<TaskResponseDto>(updatedTask);
+                var result = await _taskRepository.GetByIdAsync(loggingProperties, updatedTask.Id, cancellationToken);
+                return result ?? _mapper.Map<TaskResponseDto>(updatedTask);
             }
             catch (Exception ex)
             {
@@ -387,6 +398,26 @@ namespace taskmanager.Application.Services
             finally
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(DeleteTaskAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<long> RemoveLabelFromTasksAsync(LoggingProperties loggingProperties, string labelId, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(RemoveLabelFromTasksAsync), watch.ElapsedMilliseconds);
+
+                return await _taskRepository.RemoveLabelFromTasksAsync(loggingProperties, labelId, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(RemoveLabelFromTasksAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(RemoveLabelFromTasksAsync), watch.ElapsedMilliseconds);
             }
         }
     }

@@ -29,7 +29,13 @@ namespace taskmanager.Application.Mapper
                 .ForMember(dest => dest.Checklist, opt => opt.MapFrom(src => src.Checklist ?? new List<ChecklistItemDto>()));
             CreateMap<UpdateTaskDto, TaskItem>()
                 .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
-            CreateMap<TaskItem, TaskResponseDto>();
+            CreateMap<TaskItem, TaskResponseDto>()
+                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.CreatedBy))
+                .ForMember(dest => dest.Labels, opt => opt.MapFrom(src => (src.Labels ?? new List<string>()).Select(id => new TaskLabelDto { Id = id }).ToList()));
+            CreateMap<TaskResponseDto, TaskItem>()
+                .ForMember(dest => dest.CreatedBy, opt => opt.MapFrom(src => src.UserId))
+                .ForMember(dest => dest.Labels, opt => opt.MapFrom(src => (src.Labels ?? new List<TaskLabelDto>()).Select(l => l.Id).ToList()))
+                .ForMember(dest => dest.Checklist, opt => opt.MapFrom(src => src.Checklist ?? new List<ChecklistItemDto>()));
 
             // Timeline Mappings
             CreateMap<FieldChangeDto, FieldChange>();
