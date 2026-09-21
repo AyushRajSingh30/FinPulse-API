@@ -21,6 +21,7 @@ namespace taskmanager.Api.Startup
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IReferenceTokenService, ReferenceTokenService>();
             services.AddScoped<ITaskService, TaskService>();
+            services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<ITimelineService, TimelineService>();
             services.AddScoped<ILabelService, LabelService>();
             services.AddScoped<ISocialTokenValidator, GoogleTokenValidator>();
