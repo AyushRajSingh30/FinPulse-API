@@ -2,6 +2,7 @@ using System.Diagnostics;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
+using taskmanager.Application.Helpers;
 using taskmanager.Application.Interfaces.Services;
 using taskmanager.Application.Logging;
 
@@ -33,7 +34,8 @@ namespace taskmanager.Application.Services
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetDashboardAnalyticsAsync), watch.ElapsedMilliseconds);
 
-                var analytics = await _taskService.GetDashboardAnalyticsAsync(loggingProperties, filter, cancellationToken);
+                var dateRangeConfig = DateHelper.BuildDateRangeConfig(filter);
+                var analytics = await _taskService.GetDashboardAnalyticsAsync(loggingProperties, dateRangeConfig, cancellationToken);
 
                 return analytics;
             }

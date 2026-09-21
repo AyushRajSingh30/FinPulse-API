@@ -28,9 +28,9 @@ namespace taskmanager.Application.Interfaces.Services
         Task<ListResponseDto> GetTasksAsync(LoggingProperties loggingProperties, TaskFilterDto filter, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Retrieves analytics and metrics for the dashboard with optional day/date filters.
+        /// Retrieves analytics and metrics for the dashboard using a pre-computed date range configuration.
         /// </summary>
-        Task<TaskDashboardAnalyticsDto> GetDashboardAnalyticsAsync(LoggingProperties loggingProperties, DashboardFilterDto? filter = null, CancellationToken cancellationToken = default);
+        Task<TaskDashboardAnalyticsDto> GetDashboardAnalyticsAsync(LoggingProperties loggingProperties, DateRangeConfigDto dateRangeConfig, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Updates an existing task item.

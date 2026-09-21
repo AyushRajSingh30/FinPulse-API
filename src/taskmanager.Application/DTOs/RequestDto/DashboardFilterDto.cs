@@ -5,7 +5,7 @@ namespace taskmanager.Application.DTOs.RequestDto
         /// <summary>
         /// Preset day range (e.g., 7, 30, 90, 365).
         /// </summary>
-        public int Days { get; set; } = 7;
+        public int Days { get; set; } = 30;
 
         /// <summary>
         /// Specific year filter (e.g., 2026, 2025).

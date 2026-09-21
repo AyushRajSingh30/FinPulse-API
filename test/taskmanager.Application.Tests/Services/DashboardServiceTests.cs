@@ -48,7 +48,7 @@ namespace taskmanager.Application.Tests.Services
             var filter = new taskmanager.Application.DTOs.RequestDto.DashboardFilterDto { Days = 30 };
 
             _mockTaskService
-                .Setup(s => s.GetDashboardAnalyticsAsync(_loggingProperties, filter, It.IsAny<CancellationToken>()))
+                .Setup(s => s.GetDashboardAnalyticsAsync(_loggingProperties, It.IsAny<DateRangeConfigDto>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(expectedAnalytics);
 
             // Act
@@ -59,7 +59,7 @@ namespace taskmanager.Application.Tests.Services
             Assert.Equal(20, result.TotalTasks);
             Assert.Equal(12, result.CompletedTasksCount);
             Assert.Equal(60, result.CompletionRatePercentage);
-            _mockTaskService.Verify(s => s.GetDashboardAnalyticsAsync(_loggingProperties, filter, It.IsAny<CancellationToken>()), Times.Once);
+            _mockTaskService.Verify(s => s.GetDashboardAnalyticsAsync(_loggingProperties, It.Is<DateRangeConfigDto>(c => c.Buckets.Count == 30), It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
@@ -67,7 +67,7 @@ namespace taskmanager.Application.Tests.Services
         {
             // Arrange
             _mockTaskService
-                .Setup(s => s.GetDashboardAnalyticsAsync(_loggingProperties, It.IsAny<taskmanager.Application.DTOs.RequestDto.DashboardFilterDto?>(), It.IsAny<CancellationToken>()))
+                .Setup(s => s.GetDashboardAnalyticsAsync(_loggingProperties, It.IsAny<DateRangeConfigDto>(), It.IsAny<CancellationToken>()))
                 .ThrowsAsync(new InvalidOperationException("Task service failure"));
 
             // Act & Assert
@@ -75,7 +75,7 @@ namespace taskmanager.Application.Tests.Services
                 () => _service.GetDashboardAnalyticsAsync(_loggingProperties, null, CancellationToken.None));
 
             Assert.Equal("Task service failure", ex.Message);
-            _mockTaskService.Verify(s => s.GetDashboardAnalyticsAsync(_loggingProperties, It.IsAny<taskmanager.Application.DTOs.RequestDto.DashboardFilterDto?>(), It.IsAny<CancellationToken>()), Times.Once);
+            _mockTaskService.Verify(s => s.GetDashboardAnalyticsAsync(_loggingProperties, It.IsAny<DateRangeConfigDto>(), It.IsAny<CancellationToken>()), Times.Once);
         }
     }
 }

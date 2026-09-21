@@ -147,14 +147,14 @@ namespace taskmanager.Application.Services
             }
         }
 
-        public async Task<TaskDashboardAnalyticsDto> GetDashboardAnalyticsAsync(LoggingProperties loggingProperties, DashboardFilterDto? filter = null, CancellationToken cancellationToken = default)
+        public async Task<TaskDashboardAnalyticsDto> GetDashboardAnalyticsAsync(LoggingProperties loggingProperties, DateRangeConfigDto dateRangeConfig, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetDashboardAnalyticsAsync), watch.ElapsedMilliseconds);
 
-                var analytics = await _taskRepository.GetAnalyticsAsync(loggingProperties, filter, cancellationToken);
+                var analytics = await _taskRepository.GetAnalyticsAsync(loggingProperties, dateRangeConfig, cancellationToken);
 
                 return analytics;
             }
@@ -168,6 +168,7 @@ namespace taskmanager.Application.Services
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetDashboardAnalyticsAsync), watch.ElapsedMilliseconds);
             }
         }
+
 
         public async Task<TaskResponseDto> UpdateTaskAsync(LoggingProperties loggingProperties, string id, UpdateTaskDto dto, CancellationToken cancellationToken = default)
         {
