@@ -21,19 +21,19 @@ namespace taskmanager.Application.DTOs.ResponseDto
         /// <summary>
         /// Mapped primary user detail for backward compatibility with frontend consumers.
         /// </summary>
-        public UserDetailDto? PrimaryUser => PrimaryContact != null ? new UserDetailDto
-        {
-            Id = Id ?? string.Empty,
-            FName = PrimaryContact.FName ?? string.Empty,
-            LName = PrimaryContact.LName ?? string.Empty,
-            Email = PrimaryContact.Email ?? string.Empty,
-            PhoneCode = PrimaryContact.PhoneCode,
-            PhoneNumber = PrimaryContact.PhoneNumber,
-            Designation = PrimaryContact.Designation,
-            Role = PrimaryContact.Role,
-            CompanyName = Company?.CompanyName ?? string.Empty,
-            IsPrimary = PrimaryContact.IsPrimary
-        } : null;
+        //public UserDetailDto? PrimaryUser => PrimaryContact != null ? new UserDetailDto
+        //{
+        //    Id = Id ?? string.Empty,
+        //    FName = PrimaryContact.FName ?? string.Empty,
+        //    LName = PrimaryContact.LName ?? string.Empty,
+        //    Email = PrimaryContact.Email ?? string.Empty,
+        //    PhoneCode = PrimaryContact.PhoneCode,
+        //    PhoneNumber = PrimaryContact.PhoneNumber,
+        //    Designation = PrimaryContact.Designation,
+        //    Role = PrimaryContact.Role,
+        //    CompanyName = Company?.CompanyName ?? string.Empty,
+        //    IsPrimary = PrimaryContact.IsPrimary
+        //} : null;
     }
 
     [BsonIgnoreExtraElements]
@@ -57,13 +57,13 @@ namespace taskmanager.Application.DTOs.ResponseDto
         [BsonElement("designation")]
         public string? Designation { get; set; }
 
-        [BsonElement("userRole")]
-        public string? UserRole { get; set; }
+        //[BsonElement("userRole")]
+        //public string? UserRole { get; set; }
 
-        [BsonElement("role")]
-        public UserRole Role { get; set; }
+        //[BsonElement("role")]
+        //public UserRole Role { get; set; }
 
-        [BsonElement("isPrimary")]
-        public bool IsPrimary { get; set; }
+        //[BsonElement("isPrimary")]
+        //public bool IsPrimary { get; set; }
     }
 }

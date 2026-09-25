@@ -586,13 +586,10 @@ namespace taskmanager.Application.Services
             var watch = Stopwatch.StartNew();
             try
             {
-               
-                var result = await _userRepository.GetUserCompanyDetailsAsync(loggingProperties, filter, cancellationToken);
-                if (result == null || (result.Company == null && result.PrimaryContact == null))
-                {
-                    throw AppException.NotFound(string.Format(AppMessage.CompanyNotFoundFormat, filter.CompanyId ?? filter.UserId));
-                }
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetUserCompanyDetailsAsync), watch.ElapsedMilliseconds);
 
+                var result = await _userRepository.GetUserCompanyDetailsAsync(loggingProperties, filter, cancellationToken);
+               
                 return result;
             }
             catch (Exception ex)

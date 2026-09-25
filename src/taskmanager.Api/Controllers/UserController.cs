@@ -49,11 +49,6 @@ namespace taskmanager.Api.Controllers
                 
                 LoggingHelper.LogRequestReceived(loggingProperties, filter, _logger, nameof(GetCompany), watch);
 
-                if (string.IsNullOrEmpty(filter.CompanyId) && string.IsNullOrEmpty(filter.UserId))
-                {
-                    throw AppException.BadRequest("Company ID is required or not associated with the user.");
-                }
-
                 var result = await _userService.GetUserCompanyDetailsAsync(loggingProperties, filter, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;

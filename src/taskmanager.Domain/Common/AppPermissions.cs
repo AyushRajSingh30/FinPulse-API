@@ -15,6 +15,10 @@ namespace taskmanager.Domain.Common
         public const string ViewCompany = "ViewCompany";
         public const string ManageCompany = "ManageCompany";
 
+        // Tenant Management (Special Permission)
+        public const string ViewTenantManagement = "ViewTenantManagement";
+        public const string ManageTenants = "ManageTenants";
+
         // Lead Management
         public const string ViewLeads = "ViewLeads";
         public const string CreateLead = "CreateLead";
