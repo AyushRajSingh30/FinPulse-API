@@ -45,5 +45,8 @@ namespace taskmanager.Application.DTOs.ResponseDto
 
         [BsonElement("twoFactorEnabled")]
         public bool TwoFactorEnabled { get; set; } = false;
+
+        [BsonElement("isPrimary")]
+        public bool IsPrimary { get; set; } = false;
     }
 }

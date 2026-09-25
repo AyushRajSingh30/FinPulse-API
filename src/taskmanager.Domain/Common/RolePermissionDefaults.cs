@@ -38,6 +38,8 @@ namespace taskmanager.Domain.Common
                     AppPermissions.EditUser,
                     AppPermissions.DeleteUser,
                     AppPermissions.ManageRoles,
+                    AppPermissions.ViewCompany,
+                    AppPermissions.ManageCompany,
                     AppPermissions.ViewTasks,
                     AppPermissions.CreateTask,
                     AppPermissions.EditTask,

@@ -59,5 +59,10 @@ namespace taskmanager.Application.Interfaces.Services
         /// Asynchronously deletes a user by their unique identifier.
         /// </summary>
         Task<bool> DeleteUserAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Asynchronously retrieves company details and user details using a MongoDB aggregation pipeline based on UserCompanyFilterDto.
+        /// </summary>
+        Task<UserCompanyDetailsDto?> GetUserCompanyDetailsAsync(LoggingProperties loggingProperties, UserCompanyFilterDto filter, CancellationToken cancellationToken = default);
     }
 }
