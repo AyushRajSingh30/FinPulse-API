@@ -24,6 +24,7 @@ namespace taskmanager.Api.Startup
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<ITimelineService, TimelineService>();
             services.AddScoped<ILabelService, LabelService>();
+            services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();
             services.AddScoped<ISocialTokenValidator, GoogleTokenValidator>();
             services.AddScoped<ISocialTokenValidator, MicrosoftTokenValidator>();
             services.AddScoped<taskmanager.Application.Interfaces.Services.ILoggerProvider, LoggerProvider>();
