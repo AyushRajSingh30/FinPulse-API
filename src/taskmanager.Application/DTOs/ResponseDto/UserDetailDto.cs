@@ -1,4 +1,4 @@
-﻿using taskmanager.Domain.Enums;
+using taskmanager.Domain.Enums;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace taskmanager.Application.DTOs.ResponseDto
@@ -10,8 +10,11 @@ namespace taskmanager.Application.DTOs.ResponseDto
         [BsonElement("_id")]
         public string Id { get; set; } = string.Empty;
 
-        [BsonElement("name")]
-        public string Name { get; set; } = string.Empty;
+        [BsonElement("fName")]
+        public string? FName { get; set; }
+
+        [BsonElement("lName")]
+        public string? LName { get; set; }
 
         [BsonElement("email")]
         public string Email { get; set; } = string.Empty;
@@ -39,5 +42,11 @@ namespace taskmanager.Application.DTOs.ResponseDto
 
         [BsonElement("companyName")]
         public string? CompanyName { get; set; }
+
+        [BsonElement("twoFactorEnabled")]
+        public bool TwoFactorEnabled { get; set; } = false;
+
+        [BsonElement("isPrimary")]
+        public bool IsPrimary { get; set; } = false;
     }
 }

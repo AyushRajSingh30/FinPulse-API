@@ -1,4 +1,4 @@
-﻿using Asp.Versioning;
+using Asp.Versioning;
 using taskmanager.Api.Authorization.Attributes;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
@@ -31,6 +31,46 @@ namespace taskmanager.Api.Controllers
             _userService = userService;
             _logger = loggerHelper.GetLogger<UserController>();
         }
+
+        /// <summary>
+        /// Retrieves company details along with its primary user using CompanyId from loggingProperties.
+        /// Restricted to SuperAdmin and Admin users.
+        /// </summary>
+        [taskmanager.Api.Authorization.Attributes.Authorize(UserRole.SuperAdmin, UserRole.Admin)]
+        [HttpGet("company")]
+        public async Task<IActionResult> GetCompany([FromQuery] UserCompanyFilterDto filter, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                
+                LoggingHelper.LogRequestReceived(loggingProperties, filter, _logger, nameof(GetCompany), watch);
+
+                var result = await _userService.GetUserCompanyDetailsAsync(loggingProperties, filter, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.CompanyFetchSuccess;
+                response.Data = result;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(GetCompany), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(GetCompany), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(GetCompany), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
 
         /// <summary>
         /// Invites a user, generating an invite token and sending an email.
@@ -243,11 +283,11 @@ namespace taskmanager.Api.Controllers
             {
                 LoggingHelper.LogRequestReceived(loggingProperties, new { Email = dto.Email }, _logger, nameof(UpdateUser), watch);
 
-                var user = await _userService.UpdateUserAsync(loggingProperties, id, dto, cancellationToken);
+                var userDetails = await _userService.UpdateUserAsync(loggingProperties, id, dto, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
                 response.Message = AppMessage.UserUpdateSuccess;
-                response.Data = user;
+                response.Data = userDetails;
             }
             catch (AppException ex)
             {
@@ -264,6 +304,7 @@ namespace taskmanager.Api.Controllers
 
             return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
         }
+
 
         /// <summary>
         /// Asynchronously deletes an existing user by their unique identifier.

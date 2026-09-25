@@ -1,9 +1,10 @@
-﻿using taskmanager.Domain.Enums;
+using taskmanager.Domain.Enums;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace taskmanager.Domain.Entities
 {
+    [BsonIgnoreExtraElements]
     public class Users : AuditableEntity
     {
         [BsonRepresentation(BsonType.ObjectId)]
@@ -32,5 +33,8 @@ namespace taskmanager.Domain.Entities
         [BsonRepresentation(BsonType.ObjectId)]
         public string CompanyId { get; set; } = string.Empty;
         public string? Designation { get; set; }
+
+        [BsonElement("isPrimary")]
+        public bool IsPrimary { get; set; } = false;
     }
 }

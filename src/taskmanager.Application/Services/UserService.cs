@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.Extensions.Configuration;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
@@ -29,6 +29,7 @@ namespace taskmanager.Application.Services
         private readonly IJwtUtils _jwtUtils;
         private readonly IConfiguration _configuration;
         private readonly IMapper _mapper;
+        private readonly ICompanyRepository? _companyRepository;
 
         public UserService(
             IUserRepository userRepository,
@@ -40,7 +41,8 @@ namespace taskmanager.Application.Services
             IJwtUtils jwtUtils,
             IConfiguration configuration,
             IMapper mapper,
-            ILoggerProvider logger)
+            ILoggerProvider logger,
+            ICompanyRepository? companyRepository = null)
         {
             _userRepository = userRepository;
             _userOtpRepository = userOtpRepository;
@@ -52,6 +54,7 @@ namespace taskmanager.Application.Services
             _configuration = configuration;
             _mapper = mapper;
             _logger = logger.GetLogger<UserService>();
+            _companyRepository = companyRepository;
         }
 
         /// <summary>
@@ -294,9 +297,9 @@ namespace taskmanager.Application.Services
         }
 
         /// <summary>
-        /// Asynchronously updates an existing user's information, checking for email conflicts.
+        /// Asynchronously updates an existing user's information, checking for email conflicts, and returns the detailed user DTO.
         /// </summary>
-        public async Task<Users> UpdateUserAsync(LoggingProperties loggingProperties, string id, UserUpdateDto dto, CancellationToken cancellationToken = default)
+        public async Task<UserDetailDto?> UpdateUserAsync(LoggingProperties loggingProperties, string id, UserUpdateDto dto, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
@@ -312,13 +315,14 @@ namespace taskmanager.Application.Services
                 }
 
                 // Step 2: Check for email conflicts if changing the email
-                if (!string.Equals(user.Email, dto.Email, StringComparison.OrdinalIgnoreCase))
+                if (!string.IsNullOrWhiteSpace(dto.Email) && !string.Equals(user.Email, dto.Email, StringComparison.OrdinalIgnoreCase))
                 {
                     var userWithEmail = await _userRepository.GetByEmailAsync(loggingProperties, dto.Email, cancellationToken);
                     if (userWithEmail != null)
                     {
                         throw AppException.Conflict(string.Format(AppMessage.UserEmailConflictFormat, dto.Email));
                     }
+                    user.Email = dto.Email.Trim().ToLowerInvariant();
                 }
 
                 // Step 3: Map values
@@ -346,7 +350,27 @@ namespace taskmanager.Application.Services
                     _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for UpdateUserAsync: {Message}", ex.Message);
                 }
 
-                return user;
+                var userDetails = await _userRepository.GetUserDetailedByIdAsync(loggingProperties, user.Id, cancellationToken);
+                if (userDetails == null)
+                {
+                    userDetails = new UserDetailDto
+                    {
+                        Id = user.Id,
+                        FName = user.FName,
+                        LName = user.LName,
+                        Email = user.Email,
+                        Role = user.Role,
+                        Status = user.Status,
+                        Designation = user.Designation,
+                        ProfilePicture = user.ProfilePicture,
+                        PhoneCode = user.PhoneCode,
+                        PhoneNumber = user.PhoneNumber,
+                        TwoFactorEnabled = user.TwoFactorEnabled,
+                        AuthProvider = user.AuthProvider,
+                    };
+                }
+
+                return userDetails;
             }
             catch (Exception ex)
             {
@@ -551,6 +575,33 @@ namespace taskmanager.Application.Services
             {
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionEnd, nameof(DeleteUserAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<UserCompanyDetailsDto?> GetUserCompanyDetailsAsync(
+            LoggingProperties loggingProperties,
+            UserCompanyFilterDto filter,
+            CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetUserCompanyDetailsAsync), watch.ElapsedMilliseconds);
+
+                var result = await _userRepository.GetUserCompanyDetailsAsync(loggingProperties, filter, cancellationToken);
+               
+                return result;
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(GetUserCompanyDetailsAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(GetUserCompanyDetailsAsync), watch.ElapsedMilliseconds);
             }
         }
     }

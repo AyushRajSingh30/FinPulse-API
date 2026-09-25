@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
@@ -56,13 +56,13 @@ namespace taskmanager.Application.Tests.Services
             _mockMapper.Setup(m => m.Map(It.IsAny<UserUpdateDto>(), It.IsAny<Users>()))
                 .Callback((UserUpdateDto dto, Users user) =>
                 {
-                    user.FName = dto.FName;
-                    user.LName = dto.LName;
-                    user.Email = dto.Email;
-                    user.Role = dto.Role;
-                    user.Status = dto.Status;
-                    user.PhoneCode = dto.PhoneCode;
-                    user.PhoneNumber = dto.PhoneNumber;
+                    if (dto.FName != null) user.FName = dto.FName;
+                    if (dto.LName != null) user.LName = dto.LName;
+                    if (dto.Email != null) user.Email = dto.Email;
+                    if (dto.Role.HasValue) user.Role = dto.Role.Value;
+                    if (dto.Status.HasValue) user.Status = dto.Status.Value;
+                    if (dto.PhoneCode != null) user.PhoneCode = dto.PhoneCode;
+                    if (dto.PhoneNumber != null) user.PhoneNumber = dto.PhoneNumber;
                 });
 
             _mockLogger

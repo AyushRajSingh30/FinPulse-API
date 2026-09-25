@@ -34,5 +34,15 @@ namespace taskmanager.Application.Interfaces.Services
         /// Deletes a company and all of its associated users.
         /// </summary>
         Task DeleteCompanyAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Updates company details, branding, primary contact, tax and address.
+        /// </summary>
+        Task<Company> UpdateCompanyDetailsAsync(LoggingProperties loggingProperties, string id, CompanyUpdateDetailsDto dto, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Retrieves quota and usage statistics for a company.
+        /// </summary>
+        Task<CompanyStatsDto> GetCompanyStatsAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
     }
 }

@@ -1,4 +1,4 @@
-﻿using taskmanager.Application.DTOs.Common;
+using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Application.Interfaces.Repositories;
@@ -9,6 +9,7 @@ using taskmanager.Domain.Entities;
 using taskmanager.Domain.Enums;
 using Microsoft.Extensions.Configuration;
 using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
@@ -109,16 +110,8 @@ namespace taskmanager.Infrastructure.Repositories
                     .Project<UserDetailDto>(new BsonDocument
                     {
                         { "_id", new BsonDocument("$toString", "$_id") },
-                        {
-                            "name", new BsonDocument("$trim", new BsonDocument("input",
-                                new BsonDocument("$concat", new BsonArray
-                                {
-                                    new BsonDocument("$ifNull", new BsonArray { "$fName", new BsonDocument("$ifNull", new BsonArray { "$FName", "" }) }),
-                                    " ",
-                                    new BsonDocument("$ifNull", new BsonArray { "$lName", new BsonDocument("$ifNull", new BsonArray { "$LName", "" }) })
-                                })
-                            ))
-                        },
+                        { "fName", new BsonDocument("$ifNull", new BsonArray { "$fName", "$FName" }) },
+                        { "lName", new BsonDocument("$ifNull", new BsonArray { "$lName", "$LName" }) },
                         { "email", 1 },
                         { "role", 1 },
                         { "status", 1 },
@@ -126,6 +119,7 @@ namespace taskmanager.Infrastructure.Repositories
                         { "phoneNumber", new BsonDocument("$ifNull", new BsonArray { "$phoneNumber", new BsonDocument("$ifNull", new BsonArray { "$PhoneNumber", new BsonDocument("$ifNull", new BsonArray { "$phone", "$Phone" }) }) }) },
                         { "designation", new BsonDocument("$ifNull", new BsonArray { "$designation", "$Designation" }) },
                         { "profilePicture", new BsonDocument("$ifNull", new BsonArray { "$profilePicture", "$ProfilePicture" }) },
+                        { "twoFactorEnabled", new BsonDocument("$ifNull", new BsonArray { "$twoFactorEnabled", "$TwoFactorEnabled" }) },
                         { "authProvider", 1 },
                         {
                             "companyName", new BsonDocument("$ifNull", new BsonArray
@@ -192,9 +186,14 @@ namespace taskmanager.Infrastructure.Repositories
 
                 var filter = Builders<Users>.Filter.And(
                     Builders<Users>.Filter.Eq(u => u.CompanyId, companyId),
-                    Builders<Users>.Filter.Eq(u => u.Role, UserRole.Admin)
+                    Builders<Users>.Filter.Or(
+                        Builders<Users>.Filter.Eq(u => u.IsPrimary, true),
+                        Builders<Users>.Filter.Eq(u => u.Role, UserRole.Admin)
+                    )
                 );
-                return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
+                return await Collection.Find(filter)
+                    .Sort(Builders<Users>.Sort.Descending(u => u.IsPrimary).Descending(u => u.CreatedOn))
+                    .FirstOrDefaultAsync(cancellationToken);
             }
             catch (Exception ex)
             {
@@ -206,6 +205,68 @@ namespace taskmanager.Infrastructure.Repositories
             {
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionEnd, nameof(GetPrimaryUserByCompanyIdAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously retrieves user and company details using a MongoDB aggregation pipeline based on filter criteria.
+        /// </summary>
+        public async Task<UserCompanyDetailsDto?> GetUserCompanyDetailsAsync(
+            LoggingProperties loggingProperties,
+            UserCompanyFilterDto filter,
+            CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionStart, nameof(GetUserCompanyDetailsAsync), watch.ElapsedMilliseconds);
+
+                var matchFilter = Filter.User.BuildUserCompanyFilter(loggingProperties.CompanyId,filter);
+
+                var result = await Collection.Aggregate()
+                    .Match(matchFilter)
+                    .Sort(Builders<Users>.Sort.Descending(u => u.IsPrimary).Ascending(u => u.Role))
+                    .Limit(1)
+                    .Lookup<Company, BsonDocument>(
+                        Constants.Collection.Company,
+                        "CompanyId",
+                        "_id",
+                        "companyDetail"
+                    )
+                    .Unwind("companyDetail", new AggregateUnwindOptions<BsonDocument> { PreserveNullAndEmptyArrays = true })
+                    .Project<UserCompanyDetailsDto>(new BsonDocument
+                    {
+                        { "_id", 1 },
+                        { "company", "$companyDetail" },
+                        { "primaryContact", new BsonDocument
+                            {
+                                { "fName", new BsonDocument("$ifNull", new BsonArray { "$fName", "$FName" }) },
+                                { "lName", new BsonDocument("$ifNull", new BsonArray { "$lName", "$LName" }) },
+                                { "email", "$email" },
+                                { "phoneCode", new BsonDocument("$ifNull", new BsonArray { "$phoneCode", "$PhoneCode" }) },
+                                { "phoneNumber", new BsonDocument("$ifNull", new BsonArray { "$phoneNumber", "$PhoneNumber" }) },
+                                { "designation", new BsonDocument("$ifNull", new BsonArray { "$designation", "$Designation" }) },
+                                { "userRole", new BsonDocument("$toString", "$role") },
+                                { "role", "$role" },
+                                { "isPrimary", new BsonDocument("$ifNull", new BsonArray { "$isPrimary", false }) }
+                            }
+                        }
+                    })
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(GetUserCompanyDetailsAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(GetUserCompanyDetailsAsync), watch.ElapsedMilliseconds);
             }
         }
 

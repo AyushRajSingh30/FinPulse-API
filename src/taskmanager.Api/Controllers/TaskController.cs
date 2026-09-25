@@ -118,7 +118,7 @@ namespace taskmanager.Api.Controllers
 
             try
             {
-                LoggingHelper.LogRequestReceived(loggingProperties, new { filter.SearchQuery, filter.Status, filter.Priority, filter.Label }, _logger, nameof(GetTasks), watch);
+                LoggingHelper.LogRequestReceived(loggingProperties, new { filter.SearchQuery, filter.Statuses, filter.Priorities, filter.Labels }, _logger, nameof(GetTasks), watch);
 
                 var tasks = await _taskService.GetTasksAsync(loggingProperties, filter, cancellationToken);
 

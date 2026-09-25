@@ -1,50 +1,79 @@
-﻿using taskmanager.Application.DTOs.RequestDto;
-using taskmanager.Domain.Entities;
-using taskmanager.Domain.Enums;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using System.Text.RegularExpressions;
+using taskmanager.Application.DTOs.RequestDto;
+using taskmanager.Domain.Entities;
+using taskmanager.Domain.Enums;
 
 namespace taskmanager.Infrastructure.Filter
 {
     public static class User
     {
-        public static FilterDefinition<Users> BuildFilter(UserFilterDto filter)
+        public static FilterDefinition<Users> BuildFilter(UserFilterDto? filter)
         {
             var builder = Builders<Users>.Filter;
-            var mongoFilter = builder.Empty;
 
             if (filter == null)
             {
-                return mongoFilter;
+                return builder.Empty;
             }
 
-            if (!string.IsNullOrEmpty(filter.SearchQuery))
+            var filters = new List<FilterDefinition<Users>>();
+
+            if (!string.IsNullOrWhiteSpace(filter.SearchQuery))
             {
-                var searchRegex = new MongoDB.Bson.BsonRegularExpression($"^{Regex.Escape(filter.SearchQuery)}", "i");
-                var searchFilter = builder.Or(
+                var searchRegex = new BsonRegularExpression($"^{Regex.Escape(filter.SearchQuery)}", "i");
+                filters.Add(builder.Or(
                     builder.Regex(u => u.FName, searchRegex),
                     builder.Regex(u => u.LName, searchRegex),
                     builder.Regex(u => u.Email, searchRegex)
-                );
-                mongoFilter = builder.And(mongoFilter, searchFilter);
+                ));
             }
 
             if (filter.Role.HasValue)
             {
-                mongoFilter = builder.And(mongoFilter, builder.Eq(u => u.Role, filter.Role.Value));
+                filters.Add(builder.Eq(u => u.Role, filter.Role.Value));
             }
 
             if (filter.Status.HasValue)
             {
-                mongoFilter = builder.And(mongoFilter, builder.Eq(u => u.Status, filter.Status.Value));
+                filters.Add(builder.Eq(u => u.Status, filter.Status.Value));
             }
 
-            if (!string.IsNullOrEmpty(filter.CompanyId))
+            if (!string.IsNullOrWhiteSpace(filter.CompanyId))
             {
-                mongoFilter = builder.And(mongoFilter, builder.Eq(u => u.CompanyId, filter.CompanyId));
+                filters.Add(builder.Eq(u => u.CompanyId, filter.CompanyId));
             }
 
-            return mongoFilter;
+            return filters.Count > 0 ? builder.And(filters) : builder.Empty;
         }
+
+        public static FilterDefinition<Users> BuildUserCompanyFilter(string companyId ,UserCompanyFilterDto filter)
+        {
+            var builder = Builders<Users>.Filter;
+            var filters = new List<FilterDefinition<Users>>();
+
+            // Mandatory
+            filters.Add(builder.Eq(u => u.CompanyId, filter.CompanyId ?? companyId));
+
+            if (!string.IsNullOrWhiteSpace(filter.UserId))
+            {
+                filters.Add(builder.Eq(u => u.Id, filter.UserId));
+            }
+
+            if (!string.IsNullOrWhiteSpace(filter.CompanyId))
+            {
+                filters.Add(builder.Eq(u => u.CompanyId, filter.CompanyId));
+            }
+
+            if (filter.IsPrimary.HasValue)
+            {
+                filters.Add(builder.Eq(u => u.IsPrimary, filter.IsPrimary.Value));
+            }
+
+            return filters.Count > 0 ? builder.And(filters) : builder.Empty;
+        }
+
+        //public static FilterDefinition<Users> BuildFilter(UserCompanyFilterDto? filter) => BuildUserCompanyFilter(filter);
     }
 }

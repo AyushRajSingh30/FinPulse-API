@@ -1,9 +1,10 @@
-﻿using taskmanager.Domain.Enums;
+using taskmanager.Domain.Enums;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace taskmanager.Domain.Entities
 {
+    [BsonIgnoreExtraElements]
     public class Company : AuditableEntity
     {
         [BsonId]
