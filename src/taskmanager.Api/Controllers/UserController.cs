@@ -72,7 +72,7 @@ namespace taskmanager.Api.Controllers
         /// <summary>
         /// Accepts an invite using a valid token and password.
         /// </summary>
-        [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+        [taskmanager.Api.Authorization.Attributes.AllowAnonymous]
         [HttpPost("accept-invite")]
         public async Task<IActionResult> AcceptInvite([FromBody] AcceptInviteDto dto, CancellationToken cancellationToken)
         {

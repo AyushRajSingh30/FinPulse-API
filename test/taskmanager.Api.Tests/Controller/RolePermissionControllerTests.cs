@@ -1,4 +1,4 @@
-﻿using taskmanager.Api.Controllers;
+using taskmanager.Api.Controllers;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.Interfaces.Services;
@@ -10,18 +10,33 @@ using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
+using ILogger = Serilog.ILogger;
+using ILoggerProvider = taskmanager.Application.Interfaces.Services.ILoggerProvider;
 
 namespace taskmanager.Api.Tests.Controller
 {
     public class RolePermissionControllerTests
     {
         private readonly Mock<IRolePermissionService> _mockRolePermissionService;
+        private readonly Mock<ILoggerProvider> _mockLoggerProvider;
+        private readonly Mock<ILogger> _mockLogger;
         private readonly RolePermissionController _controller;
 
         public RolePermissionControllerTests()
         {
             _mockRolePermissionService = new Mock<IRolePermissionService>();
-            _controller = new RolePermissionController(_mockRolePermissionService.Object)
+            _mockLoggerProvider = new Mock<ILoggerProvider>();
+            _mockLogger = new Mock<ILogger>();
+
+            _mockLogger
+                .Setup(l => l.ForContext(It.IsAny<string>(), It.IsAny<object>(), It.IsAny<bool>()))
+                .Returns(_mockLogger.Object);
+
+            _mockLoggerProvider
+                .Setup(p => p.GetLogger<RolePermissionController>())
+                .Returns(_mockLogger.Object);
+
+            _controller = new RolePermissionController(_mockLoggerProvider.Object, _mockRolePermissionService.Object)
             {
                 ControllerContext = new ControllerContext
                 {
@@ -52,8 +67,8 @@ namespace taskmanager.Api.Tests.Controller
             var result = await _controller.GetUserPermissions(userId, CancellationToken.None);
 
             // Assert
-            var okResult = Assert.IsType<OkObjectResult>(result);
-            Assert.Equal((int)HttpStatusCode.OK, okResult.StatusCode);
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.OK, objectResult.StatusCode);
         }
 
         [Fact]
@@ -72,8 +87,8 @@ namespace taskmanager.Api.Tests.Controller
             var result = await _controller.UpdateUserPermissions(dto, CancellationToken.None);
 
             // Assert
-            var okResult = Assert.IsType<OkObjectResult>(result);
-            Assert.Equal((int)HttpStatusCode.OK, okResult.StatusCode);
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal((int)HttpStatusCode.OK, objectResult.StatusCode);
         }
     }
 }

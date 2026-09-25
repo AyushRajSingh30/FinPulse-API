@@ -7,6 +7,7 @@ using taskmanager.Domain.Common;
 using taskmanager.Domain.Entities;
 using Microsoft.Extensions.Configuration;
 using MongoDB.Driver;
+using FilterHelper = taskmanager.Infrastructure.Filter.EmailConfiguration;
 
 namespace taskmanager.Infrastructure.Repositories
 {
@@ -41,6 +42,25 @@ namespace taskmanager.Infrastructure.Repositories
             }
         }
 
+        public async Task CreateAsync(LoggingProperties loggingProperties, EmailConfiguration configuration, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(CreateAsync), watch.ElapsedMilliseconds);
+                await Collection.InsertOneAsync(configuration, cancellationToken: cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(CreateAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(CreateAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
         public async Task<EmailConfiguration?> GetByCompanyIdAsync(LoggingProperties loggingProperties, string companyId, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
@@ -48,7 +68,7 @@ namespace taskmanager.Infrastructure.Repositories
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetByCompanyIdAsync), watch.ElapsedMilliseconds);
 
-                var filter = Builders<EmailConfiguration>.Filter.Eq(e => e.CompanyId, companyId);
+                var filter = FilterHelper.BuildCompanyFilter(companyId);
                 return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
             }
             catch (Exception ex)
@@ -69,14 +89,10 @@ namespace taskmanager.Infrastructure.Repositories
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetGlobalOrSuperAdminConfigAsync), watch.ElapsedMilliseconds);
 
-                var externalCompanyId = _configuration[Constants.SystemUsers.ExternalCompanyId];
-                var externalUser = _configuration[Constants.SystemUsers.ExternalUser];
+                var externalCompanyId = _configuration[Constants.SystemUsers.ExternalCompanyId] ?? string.Empty;
+                var externalUser = _configuration[Constants.SystemUsers.ExternalUser] ?? string.Empty;
 
-                var filter = Builders<EmailConfiguration>.Filter.And(
-                    Builders<EmailConfiguration>.Filter.Eq(e => e.CompanyId, externalCompanyId),
-                    Builders<EmailConfiguration>.Filter.Eq(e => e.CreatedBy, externalUser)
-                );
-
+                var filter = FilterHelper.BuildGlobalOrSuperAdminFilter(externalCompanyId, externalUser);
                 return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
             }
             catch (Exception ex)
@@ -133,7 +149,7 @@ namespace taskmanager.Infrastructure.Repositories
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetByIdAsync), watch.ElapsedMilliseconds);
 
-                var filter = Builders<EmailConfiguration>.Filter.Eq(e => e.Id, id);
+                var filter = FilterHelper.BuildIdFilter(id);
                 return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
             }
             catch (Exception ex)
@@ -147,32 +163,13 @@ namespace taskmanager.Infrastructure.Repositories
             }
         }
 
-        public async Task CreateAsync(LoggingProperties loggingProperties, EmailConfiguration configuration, CancellationToken cancellationToken = default)
-        {
-            var watch = Stopwatch.StartNew();
-            try
-            {
-                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(CreateAsync), watch.ElapsedMilliseconds);
-                await Collection.InsertOneAsync(configuration, cancellationToken: cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(CreateAsync), ex.Message);
-                throw;
-            }
-            finally
-            {
-                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(CreateAsync), watch.ElapsedMilliseconds);
-            }
-        }
-
         public async Task UpdateAsync(LoggingProperties loggingProperties, EmailConfiguration configuration, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(UpdateAsync), watch.ElapsedMilliseconds);
-                var filter = Builders<EmailConfiguration>.Filter.Eq(e => e.Id, configuration.Id);
+                var filter = FilterHelper.BuildIdFilter(configuration.Id);
                 await Collection.ReplaceOneAsync(filter, configuration, cancellationToken: cancellationToken);
             }
             catch (Exception ex)
@@ -192,7 +189,8 @@ namespace taskmanager.Infrastructure.Repositories
             try
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(DeleteAsync), watch.ElapsedMilliseconds);
-                var filter = Builders<EmailConfiguration>.Filter.Eq(e => e.Id, id);
+
+                var filter = FilterHelper.BuildIdFilter(id);
                 var result = await Collection.DeleteOneAsync(filter, cancellationToken);
                 return result.DeletedCount > 0;
             }

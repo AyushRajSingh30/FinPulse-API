@@ -7,6 +7,7 @@ using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Application.Interfaces.Repositories;
 using taskmanager.Application.Interfaces.Services;
 using taskmanager.Application.Logging;
+using taskmanager.Domain.Common;
 using taskmanager.Domain.Entities;
 using taskmanager.Domain.Exceptions;
 
@@ -31,42 +32,6 @@ namespace taskmanager.Application.Services
             _logger = logger.GetLogger<EmailConfigurationService>();
         }
 
-        public async Task<EmailConfigurationResponseDto?> GetConfigurationAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default)
-        {
-            var watch = Stopwatch.StartNew();
-            try
-            {
-                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetConfigurationAsync), watch.ElapsedMilliseconds);
-
-                var targetCompanyId = loggingProperties.CompanyId;
-                var config = await _emailConfigRepository.GetByCompanyIdAsync(loggingProperties, targetCompanyId, cancellationToken);
-                bool isFallback = false;
-
-                if (config == null && !string.IsNullOrWhiteSpace(targetCompanyId))
-                {
-                    // Fall back to SuperAdmin / Global configuration
-                    config = await _emailConfigRepository.GetGlobalOrSuperAdminConfigAsync(loggingProperties, cancellationToken);
-                    isFallback = config != null;
-                }
-
-                if (config == null)
-                {
-                    return null;
-                }
-
-                return MapToResponseDto(config, isFallback);
-            }
-            catch (Exception ex)
-            {
-                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(GetConfigurationAsync), ex.Message);
-                throw;
-            }
-            finally
-            {
-                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetConfigurationAsync), watch.ElapsedMilliseconds);
-            }
-        }
-
         public async Task<EmailConfigurationResponseDto> SaveConfigurationAsync(LoggingProperties loggingProperties, EmailConfigurationDto dto, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
@@ -88,7 +53,7 @@ namespace taskmanager.Application.Services
                 }
                 else
                 {
-                    throw AppException.BadRequest("Password / App Password is required for SMTP configuration.");
+                    throw AppException.BadRequest(AppMessage.EmailConfigPasswordRequired);
                 }
 
                 if (existing != null)
@@ -164,7 +129,7 @@ namespace taskmanager.Application.Services
                     }
                     else
                     {
-                        throw AppException.BadRequest("Password / App Password is required to test SMTP connection.");
+                        throw AppException.BadRequest(AppMessage.EmailConfigTestPasswordRequired);
                     }
                 }
 
@@ -245,11 +210,47 @@ namespace taskmanager.Application.Services
                     await _emailConfigRepository.UpdateAsync(loggingProperties, existing, cancellationToken);
                 }
 
-                throw AppException.BadRequest($"SMTP connection test failed: {ex.Message}");
+                throw AppException.BadRequest(string.Format(AppMessage.EmailConfigTestFailedFormat, ex.Message));
             }
             finally
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(TestConnectionAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<EmailConfigurationResponseDto?> GetConfigurationAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetConfigurationAsync), watch.ElapsedMilliseconds);
+
+                var targetCompanyId = loggingProperties.CompanyId;
+                var config = await _emailConfigRepository.GetByCompanyIdAsync(loggingProperties, targetCompanyId, cancellationToken);
+                bool isFallback = false;
+
+                if (config == null && !string.IsNullOrWhiteSpace(targetCompanyId))
+                {
+                    // Fall back to SuperAdmin / Global configuration
+                    config = await _emailConfigRepository.GetGlobalOrSuperAdminConfigAsync(loggingProperties, cancellationToken);
+                    isFallback = config != null;
+                }
+
+                if (config == null)
+                {
+                    return null;
+                }
+
+                return MapToResponseDto(config, isFallback);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(GetConfigurationAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetConfigurationAsync), watch.ElapsedMilliseconds);
             }
         }
 
@@ -265,7 +266,7 @@ namespace taskmanager.Application.Services
 
                 if (existing == null)
                 {
-                    throw AppException.NotFound("Email configuration not found.");
+                    throw AppException.NotFound(AppMessage.EmailConfigNotFound);
                 }
 
                 return await _emailConfigRepository.DeleteAsync(loggingProperties, existing.Id, cancellationToken);

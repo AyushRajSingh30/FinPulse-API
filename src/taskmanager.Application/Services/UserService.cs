@@ -98,7 +98,7 @@ namespace taskmanager.Application.Services
 
                 if (user != null && user.Status == UserStatus.Active)
                 {
-                    throw AppException.Conflict("User already exists and is active.");
+                    throw AppException.Conflict(AppMessage.UserAlreadyExistsActive);
                 }
 
                 if (user == null)
@@ -457,7 +457,7 @@ namespace taskmanager.Application.Services
                 // If user is already active, throw a Conflict/BadRequest
                 if (user.Status == UserStatus.Active)
                 {
-                    throw AppException.Conflict("User email is already verified and active.");
+                    throw AppException.Conflict(AppMessage.UserAlreadyVerifiedActive);
                 }
 
                 // Step 2: Retrieve active OTP for user

@@ -33,42 +33,6 @@ namespace taskmanager.Api.Controllers
         }
 
         /// <summary>
-        /// Gets the current email configuration for the company or SuperAdmin fallback.
-        /// </summary>
-        [HttpGet]
-        public async Task<IActionResult> GetConfiguration(CancellationToken cancellationToken)
-        {
-            var watch = Stopwatch.StartNew();
-            var loggingProperties = InitializeLoggingProperties();
-            var response = new ResponseDto();
-
-            try
-            {
-                LoggingHelper.LogRequestReceived(loggingProperties, new { loggingProperties.CompanyId }, _logger, nameof(GetConfiguration), watch);
-
-                var config = await _emailConfigurationService.GetConfigurationAsync(loggingProperties, cancellationToken);
-
-                response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Email configuration retrieved successfully";
-                response.Data = config;
-            }
-            catch (AppException ex)
-            {
-                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(GetConfiguration), _logger);
-            }
-            catch (Exception ex)
-            {
-                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(GetConfiguration), _logger);
-            }
-            finally
-            {
-                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(GetConfiguration), watch);
-            }
-
-            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
-        }
-
-        /// <summary>
         /// Saves or updates the email configuration for the company.
         /// </summary>
         [HttpPost]
@@ -90,7 +54,7 @@ namespace taskmanager.Api.Controllers
                 var config = await _emailConfigurationService.SaveConfigurationAsync(loggingProperties, dto, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Email configuration saved successfully";
+                response.Message = AppMessage.EmailConfigSaveSuccess;
                 response.Data = config;
             }
             catch (AppException ex)
@@ -131,7 +95,7 @@ namespace taskmanager.Api.Controllers
                 var success = await _emailConfigurationService.TestConnectionAsync(loggingProperties, dto, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "SMTP connection verified successfully! A test email has been dispatched.";
+                response.Message = AppMessage.EmailConfigTestSuccess;
                 response.Data = new { verified = success };
             }
             catch (AppException ex)
@@ -145,6 +109,42 @@ namespace taskmanager.Api.Controllers
             finally
             {
                 LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(TestConnection), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        /// <summary>
+        /// Gets the current email configuration for the company or SuperAdmin fallback.
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> GetConfiguration(CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                LoggingHelper.LogRequestReceived(loggingProperties, new { loggingProperties.CompanyId }, _logger, nameof(GetConfiguration), watch);
+
+                var config = await _emailConfigurationService.GetConfigurationAsync(loggingProperties, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.EmailConfigFetchSuccess;
+                response.Data = config;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(GetConfiguration), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(GetConfiguration), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(GetConfiguration), watch);
             }
 
             return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
@@ -168,7 +168,7 @@ namespace taskmanager.Api.Controllers
                 var deleted = await _emailConfigurationService.DeleteConfigurationAsync(loggingProperties, targetCompanyId, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Email configuration deleted. Company will now use system fallback.";
+                response.Message = AppMessage.EmailConfigDeleteSuccess;
                 response.Data = new { deleted };
             }
             catch (AppException ex)
