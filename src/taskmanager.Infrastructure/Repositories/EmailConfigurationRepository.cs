@@ -16,10 +16,12 @@ namespace taskmanager.Infrastructure.Repositories
     {
         public override string DbCollectionName => Constants.Collection.EmailConfigurations;
         private readonly ILogger _logger;
+        private readonly IConfiguration _configuration;
 
         public EmailConfigurationRepository(ILoggerProvider logger, IConfiguration configuration, IMongoClient client) : base(configuration, client)
         {
             _logger = logger.GetLogger<EmailConfigurationRepository>();
+            _configuration = configuration;
             DefineIndexes();
         }
 
@@ -39,17 +41,12 @@ namespace taskmanager.Infrastructure.Repositories
             }
         }
 
-        public async Task<EmailConfiguration?> GetByCompanyIdAsync(LoggingProperties loggingProperties, string? companyId, CancellationToken cancellationToken = default)
+        public async Task<EmailConfiguration?> GetByCompanyIdAsync(LoggingProperties loggingProperties, string companyId, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetByCompanyIdAsync), watch.ElapsedMilliseconds);
-
-                if (string.IsNullOrWhiteSpace(companyId))
-                {
-                    return await GetGlobalOrSuperAdminConfigAsync(loggingProperties, cancellationToken);
-                }
 
                 var filter = Builders<EmailConfiguration>.Filter.Eq(e => e.CompanyId, companyId);
                 return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
@@ -72,9 +69,12 @@ namespace taskmanager.Infrastructure.Repositories
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetGlobalOrSuperAdminConfigAsync), watch.ElapsedMilliseconds);
 
-                var filter = Builders<EmailConfiguration>.Filter.Or(
-                    Builders<EmailConfiguration>.Filter.Eq(e => e.CompanyId, null),
-                    Builders<EmailConfiguration>.Filter.Eq(e => e.CompanyId, string.Empty)
+                var externalCompanyId = _configuration[Constants.SystemUsers.ExternalCompanyId];
+                var externalUser = _configuration[Constants.SystemUsers.ExternalUser];
+
+                var filter = Builders<EmailConfiguration>.Filter.And(
+                    Builders<EmailConfiguration>.Filter.Eq(e => e.CompanyId, externalCompanyId),
+                    Builders<EmailConfiguration>.Filter.Eq(e => e.CreatedBy, externalUser)
                 );
 
                 return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);

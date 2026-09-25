@@ -35,5 +35,9 @@ namespace taskmanager.Domain.Common
 
         // Timeline Management
         public const string ViewTimeline = "ViewTimeline";
+
+        // Email Configuration Management
+        public const string ViewEmailConfig = "ViewEmailConfig";
+        public const string ManageEmailConfig = "ManageEmailConfig";
     }
 }

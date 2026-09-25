@@ -31,17 +31,18 @@ namespace taskmanager.Application.Services
             _logger = logger.GetLogger<EmailConfigurationService>();
         }
 
-        public async Task<EmailConfigurationResponseDto?> GetConfigurationAsync(LoggingProperties loggingProperties, string? companyId, CancellationToken cancellationToken = default)
+        public async Task<EmailConfigurationResponseDto?> GetConfigurationAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetConfigurationAsync), watch.ElapsedMilliseconds);
 
-                var config = await _emailConfigRepository.GetByCompanyIdAsync(loggingProperties, companyId, cancellationToken);
+                var targetCompanyId = loggingProperties.CompanyId;
+                var config = await _emailConfigRepository.GetByCompanyIdAsync(loggingProperties, targetCompanyId, cancellationToken);
                 bool isFallback = false;
 
-                if (config == null && !string.IsNullOrWhiteSpace(companyId))
+                if (config == null && !string.IsNullOrWhiteSpace(targetCompanyId))
                 {
                     // Fall back to SuperAdmin / Global configuration
                     config = await _emailConfigRepository.GetGlobalOrSuperAdminConfigAsync(loggingProperties, cancellationToken);
@@ -92,8 +93,8 @@ namespace taskmanager.Application.Services
 
                 if (existing != null)
                 {
-                    existing.DeliveryMethod = string.IsNullOrWhiteSpace(dto.DeliveryMethod) ? "Smtp" : dto.DeliveryMethod;
-                    existing.Provider = string.IsNullOrWhiteSpace(dto.Provider) ? "Gmail" : dto.Provider;
+                    existing.DeliveryMethod = dto.DeliveryMethod;
+                    existing.Provider = dto.Provider;
                     existing.Host = dto.Host.Trim();
                     existing.Port = dto.Port;
                     existing.EnableSsl = dto.EnableSsl;
@@ -113,8 +114,8 @@ namespace taskmanager.Application.Services
                     var newConfig = new EmailConfiguration
                     {
                         CompanyId = targetCompanyId,
-                        DeliveryMethod = string.IsNullOrWhiteSpace(dto.DeliveryMethod) ? "Smtp" : dto.DeliveryMethod,
-                        Provider = string.IsNullOrWhiteSpace(dto.Provider) ? "Gmail" : dto.Provider,
+                        DeliveryMethod = dto.DeliveryMethod,
+                        Provider = dto.Provider,
                         Host = dto.Host.Trim(),
                         Port = dto.Port,
                         EnableSsl = dto.EnableSsl,

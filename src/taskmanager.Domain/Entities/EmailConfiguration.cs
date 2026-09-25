@@ -1,5 +1,6 @@
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using taskmanager.Domain.Enums;
 
 namespace taskmanager.Domain.Entities
 {
@@ -14,10 +15,12 @@ namespace taskmanager.Domain.Entities
         public string? CompanyId { get; set; }
 
         [BsonElement("deliveryMethod")]
-        public string DeliveryMethod { get; set; } = "Smtp"; // "Default" or "Smtp"
+        [BsonRepresentation(BsonType.String)]
+        public DeliveryMethod DeliveryMethod { get; set; } = DeliveryMethod.Smtp;
 
         [BsonElement("provider")]
-        public string Provider { get; set; } = "Gmail";
+        [BsonRepresentation(BsonType.String)]
+        public EmailProvider Provider { get; set; } = EmailProvider.Gmail;
 
         [BsonElement("host")]
         public string Host { get; set; } = string.Empty;

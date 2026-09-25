@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using taskmanager.Domain.Enums;
 
 namespace taskmanager.Application.DTOs.RequestDto
 {
@@ -6,9 +7,9 @@ namespace taskmanager.Application.DTOs.RequestDto
     {
         public string? CompanyId { get; set; }
 
-        public string DeliveryMethod { get; set; } = "Smtp";
+        public DeliveryMethod DeliveryMethod { get; set; } = DeliveryMethod.Smtp;
 
-        public string Provider { get; set; } = "Gmail";
+        public EmailProvider Provider { get; set; } = EmailProvider.Gmail;
 
         [Required(ErrorMessage = "SMTP host is required")]
         public string Host { get; set; } = string.Empty;

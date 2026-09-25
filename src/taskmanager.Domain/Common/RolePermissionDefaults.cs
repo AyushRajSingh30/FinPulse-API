@@ -26,7 +26,9 @@ namespace taskmanager.Domain.Common
                     AppPermissions.CreateLabel,
                     AppPermissions.EditLabel,
                     AppPermissions.DeleteLabel,
-                    AppPermissions.ViewTimeline
+                    AppPermissions.ViewTimeline,
+                    AppPermissions.ViewEmailConfig,
+                    AppPermissions.ManageEmailConfig
                 }
             },
             {
@@ -46,7 +48,9 @@ namespace taskmanager.Domain.Common
                     AppPermissions.CreateLabel,
                     AppPermissions.EditLabel,
                     AppPermissions.DeleteLabel,
-                    AppPermissions.ViewTimeline
+                    AppPermissions.ViewTimeline,
+                    AppPermissions.ViewEmailConfig,
+                    AppPermissions.ManageEmailConfig
                 }
             },
             {

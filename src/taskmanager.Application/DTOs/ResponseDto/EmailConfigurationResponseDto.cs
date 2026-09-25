@@ -1,3 +1,5 @@
+using taskmanager.Domain.Enums;
+
 namespace taskmanager.Application.DTOs.ResponseDto
 {
     public class EmailConfigurationResponseDto
@@ -5,8 +7,8 @@ namespace taskmanager.Application.DTOs.ResponseDto
         public string Id { get; set; } = string.Empty;
         public string? CompanyId { get; set; }
         public bool IsSuperAdminFallback { get; set; }
-        public string DeliveryMethod { get; set; } = "Smtp";
-        public string Provider { get; set; } = "Gmail";
+        public DeliveryMethod DeliveryMethod { get; set; } = DeliveryMethod.Smtp;
+        public EmailProvider Provider { get; set; } = EmailProvider.Gmail;
         public string Host { get; set; } = string.Empty;
         public int Port { get; set; } = 587;
         public bool EnableSsl { get; set; } = true;

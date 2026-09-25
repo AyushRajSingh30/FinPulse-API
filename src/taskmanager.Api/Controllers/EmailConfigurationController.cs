@@ -9,6 +9,7 @@ using taskmanager.Application.Interfaces.Services;
 using taskmanager.Application.Logging;
 using taskmanager.Domain.Common;
 using taskmanager.Domain.Exceptions;
+using taskmanager.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
 namespace taskmanager.Api.Controllers
@@ -19,7 +20,7 @@ namespace taskmanager.Api.Controllers
     [ApiVersion("1.0")]
     [ApiController]
     [Route("api/v{version:apiVersion}/[controller]")]
-    [Authorize]
+    [Authorize(UserRole.SuperAdmin, UserRole.Admin)]
     public class EmailConfigurationController : BaseController
     {
         private readonly IEmailConfigurationService _emailConfigurationService;
@@ -35,7 +36,7 @@ namespace taskmanager.Api.Controllers
         /// Gets the current email configuration for the company or SuperAdmin fallback.
         /// </summary>
         [HttpGet]
-        public async Task<IActionResult> GetConfiguration([FromQuery] string? companyId, CancellationToken cancellationToken)
+        public async Task<IActionResult> GetConfiguration(CancellationToken cancellationToken)
         {
             var watch = Stopwatch.StartNew();
             var loggingProperties = InitializeLoggingProperties();
@@ -43,10 +44,9 @@ namespace taskmanager.Api.Controllers
 
             try
             {
-                var targetCompanyId = string.IsNullOrWhiteSpace(companyId) ? loggingProperties.CompanyId : companyId;
-                LoggingHelper.LogRequestReceived(loggingProperties, new { targetCompanyId }, _logger, nameof(GetConfiguration), watch);
+                LoggingHelper.LogRequestReceived(loggingProperties, new { loggingProperties.CompanyId }, _logger, nameof(GetConfiguration), watch);
 
-                var config = await _emailConfigurationService.GetConfigurationAsync(loggingProperties, targetCompanyId, cancellationToken);
+                var config = await _emailConfigurationService.GetConfigurationAsync(loggingProperties, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
                 response.Message = "Email configuration retrieved successfully";
