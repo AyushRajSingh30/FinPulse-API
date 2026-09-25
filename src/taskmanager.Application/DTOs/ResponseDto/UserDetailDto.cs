@@ -16,6 +16,10 @@ namespace taskmanager.Application.DTOs.ResponseDto
         [BsonElement("lName")]
         public string? LName { get; set; }
 
+        [BsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string? Name { get; set; }
+
         [BsonElement("email")]
         public string Email { get; set; } = string.Empty;
 

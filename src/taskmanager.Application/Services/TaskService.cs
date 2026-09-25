@@ -40,7 +40,7 @@ namespace taskmanager.Application.Services
 
                 if (string.IsNullOrWhiteSpace(dto.Title) && string.IsNullOrWhiteSpace(dto.Content) && (dto.Checklist == null || !dto.Checklist.Any()))
                 {
-                    throw AppException.BadRequest("Task must contain at least a title, content, or checklist item.");
+                    throw AppException.BadRequest(AppMessage.TaskContentRequired);
                 }
 
                 var task = _mapper.Map<TaskItem>(dto);

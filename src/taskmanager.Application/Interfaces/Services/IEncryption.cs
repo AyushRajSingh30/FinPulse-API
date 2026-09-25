@@ -6,8 +6,13 @@ namespace taskmanager.Application.Interfaces.Services
     public interface IEncryption
     {
         /// <summary>
-        /// Encrypts or hashes a plaintext string using SHA256 cryptographic hashing.
+        /// Encrypts a plaintext string using AES cryptographic encryption.
         /// </summary>
         string EncryptString(string plainText);
+
+        /// <summary>
+        /// Decrypts a cipher text string previously encrypted with EncryptString.
+        /// </summary>
+        string DecryptString(string cipherText);
     }
 }

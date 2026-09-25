@@ -1,4 +1,4 @@
-﻿using taskmanager.Application.DTOs.Common;
+using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.Interfaces.Repositories;
 using taskmanager.Application.Interfaces.Services;
 using taskmanager.Application.Logging;
@@ -7,6 +7,7 @@ using taskmanager.Domain.Entities;
 using Microsoft.Extensions.Configuration;
 using MongoDB.Driver;
 using System.Diagnostics;
+using FilterHelper = taskmanager.Infrastructure.Filter.RefreshToken;
 
 namespace taskmanager.Infrastructure.Repositories
 {
@@ -60,7 +61,8 @@ namespace taskmanager.Infrastructure.Repositories
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionStart, nameof(GetByTokenAsync), watch.ElapsedMilliseconds);
 
-                return await Collection.Find(x => x.Token == token).FirstOrDefaultAsync(cancellationToken);
+                var filter = FilterHelper.BuildTokenFilter(token);
+                return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
             }
             catch (Exception ex)
             {
@@ -86,7 +88,8 @@ namespace taskmanager.Infrastructure.Repositories
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionStart, nameof(DeleteByTokenAsync), watch.ElapsedMilliseconds);
 
-                await Collection.DeleteOneAsync(x => x.Token == token, cancellationToken: cancellationToken);
+                var filter = FilterHelper.BuildTokenFilter(token);
+                await Collection.DeleteOneAsync(filter, cancellationToken: cancellationToken);
             }
             catch (Exception ex)
             {

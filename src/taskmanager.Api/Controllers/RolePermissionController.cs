@@ -1,17 +1,20 @@
-﻿using taskmanager.Api.Authorization.Attributes;
+using taskmanager.Api.Authorization.Attributes;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
+using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Application.Interfaces.Services;
+using taskmanager.Application.Logging;
 using taskmanager.Domain.Common;
 using taskmanager.Domain.Enums;
+using taskmanager.Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
-using System.Threading;
-using System.Threading.Tasks;
+using System.Net;
 using Asp.Versioning;
 
 namespace taskmanager.Api.Controllers
 {
+    using ILogger = Serilog.ILogger;
     using ILoggerProvider = taskmanager.Application.Interfaces.Services.ILoggerProvider;
 
     [ApiVersion("1.0")]
@@ -21,10 +24,12 @@ namespace taskmanager.Api.Controllers
     public class RolePermissionController : BaseController
     {
         private readonly IRolePermissionService _rolePermissionService;
+        private readonly ILogger _logger;
 
-        public RolePermissionController(IRolePermissionService rolePermissionService)
+        public RolePermissionController(ILoggerProvider loggerHelper, IRolePermissionService rolePermissionService)
         {
             _rolePermissionService = rolePermissionService;
+            _logger = loggerHelper.GetLogger<RolePermissionController>();
         }
 
         [HttpGet("{userId}")]
@@ -33,16 +38,31 @@ namespace taskmanager.Api.Controllers
         {
             var watch = Stopwatch.StartNew();
             var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
 
             try
             {
+                LoggingHelper.LogRequestReceived(loggingProperties, new { userId }, _logger, nameof(GetUserPermissions), watch);
+
                 var permissions = await _rolePermissionService.GetUserPermissionsAsync(loggingProperties, userId, cancellationToken);
-                return Ok(new taskmanager.Application.DTOs.ResponseDto.ResponseDto { StatusCode = (int)System.Net.HttpStatusCode.OK, Data = permissions });
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Data = permissions;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(GetUserPermissions), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(GetUserPermissions), _logger);
             }
             finally
             {
-                watch.Stop();
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(GetUserPermissions), watch);
             }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
         }
 
         [HttpPut]
@@ -51,20 +71,37 @@ namespace taskmanager.Api.Controllers
         {
             var watch = Stopwatch.StartNew();
             var loggingProperties = InitializeLoggingProperties();
-            var authUser = HttpContext.Items["User"] as AuthUserDto;
+            var response = new ResponseDto();
 
             try
             {
-                if (authUser != null)
+                LoggingHelper.LogRequestReceived(loggingProperties, new { dto.UserId, dto.Permissions }, _logger, nameof(UpdateUserPermissions), watch);
+
+                var authUser = HttpContext.Items["User"] as AuthUserDto;
+                if (authUser == null)
                 {
-                    await _rolePermissionService.UpdateUserPermissionsAsync(loggingProperties, dto, authUser, cancellationToken);
+                    throw AppException.Unauthorized(AppMessage.UnauthorizedResponse);
                 }
-                return Ok(new taskmanager.Application.DTOs.ResponseDto.ResponseDto { StatusCode = (int)System.Net.HttpStatusCode.OK, Message = "User permissions updated successfully." });
+
+                await _rolePermissionService.UpdateUserPermissionsAsync(loggingProperties, dto, authUser, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.RolePermissionUpdateSuccess;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(UpdateUserPermissions), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(UpdateUserPermissions), _logger);
             }
             finally
             {
-                watch.Stop();
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(UpdateUserPermissions), watch);
             }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError });
         }
     }
 }
