@@ -23,6 +23,7 @@ namespace taskmanager.Api.Startup
             services.AddScoped<ITaskService, TaskService>();
             services.AddScoped<ITimelineService, TimelineService>();
             services.AddScoped<ILabelService, LabelService>();
+            services.AddScoped<IFinanceService, FinanceService>();
             services.AddScoped<ISocialTokenValidator, GoogleTokenValidator>();
             services.AddScoped<ISocialTokenValidator, MicrosoftTokenValidator>();
             services.AddScoped<taskmanager.Application.Interfaces.Services.ILoggerProvider, LoggerProvider>();

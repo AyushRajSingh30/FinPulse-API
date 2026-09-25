@@ -51,6 +51,26 @@ namespace taskmanager.Application.Mapper
             CreateMap<UpdateLabelDto, LabelItem>()
                 .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
             CreateMap<LabelItem, LabelResponseDto>();
+
+            // Finance Mappings
+            CreateMap<FinanceTransactionCreateDto, FinanceTransaction>();
+            CreateMap<FinanceTransactionUpdateDto, FinanceTransaction>();
+            CreateMap<FinanceTransaction, FinanceTransactionResponseDto>()
+                .ForMember(dest => dest.TransactionTypeName, opt => opt.MapFrom(src => src.TransactionType.ToString()))
+                .ForMember(dest => dest.PaymentMethodName, opt => opt.MapFrom(src => src.PaymentMethod.ToString()));
+
+            CreateMap<CreditCardCreateDto, CreditCard>();
+            CreateMap<CreditCardUpdateDto, CreditCard>()
+                .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
+            CreateMap<CreditCard, CreditCardResponseDto>();
+
+            CreateMap<FinanceCategoryCreateDto, FinanceCategory>()
+                .ForMember(dest => dest.SubCategories, opt => opt.MapFrom(src => src.SubCategories ?? new List<string>()));
+            CreateMap<FinanceCategory, FinanceCategoryResponseDto>();
+
+            CreateMap<FinanceBudgetCreateDto, FinanceBudget>();
+            CreateMap<RecurringTransactionCreateDto, RecurringTransaction>();
+            CreateMap<RecurringTransaction, RecurringTransactionResponseDto>();
         }
     }
 }

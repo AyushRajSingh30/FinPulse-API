@@ -17,6 +17,7 @@ namespace taskmanager.Api.Startup
             services.AddScoped<ITaskRepository, TaskRepository>();
             services.AddScoped<ITimelineRepository, TimelineRepository>();
             services.AddScoped<ILabelRepository, LabelRepository>();
+            services.AddScoped<IFinanceRepository, FinanceRepository>();
 
             return services;
         }
