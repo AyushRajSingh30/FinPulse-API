@@ -1,4 +1,4 @@
-﻿using taskmanager.Application.Interfaces.Services;
+using taskmanager.Application.Interfaces.Services;
 using taskmanager.Domain.Common;
 using Microsoft.Extensions.Configuration;
 using System.Diagnostics.CodeAnalysis;
@@ -38,6 +38,30 @@ namespace taskmanager.Infrastructure.Encryption
                 }
             }
             return Convert.ToBase64String(array);
+        }
+
+        public string DecryptString(string cipherText)
+        {
+            if (string.IsNullOrWhiteSpace(cipherText)) return string.Empty;
+
+            byte[] iv = new byte[16];
+            byte[] buffer = Convert.FromBase64String(cipherText);
+            using (Aes aes = Aes.Create())
+            {
+                aes.Key = Encoding.UTF8.GetBytes(_key);
+                aes.IV = iv;
+                ICryptoTransform decryptor = aes.CreateDecryptor(aes.Key, aes.IV);
+                using (MemoryStream memoryStream = new MemoryStream(buffer))
+                {
+                    using (CryptoStream cryptoStream = new CryptoStream((Stream)memoryStream, decryptor, CryptoStreamMode.Read))
+                    {
+                        using (StreamReader streamReader = new StreamReader((Stream)cryptoStream))
+                        {
+                            return streamReader.ReadToEnd();
+                        }
+                    }
+                }
+            }
         }
     }
 }
