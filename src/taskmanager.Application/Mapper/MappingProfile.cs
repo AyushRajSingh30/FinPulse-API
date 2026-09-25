@@ -12,7 +12,11 @@ namespace taskmanager.Application.Mapper
             // User Mappings
             CreateMap<InviteUserDto, Users>();
             CreateMap<UserCreateDto, Users>();
-            CreateMap<UserUpdateDto, Users>();
+            CreateMap<UserUpdateDto, Users>()
+                .ForMember(dest => dest.Role, opt => opt.PreCondition(src => src.Role.HasValue && (int)src.Role.Value != 0))
+                .ForMember(dest => dest.Status, opt => opt.PreCondition(src => src.Status.HasValue && (int)src.Status.Value != 0))
+                .ForMember(dest => dest.TwoFactorEnabled, opt => opt.PreCondition(src => src.TwoFactorEnabled.HasValue))
+                .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
             CreateMap<Users, UserResponseDto>()
                 .ForMember(dest => dest.Name, opt => opt.MapFrom(src => $"{src.FName} {src.LName}".Trim()));
 

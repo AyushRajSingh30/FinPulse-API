@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.Extensions.Configuration;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
@@ -294,9 +294,9 @@ namespace taskmanager.Application.Services
         }
 
         /// <summary>
-        /// Asynchronously updates an existing user's information, checking for email conflicts.
+        /// Asynchronously updates an existing user's information, checking for email conflicts, and returns the detailed user DTO.
         /// </summary>
-        public async Task<Users> UpdateUserAsync(LoggingProperties loggingProperties, string id, UserUpdateDto dto, CancellationToken cancellationToken = default)
+        public async Task<UserDetailDto?> UpdateUserAsync(LoggingProperties loggingProperties, string id, UserUpdateDto dto, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
@@ -312,13 +312,14 @@ namespace taskmanager.Application.Services
                 }
 
                 // Step 2: Check for email conflicts if changing the email
-                if (!string.Equals(user.Email, dto.Email, StringComparison.OrdinalIgnoreCase))
+                if (!string.IsNullOrWhiteSpace(dto.Email) && !string.Equals(user.Email, dto.Email, StringComparison.OrdinalIgnoreCase))
                 {
                     var userWithEmail = await _userRepository.GetByEmailAsync(loggingProperties, dto.Email, cancellationToken);
                     if (userWithEmail != null)
                     {
                         throw AppException.Conflict(string.Format(AppMessage.UserEmailConflictFormat, dto.Email));
                     }
+                    user.Email = dto.Email.Trim().ToLowerInvariant();
                 }
 
                 // Step 3: Map values
@@ -346,7 +347,27 @@ namespace taskmanager.Application.Services
                     _logger.Enrich(loggingProperties).Warning("Failed to record timeline activity for UpdateUserAsync: {Message}", ex.Message);
                 }
 
-                return user;
+                var userDetails = await _userRepository.GetUserDetailedByIdAsync(loggingProperties, user.Id, cancellationToken);
+                if (userDetails == null)
+                {
+                    userDetails = new UserDetailDto
+                    {
+                        Id = user.Id,
+                        FName = user.FName,
+                        LName = user.LName,
+                        Email = user.Email,
+                        Role = user.Role,
+                        Status = user.Status,
+                        Designation = user.Designation,
+                        ProfilePicture = user.ProfilePicture,
+                        PhoneCode = user.PhoneCode,
+                        PhoneNumber = user.PhoneNumber,
+                        TwoFactorEnabled = user.TwoFactorEnabled,
+                        AuthProvider = user.AuthProvider,
+                    };
+                }
+
+                return userDetails;
             }
             catch (Exception ex)
             {

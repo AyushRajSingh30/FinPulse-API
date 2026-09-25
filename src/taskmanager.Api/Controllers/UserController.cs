@@ -1,4 +1,4 @@
-﻿using Asp.Versioning;
+using Asp.Versioning;
 using taskmanager.Api.Authorization.Attributes;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
@@ -243,11 +243,11 @@ namespace taskmanager.Api.Controllers
             {
                 LoggingHelper.LogRequestReceived(loggingProperties, new { Email = dto.Email }, _logger, nameof(UpdateUser), watch);
 
-                var user = await _userService.UpdateUserAsync(loggingProperties, id, dto, cancellationToken);
+                var userDetails = await _userService.UpdateUserAsync(loggingProperties, id, dto, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
                 response.Message = AppMessage.UserUpdateSuccess;
-                response.Data = user;
+                response.Data = userDetails;
             }
             catch (AppException ex)
             {
@@ -264,6 +264,7 @@ namespace taskmanager.Api.Controllers
 
             return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
         }
+
 
         /// <summary>
         /// Asynchronously deletes an existing user by their unique identifier.

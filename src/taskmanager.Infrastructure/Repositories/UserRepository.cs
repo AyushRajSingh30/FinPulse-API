@@ -1,4 +1,4 @@
-﻿using taskmanager.Application.DTOs.Common;
+using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Application.Interfaces.Repositories;
@@ -109,16 +109,8 @@ namespace taskmanager.Infrastructure.Repositories
                     .Project<UserDetailDto>(new BsonDocument
                     {
                         { "_id", new BsonDocument("$toString", "$_id") },
-                        {
-                            "name", new BsonDocument("$trim", new BsonDocument("input",
-                                new BsonDocument("$concat", new BsonArray
-                                {
-                                    new BsonDocument("$ifNull", new BsonArray { "$fName", new BsonDocument("$ifNull", new BsonArray { "$FName", "" }) }),
-                                    " ",
-                                    new BsonDocument("$ifNull", new BsonArray { "$lName", new BsonDocument("$ifNull", new BsonArray { "$LName", "" }) })
-                                })
-                            ))
-                        },
+                        { "fName", new BsonDocument("$ifNull", new BsonArray { "$fName", "$FName" }) },
+                        { "lName", new BsonDocument("$ifNull", new BsonArray { "$lName", "$LName" }) },
                         { "email", 1 },
                         { "role", 1 },
                         { "status", 1 },
@@ -126,6 +118,7 @@ namespace taskmanager.Infrastructure.Repositories
                         { "phoneNumber", new BsonDocument("$ifNull", new BsonArray { "$phoneNumber", new BsonDocument("$ifNull", new BsonArray { "$PhoneNumber", new BsonDocument("$ifNull", new BsonArray { "$phone", "$Phone" }) }) }) },
                         { "designation", new BsonDocument("$ifNull", new BsonArray { "$designation", "$Designation" }) },
                         { "profilePicture", new BsonDocument("$ifNull", new BsonArray { "$profilePicture", "$ProfilePicture" }) },
+                        { "twoFactorEnabled", new BsonDocument("$ifNull", new BsonArray { "$twoFactorEnabled", "$TwoFactorEnabled" }) },
                         { "authProvider", 1 },
                         {
                             "companyName", new BsonDocument("$ifNull", new BsonArray
