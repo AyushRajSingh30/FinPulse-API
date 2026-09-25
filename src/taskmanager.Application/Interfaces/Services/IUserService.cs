@@ -41,9 +41,9 @@ namespace taskmanager.Application.Interfaces.Services
         Task<ListResponseDto> GetUsersAsync(LoggingProperties loggingProperties, UserFilterDto filter, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Asynchronously updates an existing user's information, checking for email conflicts if updated.
+        /// Asynchronously updates an existing user's information, checking for email conflicts if updated, and returns the updated detailed user DTO.
         /// </summary>
-        Task<Users> UpdateUserAsync(LoggingProperties loggingProperties, string id, UserUpdateDto dto, CancellationToken cancellationToken = default);
+        Task<UserDetailDto?> UpdateUserAsync(LoggingProperties loggingProperties, string id, UserUpdateDto dto, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Asynchronously accepts an invite and sets up the user password.

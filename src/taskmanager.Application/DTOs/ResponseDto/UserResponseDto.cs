@@ -1,4 +1,4 @@
-﻿using taskmanager.Domain.Enums;
+using taskmanager.Domain.Enums;
 
 namespace taskmanager.Application.DTOs.ResponseDto
 {
@@ -15,5 +15,6 @@ namespace taskmanager.Application.DTOs.ResponseDto
         public string? ProfilePicture { get; set; }
         public AuthProvider AuthProvider { get; set; }
         public string? CompanyName { get; set; }
+        public bool TwoFactorEnabled { get; set; } = false;
     }
 }

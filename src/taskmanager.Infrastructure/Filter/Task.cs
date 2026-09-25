@@ -6,6 +6,8 @@ using System.Text.RegularExpressions;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Domain.Entities;
+using taskmanager.Domain.Enums;
+using TaskStatus = taskmanager.Domain.Enums.TaskStatus;
 
 namespace taskmanager.Infrastructure.Filter
 {
@@ -32,14 +34,16 @@ namespace taskmanager.Infrastructure.Filter
 
             if (filter != null)
             {
-                if (filter.Status.HasValue)
+                // Statuses filter
+                if (filter.Statuses != null && filter.Statuses.Count > 0)
                 {
-                    filters.Add(builder.Eq(t => t.Status, filter.Status.Value));
+                    filters.Add(builder.In(t => t.Status, filter.Statuses));
                 }
 
-                if (filter.Priority.HasValue)
+                // Priorities filter
+                if (filter.Priorities != null && filter.Priorities.Count > 0)
                 {
-                    filters.Add(builder.Eq(t => t.Priority, filter.Priority.Value));
+                    filters.Add(builder.In(t => t.Priority, filter.Priorities));
                 }
 
                 if (filter.IsPinned.HasValue)
@@ -56,9 +60,25 @@ namespace taskmanager.Infrastructure.Filter
                     filters.Add(builder.Eq(t => t.IsArchived, false));
                 }
 
-                if (!string.IsNullOrWhiteSpace(filter.Label))
+                // Labels filter
+                if (filter.Labels != null && filter.Labels.Count > 0)
                 {
-                    filters.Add(builder.AnyEq(t => t.Labels, filter.Label));
+                    var cleanLabels = filter.Labels.Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
+                    if (cleanLabels.Count > 0)
+                    {
+                        filters.Add(builder.AnyIn(t => t.Labels, cleanLabels));
+                    }
+                }
+
+                // Due Date Range (filtering by ReminderDate)
+                if (filter.DueDateFrom.HasValue)
+                {
+                    filters.Add(builder.Gte(t => t.ReminderDate, filter.DueDateFrom.Value));
+                }
+
+                if (filter.DueDateTo.HasValue)
+                {
+                    filters.Add(builder.Lte(t => t.ReminderDate, filter.DueDateTo.Value));
                 }
 
                 if (!string.IsNullOrWhiteSpace(filter.SearchQuery))

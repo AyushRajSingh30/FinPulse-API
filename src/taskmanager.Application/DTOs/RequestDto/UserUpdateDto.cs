@@ -1,4 +1,4 @@
-﻿using taskmanager.Domain.Common;
+using taskmanager.Domain.Common;
 using taskmanager.Domain.Enums;
 using System.ComponentModel.DataAnnotations;
 
@@ -6,23 +6,22 @@ namespace taskmanager.Application.DTOs.RequestDto
 {
     public class UserUpdateDto
     {
-        [Required(ErrorMessage = AppMessage.FirstNameRequired)]
-        public string FName { get; set; } = string.Empty;
+        public string? FName { get; set; }
 
-        [Required(ErrorMessage = AppMessage.LastNameRequired)]
-        public string LName { get; set; } = string.Empty;
+        public string? LName { get; set; }
 
-        [Required(ErrorMessage = AppMessage.EmailRequired)]
         [EmailAddress(ErrorMessage = AppMessage.InvalidEmailFormat)]
-        public string Email { get; set; } = string.Empty;
+        public string? Email { get; set; }
 
-        [Required(ErrorMessage = "Role is required.")]
-        public UserRole Role { get; set; }
+        public UserRole? Role { get; set; }
 
-        [Required(ErrorMessage = "Status is required.")]
-        public UserStatus Status { get; set; }
+        public UserStatus? Status { get; set; }
 
         public string? PhoneCode { get; set; }
         public string? PhoneNumber { get; set; }
+
+        public string? Designation { get; set; }
+        public string? ProfilePicture { get; set; }
+        public bool? TwoFactorEnabled { get; set; }
     }
 }
