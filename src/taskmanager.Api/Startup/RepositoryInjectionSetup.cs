@@ -18,6 +18,7 @@ namespace taskmanager.Api.Startup
             services.AddScoped<ITimelineRepository, TimelineRepository>();
             services.AddScoped<ILabelRepository, LabelRepository>();
             services.AddScoped<IEmailConfigurationRepository, EmailConfigurationRepository>();
+            services.AddScoped<INotepadRepository, NotepadRepository>();
 
             return services;
         }

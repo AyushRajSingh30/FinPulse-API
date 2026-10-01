@@ -32,6 +32,7 @@ namespace taskmanager.Domain.Common
             public const string Timelines = "timelines";
             public const string Labels = "labels";
             public const string EmailConfigurations = "emailConfigurations";
+            public const string NotepadNotes = "notepadNotes";
         }
 
         // JWT
