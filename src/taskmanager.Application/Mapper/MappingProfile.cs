@@ -55,6 +55,10 @@ namespace taskmanager.Application.Mapper
             CreateMap<UpdateLabelDto, LabelItem>()
                 .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
             CreateMap<LabelItem, LabelResponseDto>();
+
+            // Notepad Mappings
+            CreateMap<NotepadNote, NotepadNoteDto>();
+            CreateMap<CreateNotepadNoteDto, NotepadNote>();
         }
     }
 }
