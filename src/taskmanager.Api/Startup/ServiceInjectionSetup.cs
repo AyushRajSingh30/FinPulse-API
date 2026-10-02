@@ -26,6 +26,7 @@ namespace taskmanager.Api.Startup
             services.AddScoped<ILabelService, LabelService>();
             services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();
             services.AddScoped<INotepadService, NotepadService>();
+            services.AddScoped<IFinanceService, FinanceService>();
             services.AddScoped<ISocialTokenValidator, GoogleTokenValidator>();
             services.AddScoped<ISocialTokenValidator, MicrosoftTokenValidator>();
             services.AddScoped<taskmanager.Application.Interfaces.Services.ILoggerProvider, LoggerProvider>();
