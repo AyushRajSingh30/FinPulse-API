@@ -1,4 +1,5 @@
-﻿using taskmanager.Domain.Enums;
+using MongoDB.Bson.Serialization.Attributes;
+using taskmanager.Domain.Enums;
 using TaskStatus = taskmanager.Domain.Enums.TaskStatus;
 
 namespace taskmanager.Application.DTOs.RequestDto
@@ -40,11 +41,13 @@ namespace taskmanager.Application.DTOs.RequestDto
     public class TaskFilterDto
     {
         public string? SearchQuery { get; set; }
-        public TaskStatus? Status { get; set; }
-        public TaskPriority? Priority { get; set; }
-        public string? Label { get; set; }
+        public List<TaskStatus>? Statuses { get; set; }
+        public List<TaskPriority>? Priorities { get; set; }
+        public List<string>? Labels { get; set; }
         public bool? IsPinned { get; set; }
         public bool? IsArchived { get; set; }
+        public DateTime? DueDateFrom { get; set; }
+        public DateTime? DueDateTo { get; set; }
         public int PageIndex { get; set; } = 1;
         public int PageSize { get; set; } = 50;
     }

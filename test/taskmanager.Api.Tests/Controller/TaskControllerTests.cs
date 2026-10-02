@@ -173,25 +173,6 @@ namespace taskmanager.Api.Tests.Controller
         }
 
         [Fact]
-        public async Task GetDashboardAnalytics_Success_ReturnsOk()
-        {
-            // Arrange
-            SetupHttpContext("GET", "/api/v1/Task/dashboard-analytics");
-            var analytics = new TaskDashboardAnalyticsDto();
-
-            _mockTaskService
-                .Setup(s => s.GetDashboardAnalyticsAsync(It.IsAny<LoggingProperties>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync(analytics);
-
-            // Act
-            var result = await _controller.GetDashboardAnalytics(CancellationToken.None);
-
-            // Assert
-            var objectResult = Assert.IsType<ObjectResult>(result);
-            Assert.Equal((int)HttpStatusCode.OK, objectResult.StatusCode);
-        }
-
-        [Fact]
         public async Task UpdateTask_Success_ReturnsOk()
         {
             // Arrange
@@ -312,36 +293,6 @@ namespace taskmanager.Api.Tests.Controller
                 .ThrowsAsync(new Exception("System error"));
 
             var result = await _controller.GetTasks(filter, CancellationToken.None);
-
-            var objectResult = Assert.IsType<ObjectResult>(result);
-            Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);
-        }
-
-        [Fact]
-        public async Task GetDashboardAnalytics_AppException_ReturnsBadRequest()
-        {
-            SetupHttpContext("GET", "/api/v1/Task/dashboard-analytics");
-
-            _mockTaskService
-                .Setup(s => s.GetDashboardAnalyticsAsync(It.IsAny<LoggingProperties>(), It.IsAny<CancellationToken>()))
-                .ThrowsAsync(AppException.BadRequest("Analytics failed"));
-
-            var result = await _controller.GetDashboardAnalytics(CancellationToken.None);
-
-            var objectResult = Assert.IsType<ObjectResult>(result);
-            Assert.Equal((int)HttpStatusCode.BadRequest, objectResult.StatusCode);
-        }
-
-        [Fact]
-        public async Task GetDashboardAnalytics_UnhandledException_Returns500()
-        {
-            SetupHttpContext("GET", "/api/v1/Task/dashboard-analytics");
-
-            _mockTaskService
-                .Setup(s => s.GetDashboardAnalyticsAsync(It.IsAny<LoggingProperties>(), It.IsAny<CancellationToken>()))
-                .ThrowsAsync(new Exception("Analytics error"));
-
-            var result = await _controller.GetDashboardAnalytics(CancellationToken.None);
 
             var objectResult = Assert.IsType<ObjectResult>(result);
             Assert.Equal((int)HttpStatusCode.InternalServerError, objectResult.StatusCode);

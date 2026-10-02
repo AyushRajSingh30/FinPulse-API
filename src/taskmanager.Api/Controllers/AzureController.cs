@@ -1,4 +1,4 @@
-﻿using Asp.Versioning;
+using Asp.Versioning;
 using taskmanager.Api.Authorization.Attributes;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
@@ -45,10 +45,13 @@ namespace taskmanager.Api.Controllers
                 response.StatusCode = (int)HttpStatusCode.OK;
                 response.Message = string.Format(AppMessage.BlobUploadSuccessFormat, file.FileName);
             }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(UploadBlob), _logger);
+            }
             catch (Exception ex)
             {
                 LoggingHelper.HandleException(ex, response, loggingProperties, nameof(UploadBlob), _logger);
-
             }
             finally
             {

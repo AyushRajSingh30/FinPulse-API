@@ -210,7 +210,7 @@ namespace taskmanager.Api.Tests.Controller
             string userId = "123";
             SetupHttpContext("PUT", $"/api/User/{userId}");
             var dto = new UserUpdateDto { FName = "John", LName = "Smith", Email = "john.smith@example.com" };
-            var updatedUser = new Users { Id = userId, FName = "John", LName = "Smith", Email = "john.smith@example.com" };
+            var updatedUser = new UserDetailDto { Id = userId, FName = "John", LName = "Smith", Email = "john.smith@example.com" };
 
             _mockUserService
                 .Setup(s => s.UpdateUserAsync(It.IsAny<LoggingProperties>(), userId, dto, It.IsAny<CancellationToken>()))
@@ -230,7 +230,7 @@ namespace taskmanager.Api.Tests.Controller
             var dataProp = value.GetType().GetProperty("data");
 
             var message = (string?)messageProp?.GetValue(value);
-            var data = (Users?)dataProp?.GetValue(value);
+            var data = (UserDetailDto?)dataProp?.GetValue(value);
 
             Assert.Equal(AppMessage.UserUpdateSuccess, message);
             Assert.NotNull(data);

@@ -41,9 +41,9 @@ namespace taskmanager.Application.Interfaces.Services
         Task<ListResponseDto> GetUsersAsync(LoggingProperties loggingProperties, UserFilterDto filter, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Asynchronously updates an existing user's information, checking for email conflicts if updated.
+        /// Asynchronously updates an existing user's information, checking for email conflicts if updated, and returns the updated detailed user DTO.
         /// </summary>
-        Task<Users> UpdateUserAsync(LoggingProperties loggingProperties, string id, UserUpdateDto dto, CancellationToken cancellationToken = default);
+        Task<UserDetailDto?> UpdateUserAsync(LoggingProperties loggingProperties, string id, UserUpdateDto dto, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Asynchronously accepts an invite and sets up the user password.
@@ -59,5 +59,10 @@ namespace taskmanager.Application.Interfaces.Services
         /// Asynchronously deletes a user by their unique identifier.
         /// </summary>
         Task<bool> DeleteUserAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Asynchronously retrieves company details and user details using a MongoDB aggregation pipeline based on UserCompanyFilterDto.
+        /// </summary>
+        Task<UserCompanyDetailsDto?> GetUserCompanyDetailsAsync(LoggingProperties loggingProperties, UserCompanyFilterDto filter, CancellationToken cancellationToken = default);
     }
 }

@@ -1,14 +1,12 @@
-﻿using taskmanager.Application.DTOs.Common;
+using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.Interfaces.Repositories;
 using taskmanager.Application.Logging;
 using taskmanager.Domain.Common;
 using taskmanager.Domain.Entities;
 using Microsoft.Extensions.Configuration;
 using MongoDB.Driver;
-using Serilog;
 using System.Diagnostics;
-using System.Threading;
-using System.Threading.Tasks;
+using FilterHelper = taskmanager.Infrastructure.Filter.RolePermission;
 
 namespace taskmanager.Infrastructure.Repositories
 {
@@ -51,7 +49,7 @@ namespace taskmanager.Infrastructure.Repositories
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionStart, nameof(GetByUserIdAsync), watch.ElapsedMilliseconds);
 
-                var filter = Builders<RolePermission>.Filter.Eq(rp => rp.UserId, userId);
+                var filter = FilterHelper.BuildUserFilter(userId);
                 return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
             }
             finally
@@ -70,7 +68,7 @@ namespace taskmanager.Infrastructure.Repositories
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionStart, nameof(UpdateAsync), watch.ElapsedMilliseconds);
 
-                var filter = Builders<RolePermission>.Filter.Eq(rp => rp.Id, rolePermission.Id);
+                var filter = FilterHelper.BuildIdFilter(rolePermission.Id);
                 await Collection.ReplaceOneAsync(filter, rolePermission, new ReplaceOptions { IsUpsert = true }, cancellationToken);
             }
             finally

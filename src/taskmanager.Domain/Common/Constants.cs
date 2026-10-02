@@ -31,6 +31,10 @@ namespace taskmanager.Domain.Common
             public const string Tasks = "tasks";
             public const string Timelines = "timelines";
             public const string Labels = "labels";
+            public const string EmailConfigurations = "emailConfigurations";
+            public const string NotepadNotes = "notepadNotes";
+
+            // Finance Collections
             public const string FinanceTransactions = "financeTransactions";
             public const string CreditCards = "creditCards";
             public const string FinanceCategories = "financeCategories";

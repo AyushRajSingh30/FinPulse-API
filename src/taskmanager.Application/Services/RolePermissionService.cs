@@ -1,4 +1,4 @@
-﻿using taskmanager.Application.DTOs.Common;
+using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Domain.Exceptions;
 using taskmanager.Application.Interfaces.Repositories;
@@ -7,12 +7,7 @@ using taskmanager.Application.Logging;
 using taskmanager.Domain.Common;
 using taskmanager.Domain.Entities;
 using taskmanager.Domain.Enums;
-using Serilog;
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace taskmanager.Application.Services
 {
@@ -58,9 +53,14 @@ namespace taskmanager.Application.Services
 
                 return new List<string>();
             }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(GetUserPermissionsAsync), ex.Message);
+                throw;
+            }
             finally
             {
-                watch.Stop();
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionEnd, nameof(GetUserPermissionsAsync), watch.ElapsedMilliseconds);
             }
@@ -76,7 +76,7 @@ namespace taskmanager.Application.Services
 
                 var targetUser = await _userRepository.GetByIdAsync(loggingProperties, dto.UserId, cancellationToken);
                 if (targetUser == null)
-                    throw AppException.NotFound("Target user not found.");
+                    throw AppException.NotFound(AppMessage.TargetUserNotFound);
 
                 // Authorization Check
                 if (authUser.Role != UserRole.SuperAdmin)
@@ -85,14 +85,14 @@ namespace taskmanager.Application.Services
                     {
                         var adminUser = await _userRepository.GetByIdAsync(loggingProperties, authUser.UserId, cancellationToken);
                         if (adminUser == null || targetUser.CompanyId != adminUser.CompanyId)
-                            throw AppException.Forbidden("Cannot modify permissions for a user outside your company.");
+                            throw AppException.Forbidden(AppMessage.RolePermissionOutsideCompanyForbidden);
 
                         if (targetUser.Role == UserRole.SuperAdmin || targetUser.Role == UserRole.Admin)
-                            throw AppException.Forbidden("Admins cannot modify permissions of other Admins or SuperAdmins.");
+                            throw AppException.Forbidden(AppMessage.RolePermissionAdminModifyForbidden);
                     }
                     else
                     {
-                        throw AppException.Forbidden("You do not have permission to perform this action.");
+                        throw AppException.Forbidden(AppMessage.ActionPermissionForbidden);
                     }
                 }
 
@@ -116,9 +116,14 @@ namespace taskmanager.Application.Services
                     await _rolePermissionRepository.UpdateAsync(loggingProperties, rolePermission, cancellationToken);
                 }
             }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(UpdateUserPermissionsAsync), ex.Message);
+                throw;
+            }
             finally
             {
-                watch.Stop();
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionEnd, nameof(UpdateUserPermissionsAsync), watch.ElapsedMilliseconds);
             }

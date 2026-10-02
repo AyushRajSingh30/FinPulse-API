@@ -18,6 +18,8 @@ namespace taskmanager.Domain.Common
                     AppPermissions.ManageRoles,
                     AppPermissions.ViewCompany,
                     AppPermissions.ManageCompany,
+                    AppPermissions.ViewTenantManagement,
+                    AppPermissions.ManageTenants,
                     AppPermissions.ViewTasks,
                     AppPermissions.CreateTask,
                     AppPermissions.EditTask,
@@ -26,7 +28,9 @@ namespace taskmanager.Domain.Common
                     AppPermissions.CreateLabel,
                     AppPermissions.EditLabel,
                     AppPermissions.DeleteLabel,
-                    AppPermissions.ViewTimeline
+                    AppPermissions.ViewTimeline,
+                    AppPermissions.ViewEmailConfig,
+                    AppPermissions.ManageEmailConfig
                 }
             },
             {
@@ -38,6 +42,8 @@ namespace taskmanager.Domain.Common
                     AppPermissions.EditUser,
                     AppPermissions.DeleteUser,
                     AppPermissions.ManageRoles,
+                    AppPermissions.ViewCompany,
+                    AppPermissions.ManageCompany,
                     AppPermissions.ViewTasks,
                     AppPermissions.CreateTask,
                     AppPermissions.EditTask,
@@ -46,7 +52,9 @@ namespace taskmanager.Domain.Common
                     AppPermissions.CreateLabel,
                     AppPermissions.EditLabel,
                     AppPermissions.DeleteLabel,
-                    AppPermissions.ViewTimeline
+                    AppPermissions.ViewTimeline,
+                    AppPermissions.ViewEmailConfig,
+                    AppPermissions.ManageEmailConfig
                 }
             },
             {

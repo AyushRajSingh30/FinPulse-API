@@ -83,11 +83,14 @@ namespace taskmanager.Domain.Common
         public const string CompanyNotFoundFormat = "Company with ID '{0}' not found.";
         public const string CompanyConflictFormat = "Company with name or email '{0}' already exists.";
 
+        // Dashboard messages
+        public const string DashboardAnalyticsSuccess = "Dashboard analytics fetched successfully.";
+
         // Task messages
         public const string TaskCreateSuccess = "Task created successfully.";
         public const string TaskFetchSuccess = "Task fetched successfully.";
         public const string TaskFetchListSuccess = "Tasks fetched successfully.";
-        public const string TaskDashboardAnalyticsSuccess = "Dashboard analytics fetched successfully.";
+        public const string TaskDashboardAnalyticsSuccess = DashboardAnalyticsSuccess;
         public const string TaskUpdateSuccess = "Task updated successfully.";
         public const string TaskStatusUpdateSuccess = "Task status updated successfully.";
         public const string TaskPinUpdateSuccess = "Task pin updated successfully.";
@@ -113,5 +116,29 @@ namespace taskmanager.Domain.Common
         public const string LabelNotFoundFormat = "Label with ID '{0}' was not found.";
         public const string LabelNameRequired = "Label name is required.";
         public const string LabelAlreadyExistsFormat = "Label with name '{0}' already exists.";
+
+        // Task validation messages
+        public const string TaskContentRequired = "Task must contain at least a title, content, or checklist item.";
+
+        // User conflict & verification messages
+        public const string UserAlreadyExistsActive = "User already exists and is active.";
+        public const string UserAlreadyVerifiedActive = "User email is already verified and active.";
+
+        // Email Configuration messages
+        public const string EmailConfigFetchSuccess = "Email configuration retrieved successfully.";
+        public const string EmailConfigSaveSuccess = "Email configuration saved successfully.";
+        public const string EmailConfigTestSuccess = "SMTP connection verified successfully! A test email has been dispatched.";
+        public const string EmailConfigDeleteSuccess = "Email configuration deleted. Company will now use system fallback.";
+        public const string EmailConfigPasswordRequired = "Password / App Password is required for SMTP configuration.";
+        public const string EmailConfigTestPasswordRequired = "Password / App Password is required to test SMTP connection.";
+        public const string EmailConfigNotFound = "Email configuration not found.";
+        public const string EmailConfigTestFailedFormat = "SMTP connection test failed: {0}";
+
+        // Role Permission messages
+        public const string RolePermissionUpdateSuccess = "User permissions updated successfully.";
+        public const string TargetUserNotFound = "Target user not found.";
+        public const string RolePermissionOutsideCompanyForbidden = "Cannot modify permissions for a user outside your company.";
+        public const string RolePermissionAdminModifyForbidden = "Admins cannot modify permissions of other Admins or SuperAdmins.";
+        public const string ActionPermissionForbidden = "You do not have permission to perform this action.";
     }
 }

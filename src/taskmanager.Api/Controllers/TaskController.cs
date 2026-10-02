@@ -118,7 +118,7 @@ namespace taskmanager.Api.Controllers
 
             try
             {
-                LoggingHelper.LogRequestReceived(loggingProperties, new { filter.SearchQuery, filter.Status, filter.Priority, filter.Label }, _logger, nameof(GetTasks), watch);
+                LoggingHelper.LogRequestReceived(loggingProperties, new { filter.SearchQuery, filter.Statuses, filter.Priorities, filter.Labels }, _logger, nameof(GetTasks), watch);
 
                 var tasks = await _taskService.GetTasksAsync(loggingProperties, filter, cancellationToken);
 
@@ -137,42 +137,6 @@ namespace taskmanager.Api.Controllers
             finally
             {
                 LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(GetTasks), watch);
-            }
-
-            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
-        }
-
-        /// <summary>
-        /// Retrieves task dashboard analytics (total, completed, pending, in-progress, velocity graphs).
-        /// </summary>
-        [HttpGet("dashboard-analytics")]
-        public async Task<IActionResult> GetDashboardAnalytics(CancellationToken cancellationToken)
-        {
-            var watch = Stopwatch.StartNew();
-            var loggingProperties = InitializeLoggingProperties();
-            var response = new ResponseDto();
-
-            try
-            {
-                LoggingHelper.LogRequestReceived(loggingProperties, null, _logger, nameof(GetDashboardAnalytics), watch);
-
-                var analytics = await _taskService.GetDashboardAnalyticsAsync(loggingProperties, cancellationToken);
-
-                response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = AppMessage.TaskDashboardAnalyticsSuccess;
-                response.Data = analytics;
-            }
-            catch (AppException ex)
-            {
-                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(GetDashboardAnalytics), _logger);
-            }
-            catch (Exception ex)
-            {
-                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(GetDashboardAnalytics), _logger);
-            }
-            finally
-            {
-                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(GetDashboardAnalytics), watch);
             }
 
             return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });

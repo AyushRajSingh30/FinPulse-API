@@ -40,7 +40,7 @@ namespace taskmanager.Application.Services
 
                 if (string.IsNullOrWhiteSpace(dto.Title) && string.IsNullOrWhiteSpace(dto.Content) && (dto.Checklist == null || !dto.Checklist.Any()))
                 {
-                    throw AppException.BadRequest("Task must contain at least a title, content, or checklist item.");
+                    throw AppException.BadRequest(AppMessage.TaskContentRequired);
                 }
 
                 var task = _mapper.Map<TaskItem>(dto);
@@ -147,14 +147,14 @@ namespace taskmanager.Application.Services
             }
         }
 
-        public async Task<TaskDashboardAnalyticsDto> GetDashboardAnalyticsAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default)
+        public async Task<TaskDashboardAnalyticsDto> GetDashboardAnalyticsAsync(LoggingProperties loggingProperties, DateRangeConfigDto dateRangeConfig, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
             try
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetDashboardAnalyticsAsync), watch.ElapsedMilliseconds);
 
-                var analytics = await _taskRepository.GetAnalyticsAsync(loggingProperties, cancellationToken);
+                var analytics = await _taskRepository.GetAnalyticsAsync(loggingProperties, dateRangeConfig, cancellationToken);
 
                 return analytics;
             }
@@ -168,6 +168,7 @@ namespace taskmanager.Application.Services
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetDashboardAnalyticsAsync), watch.ElapsedMilliseconds);
             }
         }
+
 
         public async Task<TaskResponseDto> UpdateTaskAsync(LoggingProperties loggingProperties, string id, UpdateTaskDto dto, CancellationToken cancellationToken = default)
         {
