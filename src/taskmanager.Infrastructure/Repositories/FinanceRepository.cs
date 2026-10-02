@@ -392,6 +392,7 @@ namespace taskmanager.Infrastructure.Repositories
                 new() { Name = "Medical", Group = "Needs", Type = FinanceTransactionType.Expense, SubCategories = new() { "Pharmacy", "Doctor Consultation", "Lab Tests" } },
                 new() { Name = "Insurance", Group = "Needs", Type = FinanceTransactionType.Expense, SubCategories = new() { "Health Insurance", "Term Life", "Vehicle Insurance" } },
                 new() { Name = "Education", Group = "Needs", Type = FinanceTransactionType.Expense, SubCategories = new() { "Tuition", "Courses", "Books" } },
+                new() { Name = "EMI", Group = "Needs", Type = FinanceTransactionType.Expense, SubCategories = new() { "Home Loan EMI", "Car Loan EMI", "Bike Loan EMI", "Personal Loan EMI", "Education Loan EMI", "Credit Card EMI", "Gadget EMI" } },
 
                 // Lifestyle
                 new() { Name = "Restaurant", Group = "Lifestyle", Type = FinanceTransactionType.Expense, SubCategories = new() { "Dining Out", "Cafes", "Fine Dining" } },
