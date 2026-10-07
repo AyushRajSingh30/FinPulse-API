@@ -20,6 +20,7 @@ namespace taskmanager.Api.Startup
             services.AddScoped<IEmailConfigurationRepository, EmailConfigurationRepository>();
             services.AddScoped<INotepadRepository, NotepadRepository>();
             services.AddScoped<IFinanceRepository, FinanceRepository>();
+            services.AddScoped<IMcpAccessTokenRepository, McpAccessTokenRepository>();
 
             return services;
         }
