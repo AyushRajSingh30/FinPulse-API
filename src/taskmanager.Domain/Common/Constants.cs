@@ -33,6 +33,13 @@ namespace taskmanager.Domain.Common
             public const string Labels = "labels";
             public const string EmailConfigurations = "emailConfigurations";
             public const string NotepadNotes = "notepadNotes";
+
+            // Finance Collections
+            public const string FinanceTransactions = "financeTransactions";
+            public const string CreditCards = "creditCards";
+            public const string FinanceCategories = "financeCategories";
+            public const string FinanceBudgets = "financeBudgets";
+            public const string RecurringTransactions = "recurringTransactions";
         }
 
         // JWT

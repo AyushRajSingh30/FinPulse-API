@@ -29,6 +29,7 @@ namespace taskmanager.Application.Services
         private readonly IJwtUtils _jwtUtils;
         private readonly IConfiguration _configuration;
         private readonly IMapper _mapper;
+        private readonly ICompanyRepository? _companyRepository;
 
         public UserService(
             IUserRepository userRepository,
@@ -40,7 +41,8 @@ namespace taskmanager.Application.Services
             IJwtUtils jwtUtils,
             IConfiguration configuration,
             IMapper mapper,
-            ILoggerProvider logger)
+            ILoggerProvider logger,
+            ICompanyRepository? companyRepository = null)
         {
             _userRepository = userRepository;
             _userOtpRepository = userOtpRepository;
@@ -52,6 +54,7 @@ namespace taskmanager.Application.Services
             _configuration = configuration;
             _mapper = mapper;
             _logger = logger.GetLogger<UserService>();
+            _companyRepository = companyRepository;
         }
 
         /// <summary>
@@ -572,6 +575,33 @@ namespace taskmanager.Application.Services
             {
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionEnd, nameof(DeleteUserAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<UserCompanyDetailsDto?> GetUserCompanyDetailsAsync(
+            LoggingProperties loggingProperties,
+            UserCompanyFilterDto filter,
+            CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetUserCompanyDetailsAsync), watch.ElapsedMilliseconds);
+
+                var result = await _userRepository.GetUserCompanyDetailsAsync(loggingProperties, filter, cancellationToken);
+               
+                return result;
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties)
+                    .Error(LogMessages.ErrorOccurred, nameof(GetUserCompanyDetailsAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties)
+                    .Debug(LogMessages.MethodExecutionEnd, nameof(GetUserCompanyDetailsAsync), watch.ElapsedMilliseconds);
             }
         }
     }

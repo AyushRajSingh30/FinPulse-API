@@ -1,4 +1,4 @@
-﻿using Asp.Versioning;
+using Asp.Versioning;
 using taskmanager.Api.Authorization.Attributes;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
@@ -20,7 +20,7 @@ namespace taskmanager.Api.Controllers
     [ApiVersion("1.0")]
     [ApiController]
     [Route("api/v{version:apiVersion}/[controller]")]
-    [taskmanager.Api.Authorization.Attributes.Authorize(UserRole.SuperAdmin)]
+    [taskmanager.Api.Authorization.Attributes.Authorize(UserRole.SuperAdmin, UserRole.Admin)]
     public class CompanyController : BaseController
     {
         private readonly ICompanyService _companyService;
@@ -184,6 +184,54 @@ namespace taskmanager.Api.Controllers
             finally
             {
                 LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(UpdateCompany), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        /// <summary>
+        /// Updates company settings (branding, contact, address).
+        /// Restricted to SuperAdmin and Admin users.
+        /// </summary>
+        [taskmanager.Api.Authorization.Attributes.Authorize(UserRole.SuperAdmin, UserRole.Admin)]
+        [HttpPut("{id}/details")]
+        public async Task<IActionResult> UpdateCompanyDetails(string id, [FromBody] CompanyUpdateDetailsDto dto, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                var authUser = HttpContext.Items["User"] as AuthUserDto;
+                var effectiveCompanyId = authUser?.Role == UserRole.SuperAdmin && !string.IsNullOrEmpty(id)
+                    ? id
+                    : (!string.IsNullOrEmpty(loggingProperties.CompanyId) ? loggingProperties.CompanyId : id);
+
+                LoggingHelper.LogRequestReceived(loggingProperties, new { effectiveCompanyId, dto.CompanyName, dto.CompanyEmail }, _logger, nameof(UpdateCompanyDetails), watch);
+
+                if (string.IsNullOrEmpty(effectiveCompanyId))
+                {
+                    throw AppException.BadRequest("Company ID is required or not associated with the user.");
+                }
+
+                var company = await _companyService.UpdateCompanyDetailsAsync(loggingProperties, effectiveCompanyId, dto, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.CompanyUpdateSuccess;
+                response.Data = company;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(UpdateCompanyDetails), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(UpdateCompanyDetails), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(UpdateCompanyDetails), watch);
             }
 
             return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });

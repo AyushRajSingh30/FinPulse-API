@@ -37,6 +37,11 @@ namespace taskmanager.Application.Interfaces.Repositories
         Task<Users?> GetPrimaryUserByCompanyIdAsync(LoggingProperties loggingProperties, string companyId, CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Asynchronously retrieves user and company details using a MongoDB aggregation pipeline based on filter criteria.
+        /// </summary>
+        Task<UserCompanyDetailsDto?> GetUserCompanyDetailsAsync(LoggingProperties loggingProperties, UserCompanyFilterDto filter, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Asynchronously retrieves all users associated with a company.
         /// </summary>
         Task<List<Users>> GetUsersByCompanyIdAsync(LoggingProperties loggingProperties, string companyId, CancellationToken cancellationToken = default);
