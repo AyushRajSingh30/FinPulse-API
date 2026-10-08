@@ -6,6 +6,7 @@ using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Application.Interfaces.Repositories;
 using taskmanager.Application.Interfaces.Services;
 using taskmanager.Application.Logging;
+using taskmanager.Domain.Common;
 using taskmanager.Domain.Entities;
 using taskmanager.Domain.Exceptions;
 
@@ -19,6 +20,7 @@ namespace taskmanager.Application.Services
         private readonly IMapper _mapper;
         private readonly ILogger _logger;
 
+        // 1. Constructors / Initialization
         public NotepadService(INotepadRepository notepadRepository, IMapper mapper, ILoggerProvider loggerProvider)
         {
             _notepadRepository = notepadRepository;
@@ -26,6 +28,42 @@ namespace taskmanager.Application.Services
             _logger = loggerProvider.GetLogger<NotepadService>();
         }
 
+        // 2. Creation
+        public async Task<NotepadNoteDto> CreateNoteAsync(LoggingProperties loggingProperties, CreateNotepadNoteDto dto, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(CreateNoteAsync), watch.ElapsedMilliseconds);
+
+                var activeCount = await _notepadRepository.GetActiveCountByUserAsync(loggingProperties, loggingProperties.UserID, cancellationToken);
+                if (activeCount >= 50)
+                {
+                    throw AppException.BadRequest(AppMessage.NotepadNoteLimitReached);
+                }
+
+                var note = new NotepadNote
+                {
+                    UserId = loggingProperties.UserID,
+                    Title = string.IsNullOrWhiteSpace(dto.Title) ? "Untitled.txt" : dto.Title.Trim(),
+                    Content = dto.Content ?? string.Empty,
+                    Order = dto.Order,
+                    CreatedBy = loggingProperties.UserID,
+                    ModifiedBy = loggingProperties.UserID,
+                    CreatedOn = DateTime.UtcNow,
+                    ModifiedOn = DateTime.UtcNow
+                };
+
+                var created = await _notepadRepository.CreateAsync(loggingProperties, note, cancellationToken);
+                return _mapper.Map<NotepadNoteDto>(created);
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(CreateNoteAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        // 3. Retrieval
         public async Task<List<NotepadNoteDto>> GetNotesAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
@@ -58,34 +96,7 @@ namespace taskmanager.Application.Services
             }
         }
 
-        public async Task<NotepadNoteDto> CreateNoteAsync(LoggingProperties loggingProperties, CreateNotepadNoteDto dto, CancellationToken cancellationToken = default)
-        {
-            var watch = Stopwatch.StartNew();
-            try
-            {
-                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(CreateNoteAsync), watch.ElapsedMilliseconds);
-
-                var note = new NotepadNote
-                {
-                    UserId = loggingProperties.UserID,
-                    Title = string.IsNullOrWhiteSpace(dto.Title) ? "Untitled.txt" : dto.Title.Trim(),
-                    Content = dto.Content ?? string.Empty,
-                    Order = dto.Order,
-                    CreatedBy = loggingProperties.UserID,
-                    ModifiedBy = loggingProperties.UserID,
-                    CreatedOn = DateTime.UtcNow,
-                    ModifiedOn = DateTime.UtcNow
-                };
-
-                var created = await _notepadRepository.CreateAsync(loggingProperties, note, cancellationToken);
-                return _mapper.Map<NotepadNoteDto>(created);
-            }
-            finally
-            {
-                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(CreateNoteAsync), watch.ElapsedMilliseconds);
-            }
-        }
-
+        // 4. Update
         public async Task<NotepadNoteDto> UpdateNoteAsync(LoggingProperties loggingProperties, string id, UpdateNotepadNoteDto dto, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();
@@ -96,7 +107,7 @@ namespace taskmanager.Application.Services
                 var note = await _notepadRepository.GetByIdAsync(loggingProperties, id, loggingProperties.UserID, cancellationToken);
                 if (note == null)
                 {
-                    throw AppException.NotFound("Note not found or you do not have permission to access it.");
+                    throw AppException.NotFound(AppMessage.NotepadNoteNotFound);
                 }
 
                 if (dto.Title != null)
@@ -126,6 +137,24 @@ namespace taskmanager.Application.Services
             }
         }
 
+        public async Task<bool> ReorderNotesAsync(LoggingProperties loggingProperties, ReorderNotepadNotesDto dto, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(ReorderNotesAsync), watch.ElapsedMilliseconds);
+
+                if (dto.Items == null || dto.Items.Count == 0) return true;
+
+                return await _notepadRepository.ReorderNotesAsync(loggingProperties, loggingProperties.UserID, dto.Items, cancellationToken);
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(ReorderNotesAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        // 5. Deletion
         public async Task<bool> DeleteNoteAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
         {
             var watch = Stopwatch.StartNew();

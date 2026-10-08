@@ -140,5 +140,15 @@ namespace taskmanager.Domain.Common
         public const string RolePermissionOutsideCompanyForbidden = "Cannot modify permissions for a user outside your company.";
         public const string RolePermissionAdminModifyForbidden = "Admins cannot modify permissions of other Admins or SuperAdmins.";
         public const string ActionPermissionForbidden = "You do not have permission to perform this action.";
+
+        // Notepad messages
+        public const string NotepadNotesFetchSuccess = "Notepad notes retrieved successfully.";
+        public const string NotepadNoteFetchSuccess = "Note retrieved successfully.";
+        public const string NotepadNoteCreateSuccess = "Note created successfully.";
+        public const string NotepadNoteUpdateSuccess = "Note saved successfully.";
+        public const string NotepadNoteDeleteSuccess = "Note deleted successfully.";
+        public const string NotepadNotesReorderSuccess = "Notes reordered successfully.";
+        public const string NotepadNoteNotFound = "Note not found or you do not have permission to access it.";
+        public const string NotepadNoteLimitReached = "You have reached the maximum limit of 50 active notepad tabs. Please close or delete existing notes before creating new ones.";
     }
 }

@@ -8,6 +8,7 @@ using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Application.Interfaces.Services;
 using taskmanager.Application.Logging;
+using taskmanager.Domain.Common;
 using taskmanager.Domain.Exceptions;
 
 namespace taskmanager.Api.Controllers
@@ -24,12 +25,51 @@ namespace taskmanager.Api.Controllers
         private readonly INotepadService _notepadService;
         private readonly ILogger _logger;
 
+        // 1. Constructors / Initialization
         public NotepadController(ILoggerProvider loggerHelper, INotepadService notepadService)
         {
             _notepadService = notepadService;
             _logger = loggerHelper.GetLogger<NotepadController>();
         }
 
+        // 2. Creation
+        /// <summary>
+        /// Creates a new note tab.
+        /// </summary>
+        [HttpPost]
+        public async Task<IActionResult> CreateNote([FromBody] CreateNotepadNoteDto dto, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                LoggingHelper.LogRequestReceived(loggingProperties, new { dto.Title }, _logger, nameof(CreateNote), watch);
+
+                var note = await _notepadService.CreateNoteAsync(loggingProperties, dto, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.Created;
+                response.Message = AppMessage.NotepadNoteCreateSuccess;
+                response.Data = note;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(CreateNote), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(CreateNote), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(CreateNote), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        // 3. Retrieval
         /// <summary>
         /// Retrieves all notepad tabs/notes for the authenticated user.
         /// </summary>
@@ -47,7 +87,7 @@ namespace taskmanager.Api.Controllers
                 var notes = await _notepadService.GetNotesAsync(loggingProperties, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Notepad notes retrieved successfully.";
+                response.Message = AppMessage.NotepadNotesFetchSuccess;
                 response.Data = notes;
             }
             catch (AppException ex)
@@ -83,11 +123,11 @@ namespace taskmanager.Api.Controllers
                 var note = await _notepadService.GetNoteByIdAsync(loggingProperties, id, cancellationToken);
                 if (note == null)
                 {
-                    throw AppException.NotFound("Note not found.");
+                    throw AppException.NotFound(AppMessage.NotepadNoteNotFound);
                 }
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Note retrieved successfully.";
+                response.Message = AppMessage.NotepadNoteFetchSuccess;
                 response.Data = note;
             }
             catch (AppException ex)
@@ -106,42 +146,7 @@ namespace taskmanager.Api.Controllers
             return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
         }
 
-        /// <summary>
-        /// Creates a new note tab.
-        /// </summary>
-        [HttpPost]
-        public async Task<IActionResult> CreateNote([FromBody] CreateNotepadNoteDto dto, CancellationToken cancellationToken)
-        {
-            var watch = Stopwatch.StartNew();
-            var loggingProperties = InitializeLoggingProperties();
-            var response = new ResponseDto();
-
-            try
-            {
-                LoggingHelper.LogRequestReceived(loggingProperties, new { dto.Title }, _logger, nameof(CreateNote), watch);
-
-                var note = await _notepadService.CreateNoteAsync(loggingProperties, dto, cancellationToken);
-
-                response.StatusCode = (int)HttpStatusCode.Created;
-                response.Message = "Note created successfully.";
-                response.Data = note;
-            }
-            catch (AppException ex)
-            {
-                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(CreateNote), _logger);
-            }
-            catch (Exception ex)
-            {
-                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(CreateNote), _logger);
-            }
-            finally
-            {
-                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(CreateNote), watch);
-            }
-
-            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
-        }
-
+        // 4. Update
         /// <summary>
         /// Updates an existing note tab (auto-save, title rename, sequence order).
         /// </summary>
@@ -159,7 +164,7 @@ namespace taskmanager.Api.Controllers
                 var note = await _notepadService.UpdateNoteAsync(loggingProperties, id, dto, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Note saved successfully.";
+                response.Message = AppMessage.NotepadNoteUpdateSuccess;
                 response.Data = note;
             }
             catch (AppException ex)
@@ -179,6 +184,43 @@ namespace taskmanager.Api.Controllers
         }
 
         /// <summary>
+        /// Updates the display sequence order of notes.
+        /// </summary>
+        [HttpPut("reorder")]
+        public async Task<IActionResult> ReorderNotes([FromBody] ReorderNotepadNotesDto dto, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                LoggingHelper.LogRequestReceived(loggingProperties, new { Count = dto?.Items?.Count }, _logger, nameof(ReorderNotes), watch);
+
+                var success = await _notepadService.ReorderNotesAsync(loggingProperties, dto ?? new ReorderNotepadNotesDto(), cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.NotepadNotesReorderSuccess;
+                response.Data = success;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(ReorderNotes), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(ReorderNotes), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(ReorderNotes), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        // 5. Deletion
+        /// <summary>
         /// Deletes a note tab by ID.
         /// </summary>
         [HttpDelete("{id}")]
@@ -195,7 +237,7 @@ namespace taskmanager.Api.Controllers
                 var success = await _notepadService.DeleteNoteAsync(loggingProperties, id, cancellationToken);
 
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Note deleted successfully.";
+                response.Message = AppMessage.NotepadNoteDeleteSuccess;
                 response.Data = success;
             }
             catch (AppException ex)
