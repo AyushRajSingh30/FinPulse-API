@@ -131,10 +131,7 @@ namespace taskmanager.Infrastructure.Repositories
 
         public async Task<FinanceTransaction?> GetTransactionByIdAsync(LoggingProperties loggingProperties, string id, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<FinanceTransaction>.Filter.And(
-                Builders<FinanceTransaction>.Filter.Eq(t => t.Id, id),
-                Builders<FinanceTransaction>.Filter.Eq(t => t.UserId, userId)
-            );
+            var filter = Filter.Finance.BuildTransactionByIdFilter(id, userId);
             return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
         }
 
@@ -149,53 +146,7 @@ namespace taskmanager.Infrastructure.Repositories
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetTransactionsPagedAsync), watch.ElapsedMilliseconds);
 
-                var filterBuilder = Builders<FinanceTransaction>.Filter;
-                var filters = new List<FilterDefinition<FinanceTransaction>>
-                {
-                    filterBuilder.Eq(t => t.UserId, userId)
-                };
-
-                if (filter.StartDate.HasValue)
-                {
-                    filters.Add(filterBuilder.Gte(t => t.TransactionDate, filter.StartDate.Value));
-                }
-
-                if (filter.EndDate.HasValue)
-                {
-                    filters.Add(filterBuilder.Lte(t => t.TransactionDate, filter.EndDate.Value));
-                }
-
-                if (filter.TransactionType.HasValue)
-                {
-                    filters.Add(filterBuilder.Eq(t => t.TransactionType, filter.TransactionType.Value));
-                }
-
-                if (!string.IsNullOrWhiteSpace(filter.Category))
-                {
-                    filters.Add(filterBuilder.Eq(t => t.Category, filter.Category));
-                }
-
-                if (filter.PaymentMethod.HasValue)
-                {
-                    filters.Add(filterBuilder.Eq(t => t.PaymentMethod, filter.PaymentMethod.Value));
-                }
-
-                if (!string.IsNullOrWhiteSpace(filter.CreditCardId))
-                {
-                    filters.Add(filterBuilder.Eq(t => t.CreditCardId, filter.CreditCardId));
-                }
-
-                if (!string.IsNullOrWhiteSpace(filter.SearchQuery))
-                {
-                    var regex = new BsonRegularExpression(Regex.Escape(filter.SearchQuery.Trim()), "i");
-                    filters.Add(filterBuilder.Or(
-                        filterBuilder.Regex(t => t.Description, regex),
-                        filterBuilder.Regex(t => t.Category, regex),
-                        filterBuilder.Regex(t => t.SubCategory, regex)
-                    ));
-                }
-
-                var combinedFilter = filterBuilder.And(filters);
+                var combinedFilter = Filter.Finance.BuildTransactionsPagedFilter(userId, filter);
                 var totalCount = await Collection.CountDocumentsAsync(combinedFilter, cancellationToken: cancellationToken);
 
                 var sort = filter.SortBy switch
@@ -226,35 +177,21 @@ namespace taskmanager.Infrastructure.Repositories
 
         public async Task<FinanceTransaction?> UpdateTransactionAsync(LoggingProperties loggingProperties, FinanceTransaction transaction, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<FinanceTransaction>.Filter.And(
-                Builders<FinanceTransaction>.Filter.Eq(t => t.Id, transaction.Id),
-                Builders<FinanceTransaction>.Filter.Eq(t => t.UserId, transaction.UserId)
-            );
-
+            var filter = Filter.Finance.BuildTransactionByIdFilter(transaction.Id, transaction.UserId);
             var result = await Collection.ReplaceOneAsync(filter, transaction, cancellationToken: cancellationToken);
             return result.ModifiedCount > 0 ? transaction : null;
         }
 
         public async Task<bool> DeleteTransactionAsync(LoggingProperties loggingProperties, string id, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<FinanceTransaction>.Filter.And(
-                Builders<FinanceTransaction>.Filter.Eq(t => t.Id, id),
-                Builders<FinanceTransaction>.Filter.Eq(t => t.UserId, userId)
-            );
-
+            var filter = Filter.Finance.BuildTransactionByIdFilter(id, userId);
             var result = await Collection.DeleteOneAsync(filter, cancellationToken);
             return result.DeletedCount > 0;
         }
 
         public async Task<List<FinanceTransaction>> GetAllTransactionsForExportAsync(LoggingProperties loggingProperties, string userId, DateTime startDate, DateTime endDate, CancellationToken cancellationToken = default)
         {
-            var filterBuilder = Builders<FinanceTransaction>.Filter;
-            var filter = filterBuilder.And(
-                filterBuilder.Eq(t => t.UserId, userId),
-                filterBuilder.Gte(t => t.TransactionDate, startDate),
-                filterBuilder.Lte(t => t.TransactionDate, endDate)
-            );
-
+            var filter = Filter.Finance.BuildTransactionDateRangeFilter(userId, startDate, endDate);
             return await Collection.Find(filter)
                 .SortByDescending(t => t.TransactionDate)
                 .ToListAsync(cancellationToken);
@@ -272,35 +209,26 @@ namespace taskmanager.Infrastructure.Repositories
 
         public async Task<CreditCard?> GetCreditCardByIdAsync(LoggingProperties loggingProperties, string id, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<CreditCard>.Filter.And(
-                Builders<CreditCard>.Filter.Eq(c => c.Id, id),
-                Builders<CreditCard>.Filter.Eq(c => c.UserId, userId)
-            );
+            var filter = Filter.Finance.BuildCreditCardByIdFilter(id, userId);
             return await _creditCardsCollection.Find(filter).FirstOrDefaultAsync(cancellationToken);
         }
 
         public async Task<List<CreditCard>> GetCreditCardsByUserIdAsync(LoggingProperties loggingProperties, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<CreditCard>.Filter.Eq(c => c.UserId, userId);
+            var filter = Filter.Finance.BuildCreditCardByUserIdFilter(userId);
             return await _creditCardsCollection.Find(filter).SortBy(c => c.CardName).ToListAsync(cancellationToken);
         }
 
         public async Task<CreditCard?> UpdateCreditCardAsync(LoggingProperties loggingProperties, CreditCard card, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<CreditCard>.Filter.And(
-                Builders<CreditCard>.Filter.Eq(c => c.Id, card.Id),
-                Builders<CreditCard>.Filter.Eq(c => c.UserId, card.UserId)
-            );
+            var filter = Filter.Finance.BuildCreditCardByIdFilter(card.Id, card.UserId);
             var result = await _creditCardsCollection.ReplaceOneAsync(filter, card, cancellationToken: cancellationToken);
             return result.ModifiedCount > 0 ? card : null;
         }
 
         public async Task<bool> DeleteCreditCardAsync(LoggingProperties loggingProperties, string id, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<CreditCard>.Filter.And(
-                Builders<CreditCard>.Filter.Eq(c => c.Id, id),
-                Builders<CreditCard>.Filter.Eq(c => c.UserId, userId)
-            );
+            var filter = Filter.Finance.BuildCreditCardByIdFilter(id, userId);
             var result = await _creditCardsCollection.DeleteOneAsync(filter, cancellationToken);
             return result.DeletedCount > 0;
         }
@@ -308,17 +236,8 @@ namespace taskmanager.Infrastructure.Repositories
         public async Task<decimal> GetCreditCardOutstandingAsync(LoggingProperties loggingProperties, string cardId, string userId, CancellationToken cancellationToken = default)
         {
             // Outstanding = Total expenses/investments charged to credit card - Total credit card payments made to this card
-            var chargesFilter = Builders<FinanceTransaction>.Filter.And(
-                Builders<FinanceTransaction>.Filter.Eq(t => t.UserId, userId),
-                Builders<FinanceTransaction>.Filter.Eq(t => t.CreditCardId, cardId),
-                Builders<FinanceTransaction>.Filter.In(t => t.TransactionType, new[] { FinanceTransactionType.Expense, FinanceTransactionType.Investment })
-            );
-
-            var paymentsFilter = Builders<FinanceTransaction>.Filter.And(
-                Builders<FinanceTransaction>.Filter.Eq(t => t.UserId, userId),
-                Builders<FinanceTransaction>.Filter.Eq(t => t.CreditCardId, cardId),
-                Builders<FinanceTransaction>.Filter.Eq(t => t.TransactionType, FinanceTransactionType.CreditCardPayment)
-            );
+            var chargesFilter = Filter.Finance.BuildCreditCardChargesFilter(userId, cardId);
+            var paymentsFilter = Filter.Finance.BuildCreditCardPaymentsFilter(userId, cardId);
 
             var chargesList = await Collection.Find(chargesFilter).Project(t => t.Amount).ToListAsync(cancellationToken);
             var paymentsList = await Collection.Find(paymentsFilter).Project(t => t.Amount).ToListAsync(cancellationToken);
@@ -335,11 +254,7 @@ namespace taskmanager.Infrastructure.Repositories
 
         public async Task<List<FinanceCategory>> GetCategoriesAsync(LoggingProperties loggingProperties, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<FinanceCategory>.Filter.Or(
-                Builders<FinanceCategory>.Filter.Eq(c => c.UserId, userId),
-                Builders<FinanceCategory>.Filter.Eq(c => c.UserId, null),
-                Builders<FinanceCategory>.Filter.Eq(c => c.UserId, string.Empty)
-            );
+            var filter = Filter.Finance.BuildCategoriesFilter(userId);
 
             var categories = await _categoriesCollection.Find(filter).SortBy(c => c.Name).ToListAsync(cancellationToken);
             if (!categories.Any())
@@ -367,11 +282,7 @@ namespace taskmanager.Infrastructure.Repositories
 
         public async Task<bool> DeleteCategoryAsync(LoggingProperties loggingProperties, string id, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<FinanceCategory>.Filter.And(
-                Builders<FinanceCategory>.Filter.Eq(c => c.Id, id),
-                Builders<FinanceCategory>.Filter.Eq(c => c.UserId, userId),
-                Builders<FinanceCategory>.Filter.Eq(c => c.IsCustom, true)
-            );
+            var filter = Filter.Finance.BuildCategoryDeleteFilter(id, userId);
             var result = await _categoriesCollection.DeleteOneAsync(filter, cancellationToken);
             return result.DeletedCount > 0;
         }
@@ -433,31 +344,13 @@ namespace taskmanager.Infrastructure.Repositories
 
         public async Task<List<FinanceBudget>> GetBudgetsAsync(LoggingProperties loggingProperties, string userId, int month, int year, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<FinanceBudget>.Filter.And(
-                Builders<FinanceBudget>.Filter.Eq(b => b.UserId, userId),
-                Builders<FinanceBudget>.Filter.Or(
-                    Builders<FinanceBudget>.Filter.And(
-                        Builders<FinanceBudget>.Filter.Eq(b => b.Month, month),
-                        Builders<FinanceBudget>.Filter.Eq(b => b.Year, year)
-                    ),
-                    Builders<FinanceBudget>.Filter.And(
-                        Builders<FinanceBudget>.Filter.Eq(b => b.Month, 0),
-                        Builders<FinanceBudget>.Filter.Eq(b => b.Year, 0)
-                    )
-                )
-            );
-
+            var filter = Filter.Finance.BuildBudgetsFilter(userId, month, year);
             return await _budgetsCollection.Find(filter).ToListAsync(cancellationToken);
         }
 
         public async Task<FinanceBudget> CreateOrUpdateBudgetAsync(LoggingProperties loggingProperties, FinanceBudget budget, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<FinanceBudget>.Filter.And(
-                Builders<FinanceBudget>.Filter.Eq(b => b.UserId, budget.UserId),
-                Builders<FinanceBudget>.Filter.Eq(b => b.Category, budget.Category),
-                Builders<FinanceBudget>.Filter.Eq(b => b.Month, budget.Month),
-                Builders<FinanceBudget>.Filter.Eq(b => b.Year, budget.Year)
-            );
+            var filter = Filter.Finance.BuildBudgetLookupFilter(budget.UserId, budget.Category, budget.Month, budget.Year);
 
             var existing = await _budgetsCollection.Find(filter).FirstOrDefaultAsync(cancellationToken);
             if (existing != null)
@@ -477,10 +370,7 @@ namespace taskmanager.Infrastructure.Repositories
 
         public async Task<bool> DeleteBudgetAsync(LoggingProperties loggingProperties, string id, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<FinanceBudget>.Filter.And(
-                Builders<FinanceBudget>.Filter.Eq(b => b.Id, id),
-                Builders<FinanceBudget>.Filter.Eq(b => b.UserId, userId)
-            );
+            var filter = Filter.Finance.BuildBudgetByIdFilter(id, userId);
             var result = await _budgetsCollection.DeleteOneAsync(filter, cancellationToken);
             return result.DeletedCount > 0;
         }
@@ -491,7 +381,7 @@ namespace taskmanager.Infrastructure.Repositories
 
         public async Task<List<RecurringTransaction>> GetRecurringAsync(LoggingProperties loggingProperties, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<RecurringTransaction>.Filter.Eq(r => r.UserId, userId);
+            var filter = Filter.Finance.BuildRecurringFilter(userId);
             return await _recurringCollection.Find(filter).ToListAsync(cancellationToken);
         }
 
@@ -503,10 +393,7 @@ namespace taskmanager.Infrastructure.Repositories
 
         public async Task<bool> DeleteRecurringAsync(LoggingProperties loggingProperties, string id, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<RecurringTransaction>.Filter.And(
-                Builders<RecurringTransaction>.Filter.Eq(r => r.Id, id),
-                Builders<RecurringTransaction>.Filter.Eq(r => r.UserId, userId)
-            );
+            var filter = Filter.Finance.BuildRecurringByIdFilter(id, userId);
             var result = await _recurringCollection.DeleteOneAsync(filter, cancellationToken);
             return result.DeletedCount > 0;
         }
@@ -522,13 +409,7 @@ namespace taskmanager.Infrastructure.Repositories
             DateTime endDate,
             CancellationToken cancellationToken = default)
         {
-            var filterBuilder = Builders<FinanceTransaction>.Filter;
-            var filter = filterBuilder.And(
-                filterBuilder.Eq(t => t.UserId, userId),
-                filterBuilder.Gte(t => t.TransactionDate, startDate),
-                filterBuilder.Lte(t => t.TransactionDate, endDate)
-            );
-
+            var filter = Filter.Finance.BuildTransactionDateRangeFilter(userId, startDate, endDate);
             var transactions = await Collection.Find(filter).ToListAsync(cancellationToken);
 
             decimal income = 0;
@@ -569,25 +450,8 @@ namespace taskmanager.Infrastructure.Repositories
             FinanceTransactionType? type = null,
             CancellationToken cancellationToken = default)
         {
-            var filterBuilder = Builders<FinanceTransaction>.Filter;
-            var filterList = new List<FilterDefinition<FinanceTransaction>>
-            {
-                filterBuilder.Eq(t => t.UserId, userId),
-                filterBuilder.Gte(t => t.TransactionDate, startDate),
-                filterBuilder.Lte(t => t.TransactionDate, endDate)
-            };
-
-            if (type.HasValue)
-            {
-                filterList.Add(filterBuilder.Eq(t => t.TransactionType, type.Value));
-            }
-            else
-            {
-                // Default to Expense
-                filterList.Add(filterBuilder.Eq(t => t.TransactionType, FinanceTransactionType.Expense));
-            }
-
-            var transactions = await Collection.Find(filterBuilder.And(filterList)).ToListAsync(cancellationToken);
+            var filter = Filter.Finance.BuildCategoryBreakdownFilter(userId, startDate, endDate, type);
+            var transactions = await Collection.Find(filter).ToListAsync(cancellationToken);
 
             var totalAmount = transactions.Sum(t => t.Amount);
 
@@ -629,14 +493,7 @@ namespace taskmanager.Infrastructure.Repositories
             DateTime endDate,
             CancellationToken cancellationToken = default)
         {
-            var filterBuilder = Builders<FinanceTransaction>.Filter;
-            var filter = filterBuilder.And(
-                filterBuilder.Eq(t => t.UserId, userId),
-                filterBuilder.Eq(t => t.TransactionType, FinanceTransactionType.Expense),
-                filterBuilder.Gte(t => t.TransactionDate, startDate),
-                filterBuilder.Lte(t => t.TransactionDate, endDate)
-            );
-
+            var filter = Filter.Finance.BuildPaymentMethodBreakdownFilter(userId, startDate, endDate);
             var transactions = await Collection.Find(filter).ToListAsync(cancellationToken);
             var totalExpense = transactions.Sum(t => t.Amount);
 
@@ -673,13 +530,7 @@ namespace taskmanager.Infrastructure.Repositories
             var startDate = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             var endDate = new DateTime(year, 12, 31, 23, 59, 59, DateTimeKind.Utc);
 
-            var filterBuilder = Builders<FinanceTransaction>.Filter;
-            var filter = filterBuilder.And(
-                filterBuilder.Eq(t => t.UserId, userId),
-                filterBuilder.Gte(t => t.TransactionDate, startDate),
-                filterBuilder.Lte(t => t.TransactionDate, endDate)
-            );
-
+            var filter = Filter.Finance.BuildTransactionDateRangeFilter(userId, startDate, endDate);
             var transactions = await Collection.Find(filter).ToListAsync(cancellationToken);
 
             var months = new List<MonthTrendItem>();
@@ -709,13 +560,7 @@ namespace taskmanager.Infrastructure.Repositories
 
         public async Task<List<DailyTrendItem>> GetDailyTrendAsync(LoggingProperties loggingProperties, string userId, DateTime startDate, DateTime endDate, CancellationToken cancellationToken = default)
         {
-            var filterBuilder = Builders<FinanceTransaction>.Filter;
-            var filter = filterBuilder.And(
-                filterBuilder.Eq(t => t.UserId, userId),
-                filterBuilder.Gte(t => t.TransactionDate, startDate),
-                filterBuilder.Lte(t => t.TransactionDate, endDate)
-            );
-
+            var filter = Filter.Finance.BuildTransactionDateRangeFilter(userId, startDate, endDate);
             var transactions = await Collection.Find(filter).ToListAsync(cancellationToken);
 
             var days = (endDate.Date - startDate.Date).Days + 1;
@@ -739,15 +584,7 @@ namespace taskmanager.Infrastructure.Repositories
 
         public async Task<decimal> GetCategorySpentAsync(LoggingProperties loggingProperties, string userId, string category, DateTime startDate, DateTime endDate, CancellationToken cancellationToken = default)
         {
-            var filterBuilder = Builders<FinanceTransaction>.Filter;
-            var filter = filterBuilder.And(
-                filterBuilder.Eq(t => t.UserId, userId),
-                filterBuilder.Eq(t => t.Category, category),
-                filterBuilder.Eq(t => t.TransactionType, FinanceTransactionType.Expense),
-                filterBuilder.Gte(t => t.TransactionDate, startDate),
-                filterBuilder.Lte(t => t.TransactionDate, endDate)
-            );
-
+            var filter = Filter.Finance.BuildCategorySpentFilter(userId, category, startDate, endDate);
             var txs = await Collection.Find(filter).Project(t => t.Amount).ToListAsync(cancellationToken);
             return txs.Sum();
         }

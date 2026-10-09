@@ -7,6 +7,7 @@ using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Application.Interfaces.Repositories;
 using taskmanager.Application.Interfaces.Services;
 using taskmanager.Application.Logging;
+using taskmanager.Domain.Common;
 using taskmanager.Domain.Entities;
 using taskmanager.Domain.Enums;
 using taskmanager.Domain.Exceptions;
@@ -45,17 +46,17 @@ namespace taskmanager.Application.Services
 
                 if (string.IsNullOrWhiteSpace(loggingProperties.UserID))
                 {
-                    throw AppException.Unauthorized("User identity is required.");
+                    throw AppException.Unauthorized(AppMessage.UserIdentityRequired);
                 }
 
                 if (dto.Amount <= 0)
                 {
-                    throw AppException.BadRequest("Amount must be greater than 0.");
+                    throw AppException.BadRequest(AppMessage.AmountMustBePositive);
                 }
 
                 if (dto.PaymentMethod == PaymentMethod.CreditCard && string.IsNullOrWhiteSpace(dto.CreditCardId))
                 {
-                    throw AppException.BadRequest("Credit Card must be selected when Payment Method is Credit Card.");
+                    throw AppException.BadRequest(AppMessage.CreditCardRequiredForPaymentMethod);
                 }
 
                 // If CreditCardId is given, verify ownership
@@ -65,7 +66,7 @@ namespace taskmanager.Application.Services
                     var card = await _financeRepository.GetCreditCardByIdAsync(loggingProperties, dto.CreditCardId, loggingProperties.UserID, cancellationToken);
                     if (card == null)
                     {
-                        throw AppException.NotFound("Selected credit card not found.");
+                        throw AppException.NotFound(AppMessage.SelectedCreditCardNotFound);
                     }
                     creditCardName = $"{card.BankName} - {card.CardName}";
                 }
@@ -98,7 +99,7 @@ namespace taskmanager.Application.Services
             var tx = await _financeRepository.GetTransactionByIdAsync(loggingProperties, id, loggingProperties.UserID, cancellationToken);
             if (tx == null)
             {
-                throw AppException.NotFound($"Transaction with ID '{id}' not found.");
+                throw AppException.NotFound(string.Format(AppMessage.TransactionNotFoundFormat, id));
             }
 
             var response = _mapper.Map<FinanceTransactionResponseDto>(tx);
@@ -151,12 +152,12 @@ namespace taskmanager.Application.Services
             var existing = await _financeRepository.GetTransactionByIdAsync(loggingProperties, id, loggingProperties.UserID, cancellationToken);
             if (existing == null)
             {
-                throw AppException.NotFound($"Transaction with ID '{id}' not found.");
+                throw AppException.NotFound(string.Format(AppMessage.TransactionNotFoundFormat, id));
             }
 
             if (dto.PaymentMethod == PaymentMethod.CreditCard && string.IsNullOrWhiteSpace(dto.CreditCardId))
             {
-                throw AppException.BadRequest("Credit Card must be selected when Payment Method is Credit Card.");
+                throw AppException.BadRequest(AppMessage.CreditCardRequiredForPaymentMethod);
             }
 
             string? creditCardName = null;
@@ -165,7 +166,7 @@ namespace taskmanager.Application.Services
                 var card = await _financeRepository.GetCreditCardByIdAsync(loggingProperties, dto.CreditCardId, loggingProperties.UserID, cancellationToken);
                 if (card == null)
                 {
-                    throw AppException.NotFound("Selected credit card not found.");
+                    throw AppException.NotFound(AppMessage.SelectedCreditCardNotFound);
                 }
                 creditCardName = $"{card.BankName} - {card.CardName}";
             }
@@ -198,7 +199,7 @@ namespace taskmanager.Application.Services
             var deleted = await _financeRepository.DeleteTransactionAsync(loggingProperties, id, loggingProperties.UserID, cancellationToken);
             if (!deleted)
             {
-                throw AppException.NotFound($"Transaction with ID '{id}' not found.");
+                throw AppException.NotFound(string.Format(AppMessage.TransactionNotFoundFormat, id));
             }
             return true;
         }
@@ -283,7 +284,7 @@ namespace taskmanager.Application.Services
             var card = await _financeRepository.GetCreditCardByIdAsync(loggingProperties, id, loggingProperties.UserID, cancellationToken);
             if (card == null)
             {
-                throw AppException.NotFound($"Credit card with ID '{id}' not found.");
+                throw AppException.NotFound(string.Format(AppMessage.CreditCardNotFoundFormat, id));
             }
 
             var outstanding = await _financeRepository.GetCreditCardOutstandingAsync(loggingProperties, card.Id, loggingProperties.UserID, cancellationToken);
@@ -307,7 +308,7 @@ namespace taskmanager.Application.Services
             var card = await _financeRepository.GetCreditCardByIdAsync(loggingProperties, id, loggingProperties.UserID, cancellationToken);
             if (card == null)
             {
-                throw AppException.NotFound($"Credit card with ID '{id}' not found.");
+                throw AppException.NotFound(string.Format(AppMessage.CreditCardNotFoundFormat, id));
             }
 
             card.CardName = dto.CardName;
@@ -332,7 +333,7 @@ namespace taskmanager.Application.Services
             var deleted = await _financeRepository.DeleteCreditCardAsync(loggingProperties, id, loggingProperties.UserID, cancellationToken);
             if (!deleted)
             {
-                throw AppException.NotFound($"Credit card with ID '{id}' not found.");
+                throw AppException.NotFound(string.Format(AppMessage.CreditCardNotFoundFormat, id));
             }
             return true;
         }
@@ -374,7 +375,7 @@ namespace taskmanager.Application.Services
             var deleted = await _financeRepository.DeleteCategoryAsync(loggingProperties, id, loggingProperties.UserID, cancellationToken);
             if (!deleted)
             {
-                throw AppException.NotFound("Custom category not found or is a default category.");
+                throw AppException.NotFound(AppMessage.CustomCategoryNotFound);
             }
             return true;
         }
@@ -467,7 +468,7 @@ namespace taskmanager.Application.Services
             var deleted = await _financeRepository.DeleteBudgetAsync(loggingProperties, id, loggingProperties.UserID, cancellationToken);
             if (!deleted)
             {
-                throw AppException.NotFound($"Budget with ID '{id}' not found.");
+                throw AppException.NotFound(string.Format(AppMessage.BudgetNotFoundFormat, id));
             }
             return true;
         }
@@ -508,7 +509,7 @@ namespace taskmanager.Application.Services
             var deleted = await _financeRepository.DeleteRecurringAsync(loggingProperties, id, loggingProperties.UserID, cancellationToken);
             if (!deleted)
             {
-                throw AppException.NotFound($"Recurring rule with ID '{id}' not found.");
+                throw AppException.NotFound(string.Format(AppMessage.RecurringTransactionNotFoundFormat, id));
             }
             return true;
         }

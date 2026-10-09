@@ -8,6 +8,7 @@ using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
 using taskmanager.Application.Interfaces.Services;
 using taskmanager.Application.Logging;
+using taskmanager.Domain.Common;
 using taskmanager.Domain.Exceptions;
 
 namespace taskmanager.Api.Controllers
@@ -45,7 +46,7 @@ namespace taskmanager.Api.Controllers
 
                 var result = await _financeService.CreateTransactionAsync(loggingProperties, dto, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.Created;
-                response.Message = "Transaction created successfully.";
+                response.Message = AppMessage.TransactionCreateSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -77,7 +78,7 @@ namespace taskmanager.Api.Controllers
 
                 var result = await _financeService.GetTransactionsPagedAsync(loggingProperties, filter, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Transactions retrieved successfully.";
+                response.Message = AppMessage.TransactionsFetchSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -109,7 +110,7 @@ namespace taskmanager.Api.Controllers
 
                 var result = await _financeService.GetTransactionByIdAsync(loggingProperties, id, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Transaction retrieved successfully.";
+                response.Message = AppMessage.TransactionFetchSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -141,7 +142,7 @@ namespace taskmanager.Api.Controllers
 
                 var result = await _financeService.UpdateTransactionAsync(loggingProperties, id, dto, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Transaction updated successfully.";
+                response.Message = AppMessage.TransactionUpdateSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -173,7 +174,7 @@ namespace taskmanager.Api.Controllers
 
                 await _financeService.DeleteTransactionAsync(loggingProperties, id, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Transaction deleted successfully.";
+                response.Message = AppMessage.TransactionDeleteSuccess;
             }
             catch (AppException ex)
             {
@@ -215,7 +216,7 @@ namespace taskmanager.Api.Controllers
             {
                 var result = await _financeService.GetCreditCardsAsync(loggingProperties, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Credit cards retrieved successfully.";
+                response.Message = AppMessage.CreditCardsFetchSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -245,7 +246,7 @@ namespace taskmanager.Api.Controllers
             {
                 var result = await _financeService.CreateCreditCardAsync(loggingProperties, dto, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.Created;
-                response.Message = "Credit card created successfully.";
+                response.Message = AppMessage.CreditCardCreateSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -275,7 +276,7 @@ namespace taskmanager.Api.Controllers
             {
                 var result = await _financeService.GetCreditCardByIdAsync(loggingProperties, id, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Credit card retrieved successfully.";
+                response.Message = AppMessage.CreditCardFetchSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -305,7 +306,7 @@ namespace taskmanager.Api.Controllers
             {
                 var result = await _financeService.UpdateCreditCardAsync(loggingProperties, id, dto, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Credit card updated successfully.";
+                response.Message = AppMessage.CreditCardUpdateSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -335,7 +336,7 @@ namespace taskmanager.Api.Controllers
             {
                 await _financeService.DeleteCreditCardAsync(loggingProperties, id, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Credit card deleted successfully.";
+                response.Message = AppMessage.CreditCardDeleteSuccess;
             }
             catch (AppException ex)
             {
@@ -368,7 +369,7 @@ namespace taskmanager.Api.Controllers
             {
                 var result = await _financeService.GetCategoriesAsync(loggingProperties, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Categories retrieved successfully.";
+                response.Message = AppMessage.FinanceCategoriesFetchSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -398,7 +399,7 @@ namespace taskmanager.Api.Controllers
             {
                 var result = await _financeService.CreateCategoryAsync(loggingProperties, dto, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.Created;
-                response.Message = "Category created successfully.";
+                response.Message = AppMessage.FinanceCategoryCreateSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -428,7 +429,7 @@ namespace taskmanager.Api.Controllers
             {
                 await _financeService.DeleteCategoryAsync(loggingProperties, id, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Category deleted successfully.";
+                response.Message = AppMessage.FinanceCategoryDeleteSuccess;
             }
             catch (AppException ex)
             {
@@ -461,7 +462,7 @@ namespace taskmanager.Api.Controllers
             {
                 var result = await _financeService.GetBudgetsAsync(loggingProperties, month, year, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Budgets retrieved successfully.";
+                response.Message = AppMessage.BudgetsFetchSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -491,7 +492,7 @@ namespace taskmanager.Api.Controllers
             {
                 var result = await _financeService.SetBudgetAsync(loggingProperties, dto, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Budget saved successfully.";
+                response.Message = AppMessage.BudgetSaveSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -521,7 +522,7 @@ namespace taskmanager.Api.Controllers
             {
                 await _financeService.DeleteBudgetAsync(loggingProperties, id, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Budget deleted successfully.";
+                response.Message = AppMessage.BudgetDeleteSuccess;
             }
             catch (AppException ex)
             {
@@ -554,7 +555,7 @@ namespace taskmanager.Api.Controllers
             {
                 var result = await _financeService.GetRecurringTransactionsAsync(loggingProperties, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Recurring transactions retrieved successfully.";
+                response.Message = AppMessage.RecurringTransactionsFetchSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -584,7 +585,7 @@ namespace taskmanager.Api.Controllers
             {
                 var result = await _financeService.CreateRecurringTransactionAsync(loggingProperties, dto, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.Created;
-                response.Message = "Recurring transaction created successfully.";
+                response.Message = AppMessage.RecurringTransactionCreateSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -614,7 +615,7 @@ namespace taskmanager.Api.Controllers
             {
                 await _financeService.DeleteRecurringTransactionAsync(loggingProperties, id, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Recurring transaction deleted successfully.";
+                response.Message = AppMessage.RecurringTransactionDeleteSuccess;
             }
             catch (AppException ex)
             {
@@ -647,7 +648,7 @@ namespace taskmanager.Api.Controllers
             {
                 var result = await _financeService.GetDashboardAsync(loggingProperties, startDate, endDate, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Dashboard analytics retrieved successfully.";
+                response.Message = AppMessage.FinanceDashboardAnalyticsSuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -681,7 +682,7 @@ namespace taskmanager.Api.Controllers
 
                 var result = await _financeService.GetMonthlySummaryAsync(loggingProperties, targetMonth, targetYear, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Monthly summary retrieved successfully.";
+                response.Message = AppMessage.FinanceMonthlySummarySuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -712,7 +713,7 @@ namespace taskmanager.Api.Controllers
                 var targetYear = year ?? DateTime.UtcNow.Year;
                 var result = await _financeService.GetYearlySummaryAsync(loggingProperties, targetYear, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Yearly summary retrieved successfully.";
+                response.Message = AppMessage.FinanceYearlySummarySuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -742,7 +743,7 @@ namespace taskmanager.Api.Controllers
             {
                 var result = await _financeService.GetCategorySummaryAsync(loggingProperties, month, year, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Category summary retrieved successfully.";
+                response.Message = AppMessage.FinanceCategorySummarySuccess;
                 response.Data = result;
             }
             catch (AppException ex)
@@ -772,7 +773,7 @@ namespace taskmanager.Api.Controllers
             {
                 var result = await _financeService.GetPaymentMethodSummaryAsync(loggingProperties, month, year, cancellationToken);
                 response.StatusCode = (int)HttpStatusCode.OK;
-                response.Message = "Payment method summary retrieved successfully.";
+                response.Message = AppMessage.FinancePaymentMethodSummarySuccess;
                 response.Data = result;
             }
             catch (AppException ex)
