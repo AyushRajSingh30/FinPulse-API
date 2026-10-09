@@ -150,5 +150,42 @@ namespace taskmanager.Domain.Common
         public const string NotepadNotesReorderSuccess = "Notes reordered successfully.";
         public const string NotepadNoteNotFound = "Note not found or you do not have permission to access it.";
         public const string NotepadNoteLimitReached = "You have reached the maximum limit of 50 active notepad tabs. Please close or delete existing notes before creating new ones.";
+
+        // Finance messages
+        public const string TransactionCreateSuccess = "Transaction created successfully.";
+        public const string TransactionsFetchSuccess = "Transactions retrieved successfully.";
+        public const string TransactionFetchSuccess = "Transaction retrieved successfully.";
+        public const string TransactionUpdateSuccess = "Transaction updated successfully.";
+        public const string TransactionDeleteSuccess = "Transaction deleted successfully.";
+        public const string CreditCardsFetchSuccess = "Credit cards retrieved successfully.";
+        public const string CreditCardCreateSuccess = "Credit card created successfully.";
+        public const string CreditCardFetchSuccess = "Credit card retrieved successfully.";
+        public const string CreditCardUpdateSuccess = "Credit card updated successfully.";
+        public const string CreditCardDeleteSuccess = "Credit card deleted successfully.";
+        public const string FinanceCategoriesFetchSuccess = "Categories retrieved successfully.";
+        public const string FinanceCategoryCreateSuccess = "Category created successfully.";
+        public const string FinanceCategoryDeleteSuccess = "Category deleted successfully.";
+        public const string BudgetsFetchSuccess = "Budgets retrieved successfully.";
+        public const string BudgetSaveSuccess = "Budget saved successfully.";
+        public const string BudgetDeleteSuccess = "Budget deleted successfully.";
+        public const string RecurringTransactionsFetchSuccess = "Recurring transactions retrieved successfully.";
+        public const string RecurringTransactionCreateSuccess = "Recurring transaction created successfully.";
+        public const string RecurringTransactionDeleteSuccess = "Recurring transaction deleted successfully.";
+        public const string FinanceDashboardAnalyticsSuccess = "Dashboard analytics retrieved successfully.";
+        public const string FinanceMonthlySummarySuccess = "Monthly summary retrieved successfully.";
+        public const string FinanceYearlySummarySuccess = "Yearly summary retrieved successfully.";
+        public const string FinanceCategorySummarySuccess = "Category summary retrieved successfully.";
+        public const string FinancePaymentMethodSummarySuccess = "Payment method summary retrieved successfully.";
+
+        // Finance validation & exception format messages
+        public const string TransactionNotFoundFormat = "Transaction with ID '{0}' not found.";
+        public const string CreditCardNotFoundFormat = "Credit card with ID '{0}' not found.";
+        public const string BudgetNotFoundFormat = "Budget with ID '{0}' not found.";
+        public const string RecurringTransactionNotFoundFormat = "Recurring rule with ID '{0}' not found.";
+        public const string SelectedCreditCardNotFound = "Selected credit card not found.";
+        public const string CreditCardRequiredForPaymentMethod = "Credit Card must be selected when Payment Method is Credit Card.";
+        public const string AmountMustBePositive = "Amount must be greater than 0.";
+        public const string CustomCategoryNotFound = "Custom category not found or is a default category.";
+        public const string UserIdentityRequired = "User identity is required.";
     }
 }

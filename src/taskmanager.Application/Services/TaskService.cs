@@ -100,7 +100,7 @@ namespace taskmanager.Application.Services
                 var task = await _taskRepository.GetByIdAsync(loggingProperties, id, cancellationToken);
                 if (task == null)
                 {
-                    throw AppException.NotFound($"Task with ID {id} was not found.");
+                    throw AppException.NotFound(string.Format(AppMessage.TaskNotFoundFormat, id));
                 }
 
                 return task;
