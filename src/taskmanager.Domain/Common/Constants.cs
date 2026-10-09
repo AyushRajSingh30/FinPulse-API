@@ -40,6 +40,9 @@ namespace taskmanager.Domain.Common
             public const string FinanceCategories = "financeCategories";
             public const string FinanceBudgets = "financeBudgets";
             public const string RecurringTransactions = "recurringTransactions";
+
+            // MCP Collections
+            public const string McpAccessTokens = "mcpAccessTokens";
         }
 
         // JWT
