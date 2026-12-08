@@ -24,8 +24,10 @@ namespace taskmanager.Domain.Entities
         // Two Factor Authentication support
         public bool TwoFactorEnabled { get; set; } = false;
 
-        public AuthProvider AuthProvider { get; set; }    // Local, Google, Microsoft
-        public string? ProviderUserId { get; set; }       // Google sub or Microsoft oid
+        public AuthProvider AuthProvider { get; set; }    // Primary provider: Local, Google, Microsoft
+        public List<string> LinkedProviders { get; set; } = new();
+        public Dictionary<string, string> ExternalProviderIds { get; set; } = new();
+        public string? ProviderUserId { get; set; }       // Legacy/primary external sub or oid
         public string? ProfilePicture { get; set; }
         public string? PhoneCode { get; set; }
         public string? PhoneNumber { get; set; }

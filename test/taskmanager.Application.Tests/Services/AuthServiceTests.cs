@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
 using taskmanager.Application.DTOs.ResponseDto;
@@ -665,6 +665,64 @@ namespace taskmanager.Application.Tests.Services
             Assert.NotNull(createdUser);
             Assert.Equal("external-user-id", createdUser.CreatedBy);
             Assert.Equal("external-company-id", createdUser.CompanyId);
+            Assert.Contains(AuthProvider.Google.ToString(), createdUser.LinkedProviders);
+            Assert.Equal("sub456", createdUser.ExternalProviderIds[AuthProvider.Google.ToString()]);
+        }
+
+        [Fact]
+        public async Task SocialLoginAsync_ExistingLocalUser_LinksGoogleWithoutOverwritingAuthProvider()
+        {
+            // Arrange
+            var loggingProperties = new LoggingProperties();
+            var dto = new SocialLoginRequestDto { Provider = AuthProvider.Google, IdToken = "google-token" };
+            var userInfo = new SocialUserInfo
+            {
+                Email = "local@test.com",
+                Name = "Local User",
+                ProviderUserId = "sub789",
+                ProfilePicture = "https://google.com/pic.jpg"
+            };
+            var user = new Users
+            {
+                Id = "user-local-1",
+                Email = "local@test.com",
+                FName = "Local",
+                LName = "User",
+                Status = UserStatus.Active,
+                AuthProvider = AuthProvider.Local,
+                LinkedProviders = new List<string> { AuthProvider.Local.ToString() },
+                ProfilePicture = "https://custom.com/avatar.jpg"
+            };
+
+            _mockGoogleValidator
+                .Setup(v => v.ValidateTokenAsync(dto.IdToken, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(userInfo);
+
+            _mockUserService
+                .Setup(s => s.GetByEmailAsync(loggingProperties, userInfo.Email, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(user);
+
+            var tokenDto = new TokenDto { Token = "jwt-token", ValidTo = System.DateTime.UtcNow.AddMinutes(15) };
+            _mockJwtUtils
+                .Setup(j => j.GeneratedJwtToken(user))
+                .Returns(tokenDto);
+
+            var refreshToken = new RefreshToken { Token = "ref-token", UserId = user.Id };
+            _mockJwtUtils
+                .Setup(j => j.GenerateRefreshTokenAsync("127.0.0.1", user, null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(refreshToken);
+
+            // Act
+            var result = await _service.SocialLoginAsync(loggingProperties, dto, "127.0.0.1", CancellationToken.None);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Equal(AuthProvider.Local, user.AuthProvider);
+            Assert.Contains(AuthProvider.Local.ToString(), user.LinkedProviders);
+            Assert.Contains(AuthProvider.Google.ToString(), user.LinkedProviders);
+            Assert.Equal("sub789", user.ExternalProviderIds[AuthProvider.Google.ToString()]);
+            Assert.Equal("https://custom.com/avatar.jpg", user.ProfilePicture);
+            _mockUserRepository.Verify(r => r.UpdateAsync(loggingProperties, user, It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]

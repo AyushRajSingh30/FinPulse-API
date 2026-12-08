@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.Extensions.Configuration;
 using taskmanager.Application.DTOs.Common;
 using taskmanager.Application.DTOs.RequestDto;
@@ -100,6 +100,7 @@ namespace taskmanager.Application.Services
                 user.CreatedOn = DateTime.UtcNow;
                 user.ModifiedOn = DateTime.UtcNow;
                 user.AuthProvider = AuthProvider.Local;
+                user.LinkedProviders = new List<string> { AuthProvider.Local.ToString() };
                 user.Role = UserRole.IndividualUser;
 
                 var externalUser = _configuration[Constants.SystemUsers.ExternalUser] ?? Guid.Empty.ToString();
@@ -446,6 +447,11 @@ namespace taskmanager.Application.Services
                         ModifiedOn = DateTime.UtcNow,
                         LastLogin = DateTime.UtcNow,
                         AuthProvider = providerEnum,
+                        LinkedProviders = new List<string> { providerEnum.ToString() },
+                        ExternalProviderIds = new Dictionary<string, string>
+                        {
+                            { providerEnum.ToString(), userInfo.ProviderUserId }
+                        },
                         ProviderUserId = userInfo.ProviderUserId,
                         ProfilePicture = userInfo.ProfilePicture,
                         CreatedBy = externalUser,
@@ -472,9 +478,23 @@ namespace taskmanager.Application.Services
                         user.Status = UserStatus.Active;
                     }
 
-                    user.AuthProvider = providerEnum;
-                    user.ProviderUserId = userInfo.ProviderUserId;
-                    user.ProfilePicture = userInfo.ProfilePicture;
+                    // Preserve original AuthProvider; link additional providers cleanly
+                    user.LinkedProviders ??= new List<string>();
+                    var primaryProvider = user.AuthProvider.ToString();
+                    if (!user.LinkedProviders.Contains(primaryProvider))
+                    {
+                        user.LinkedProviders.Add(primaryProvider);
+                    }
+                    var currentProvider = providerEnum.ToString();
+                    if (!user.LinkedProviders.Contains(currentProvider))
+                    {
+                        user.LinkedProviders.Add(currentProvider);
+                    }
+
+                    user.ExternalProviderIds ??= new Dictionary<string, string>();
+                    user.ExternalProviderIds[providerEnum.ToString()] = userInfo.ProviderUserId;
+                    user.ProviderUserId ??= userInfo.ProviderUserId;
+                    user.ProfilePicture ??= userInfo.ProfilePicture;
                     user.LastLogin = DateTime.UtcNow;
                     user.ModifiedOn = DateTime.UtcNow;
                     await _userRepository.UpdateAsync(loggingProperties, user, cancellationToken);
