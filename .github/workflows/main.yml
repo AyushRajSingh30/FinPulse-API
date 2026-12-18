@@ -8,7 +8,7 @@ name: taskmanager-api deploy.
 on:
   push:
     branches:
-      - main
+      - finpulse
   workflow_dispatch:
 
 jobs:
