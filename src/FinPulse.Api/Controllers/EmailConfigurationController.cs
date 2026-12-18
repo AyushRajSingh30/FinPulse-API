@@ -1,0 +1,190 @@
+using System.Diagnostics;
+using System.Net;
+using Asp.Versioning;
+using FinPulse.Api.Authorization.Attributes;
+using FinPulse.Application.DTOs.Common;
+using FinPulse.Application.DTOs.RequestDto;
+using FinPulse.Application.DTOs.ResponseDto;
+using FinPulse.Application.Interfaces.Services;
+using FinPulse.Application.Logging;
+using FinPulse.Domain.Common;
+using FinPulse.Domain.Exceptions;
+using FinPulse.Domain.Enums;
+using Microsoft.AspNetCore.Mvc;
+
+namespace FinPulse.Api.Controllers
+{
+    using ILogger = Serilog.ILogger;
+    using ILoggerProvider = FinPulse.Application.Interfaces.Services.ILoggerProvider;
+
+    [ApiVersion("1.0")]
+    [ApiController]
+    [Route("api/v{version:apiVersion}/[controller]")]
+    [Authorize(UserRole.SuperAdmin, UserRole.Admin)]
+    public class EmailConfigurationController : BaseController
+    {
+        private readonly IEmailConfigurationService _emailConfigurationService;
+        private readonly ILogger _logger;
+
+        public EmailConfigurationController(ILoggerProvider loggerHelper, IEmailConfigurationService emailConfigurationService)
+        {
+            _emailConfigurationService = emailConfigurationService;
+            _logger = loggerHelper.GetLogger<EmailConfigurationController>();
+        }
+
+        /// <summary>
+        /// Saves or updates the email configuration for the company.
+        /// </summary>
+        [HttpPost]
+        public async Task<IActionResult> SaveConfiguration([FromBody] EmailConfigurationDto dto, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                if (string.IsNullOrWhiteSpace(dto.CompanyId))
+                {
+                    dto.CompanyId = loggingProperties.CompanyId;
+                }
+
+                LoggingHelper.LogRequestReceived(loggingProperties, new { dto.CompanyId, dto.Host, dto.Port, dto.FromEmail }, _logger, nameof(SaveConfiguration), watch);
+
+                var config = await _emailConfigurationService.SaveConfigurationAsync(loggingProperties, dto, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.EmailConfigSaveSuccess;
+                response.Data = config;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(SaveConfiguration), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(SaveConfiguration), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(SaveConfiguration), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        /// <summary>
+        /// Tests SMTP server connection and sends an optional test email.
+        /// </summary>
+        [HttpPost("test")]
+        public async Task<IActionResult> TestConnection([FromBody] TestEmailConnectionDto dto, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                if (string.IsNullOrWhiteSpace(dto.CompanyId))
+                {
+                    dto.CompanyId = loggingProperties.CompanyId;
+                }
+
+                LoggingHelper.LogRequestReceived(loggingProperties, new { dto.Host, dto.Port, dto.RecipientEmail }, _logger, nameof(TestConnection), watch);
+
+                var success = await _emailConfigurationService.TestConnectionAsync(loggingProperties, dto, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.EmailConfigTestSuccess;
+                response.Data = new { verified = success };
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(TestConnection), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(TestConnection), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(TestConnection), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        /// <summary>
+        /// Gets the current email configuration for the company or SuperAdmin fallback.
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> GetConfiguration(CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                LoggingHelper.LogRequestReceived(loggingProperties, new { loggingProperties.CompanyId }, _logger, nameof(GetConfiguration), watch);
+
+                var config = await _emailConfigurationService.GetConfigurationAsync(loggingProperties, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.EmailConfigFetchSuccess;
+                response.Data = config;
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(GetConfiguration), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(GetConfiguration), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(GetConfiguration), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+
+        /// <summary>
+        /// Deletes the custom email configuration for the company to fall back to SuperAdmin defaults.
+        /// </summary>
+        [HttpDelete]
+        public async Task<IActionResult> DeleteConfiguration([FromQuery] string? companyId, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var loggingProperties = InitializeLoggingProperties();
+            var response = new ResponseDto();
+
+            try
+            {
+                var targetCompanyId = string.IsNullOrWhiteSpace(companyId) ? loggingProperties.CompanyId : companyId;
+                LoggingHelper.LogRequestReceived(loggingProperties, new { targetCompanyId }, _logger, nameof(DeleteConfiguration), watch);
+
+                var deleted = await _emailConfigurationService.DeleteConfigurationAsync(loggingProperties, targetCompanyId, cancellationToken);
+
+                response.StatusCode = (int)HttpStatusCode.OK;
+                response.Message = AppMessage.EmailConfigDeleteSuccess;
+                response.Data = new { deleted };
+            }
+            catch (AppException ex)
+            {
+                LoggingHelper.HandleAppException(ex, response, ex.StatusCode, loggingProperties, nameof(DeleteConfiguration), _logger);
+            }
+            catch (Exception ex)
+            {
+                LoggingHelper.HandleException(ex, response, loggingProperties, nameof(DeleteConfiguration), _logger);
+            }
+            finally
+            {
+                LoggingHelper.LogResponseSentAndTime(loggingProperties, _logger, nameof(DeleteConfiguration), watch);
+            }
+
+            return StatusCode(response.StatusCode, new { message = response.Message, isError = response.IsError, data = response.Data });
+        }
+    }
+}

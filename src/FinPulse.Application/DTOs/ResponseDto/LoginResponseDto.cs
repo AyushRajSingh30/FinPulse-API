@@ -1,0 +1,15 @@
+using System;
+using System.Collections.Generic;
+
+namespace FinPulse.Application.DTOs.ResponseDto
+{
+    public class LoginResponseDto
+    {
+        public bool IsTwoFactorRequired { get; set; }
+        public string? Token { get; set; }
+        public DateTime? ValidTo { get; set; }
+        public string? RefreshToken { get; set; }
+        public List<string> Permissions { get; set; } = new List<string>();
+        public UserDetailDto? User { get; set; }
+    }
+}

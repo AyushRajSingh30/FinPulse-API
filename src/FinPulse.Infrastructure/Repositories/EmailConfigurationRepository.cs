@@ -1,0 +1,208 @@
+using System.Diagnostics;
+using FinPulse.Application.DTOs.Common;
+using FinPulse.Application.Interfaces.Repositories;
+using FinPulse.Application.Interfaces.Services;
+using FinPulse.Application.Logging;
+using FinPulse.Domain.Common;
+using FinPulse.Domain.Entities;
+using Microsoft.Extensions.Configuration;
+using MongoDB.Driver;
+using FilterHelper = FinPulse.Infrastructure.Filter.EmailConfiguration;
+
+namespace FinPulse.Infrastructure.Repositories
+{
+    using ILogger = Serilog.ILogger;
+
+    public class EmailConfigurationRepository : BaseRepository<EmailConfiguration>, IEmailConfigurationRepository
+    {
+        public override string DbCollectionName => Constants.Collection.EmailConfigurations;
+        private readonly ILogger _logger;
+        private readonly IConfiguration _configuration;
+
+        public EmailConfigurationRepository(ILoggerProvider logger, IConfiguration configuration, IMongoClient client) : base(configuration, client)
+        {
+            _logger = logger.GetLogger<EmailConfigurationRepository>();
+            _configuration = configuration;
+            DefineIndexes();
+        }
+
+        protected override void DefineIndexes()
+        {
+            try
+            {
+                var indexKeys = Builders<EmailConfiguration>.IndexKeys;
+                Collection.Indexes.CreateOne(new CreateIndexModel<EmailConfiguration>(
+                    indexKeys.Ascending(e => e.CompanyId),
+                    new CreateIndexOptions { Name = "email_config_company_idx", Unique = false }
+                ));
+            }
+            catch
+            {
+                // Ignore index creation errors if index already exists
+            }
+        }
+
+        public async Task CreateAsync(LoggingProperties loggingProperties, EmailConfiguration configuration, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(CreateAsync), watch.ElapsedMilliseconds);
+                await Collection.InsertOneAsync(configuration, cancellationToken: cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(CreateAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(CreateAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<EmailConfiguration?> GetByCompanyIdAsync(LoggingProperties loggingProperties, string companyId, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetByCompanyIdAsync), watch.ElapsedMilliseconds);
+
+                var filter = FilterHelper.BuildCompanyFilter(companyId);
+                return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(GetByCompanyIdAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetByCompanyIdAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<EmailConfiguration?> GetGlobalOrSuperAdminConfigAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetGlobalOrSuperAdminConfigAsync), watch.ElapsedMilliseconds);
+
+                var externalCompanyId = _configuration[Constants.SystemUsers.ExternalCompanyId] ?? string.Empty;
+                var externalUser = _configuration[Constants.SystemUsers.ExternalUser] ?? string.Empty;
+
+                var filter = FilterHelper.BuildGlobalOrSuperAdminFilter(externalCompanyId, externalUser);
+                return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(GetGlobalOrSuperAdminConfigAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetGlobalOrSuperAdminConfigAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<EmailConfiguration?> GetEffectiveConfigAsync(LoggingProperties loggingProperties, string? companyId, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetEffectiveConfigAsync), watch.ElapsedMilliseconds);
+
+                if (!string.IsNullOrWhiteSpace(companyId))
+                {
+                    var companyConfig = await GetByCompanyIdAsync(loggingProperties, companyId, cancellationToken);
+                    if (companyConfig != null && companyConfig.IsEnabled)
+                    {
+                        return companyConfig;
+                    }
+                }
+
+                // Fallback to SuperAdmin / Global configuration
+                var globalConfig = await GetGlobalOrSuperAdminConfigAsync(loggingProperties, cancellationToken);
+                if (globalConfig != null && globalConfig.IsEnabled)
+                {
+                    return globalConfig;
+                }
+
+                return null;
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(GetEffectiveConfigAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetEffectiveConfigAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<EmailConfiguration?> GetByIdAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetByIdAsync), watch.ElapsedMilliseconds);
+
+                var filter = FilterHelper.BuildIdFilter(id);
+                return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(GetByIdAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetByIdAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task UpdateAsync(LoggingProperties loggingProperties, EmailConfiguration configuration, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(UpdateAsync), watch.ElapsedMilliseconds);
+                var filter = FilterHelper.BuildIdFilter(configuration.Id);
+                await Collection.ReplaceOneAsync(filter, configuration, cancellationToken: cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(UpdateAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(UpdateAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<bool> DeleteAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(DeleteAsync), watch.ElapsedMilliseconds);
+
+                var filter = FilterHelper.BuildIdFilter(id);
+                var result = await Collection.DeleteOneAsync(filter, cancellationToken);
+                return result.DeletedCount > 0;
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(DeleteAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(DeleteAsync), watch.ElapsedMilliseconds);
+            }
+        }
+    }
+}

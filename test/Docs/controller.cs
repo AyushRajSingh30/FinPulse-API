@@ -1,9 +1,9 @@
-﻿using taskmanager.Controllers;
-using taskmanager.Exceptions;
-using taskmanager.Logging;
-using taskmanager.Model;
-using taskmanager.Model.ResponseDto;
-using taskmanager.Services.Interface;
+using FinPulse.Controllers;
+using FinPulse.Exceptions;
+using FinPulse.Logging;
+using FinPulse.Model;
+using FinPulse.Model.ResponseDto;
+using FinPulse.Services.Interface;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -13,7 +13,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 using ILogger = Serilog.ILogger;
-using ILoggerProvider = taskmanager.Logging.ILoggerProvider;
+using ILoggerProvider = FinPulse.Logging.ILoggerProvider;
 
 namespace test.Controller
 {

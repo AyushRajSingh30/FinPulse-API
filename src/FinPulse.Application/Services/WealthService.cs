@@ -1,0 +1,354 @@
+using FinPulse.Application.DTOs.Common;
+using FinPulse.Application.DTOs.RequestDto;
+using FinPulse.Application.DTOs.ResponseDto;
+using FinPulse.Application.Interfaces.Repositories;
+using FinPulse.Application.Interfaces.Services;
+using FinPulse.Domain.Common;
+using FinPulse.Domain.Entities;
+using FinPulse.Domain.Enums;
+using FinPulse.Domain.Exceptions;
+
+namespace FinPulse.Application.Services
+{
+    public class WealthService : IWealthService
+    {
+        private readonly IInvestmentRepository _investmentRepository;
+        private readonly IInvestmentTransactionRepository _investmentTxRepository;
+        private readonly IFinancialGoalRepository _goalRepository;
+        private readonly IGoalCategoryRepository _goalCategoryRepository;
+        private readonly IInvestmentCalculationService _investmentCalc;
+        private readonly IGoalCalculationService _goalCalc;
+
+        public WealthService(
+            IInvestmentRepository investmentRepository,
+            IInvestmentTransactionRepository investmentTxRepository,
+            IFinancialGoalRepository goalRepository,
+            IGoalCategoryRepository goalCategoryRepository,
+            IInvestmentCalculationService investmentCalc,
+            IGoalCalculationService goalCalc)
+        {
+            _investmentRepository = investmentRepository;
+            _investmentTxRepository = investmentTxRepository;
+            _goalRepository = goalRepository;
+            _goalCategoryRepository = goalCategoryRepository;
+            _investmentCalc = investmentCalc;
+            _goalCalc = goalCalc;
+        }
+
+        public async Task<WealthDashboardDto> GetWealthDashboardAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default)
+        {
+            var userId = EnsureUserId(loggingProperties);
+            var invTask = _investmentRepository.GetInvestmentsByUserIdAsync(loggingProperties, userId, cancellationToken);
+            var txTask = _investmentTxRepository.GetAllByUserIdAsync(loggingProperties, userId, cancellationToken);
+            var goalTask = _goalRepository.GetGoalsByUserIdAsync(loggingProperties, userId, cancellationToken);
+            await Task.WhenAll(invTask, txTask, goalTask);
+
+            var txByInv = txTask.Result.GroupBy(t => t.InvestmentId).ToDictionary(g => g.Key, g => (IReadOnlyCollection<InvestmentTransaction>)g.ToList());
+            var goalMap = goalTask.Result.ToDictionary(g => g.Id, g => g.GoalName);
+            var enrichedInvestments = invTask.Result
+                .Select(i => _investmentCalc.EnrichInvestment(
+                    i,
+                    !string.IsNullOrWhiteSpace(i.LinkedGoalId) && goalMap.TryGetValue(i.LinkedGoalId, out var gName) ? gName : null,
+                    txByInv.TryGetValue(i.Id, out var list) ? list : null))
+                .ToList();
+
+            var goalDtos = goalTask.Result
+                .Select(g => _goalCalc.CalculateGoalProgress(
+                    g,
+                    enrichedInvestments.Where(i => i.LinkedGoalId == g.Id).ToList()))
+                .ToList();
+
+            var active = enrichedInvestments.Where(i => i.Status != InvestmentStatus.Closed).ToList();
+            var totalInvested = active.Sum(i => i.TotalInvested);
+            var currentPortfolio = active.Sum(i => i.CurrentValue);
+            var verifiedAssets = active.Where(i => i.IsVerifiedBalance).Sum(i => i.CurrentValue);
+            var estimatedAssets = active.Where(i => !i.IsVerifiedBalance).Sum(i => i.CurrentValue);
+            var expectedMaturity = active.Sum(i => i.ProjectedMaturityValue);
+            var expectedReturns = expectedMaturity - totalInvested;
+            var growthPct = totalInvested > 0m
+                ? decimal.Round(((currentPortfolio - totalInvested) / totalInvested) * 100m, 2, MidpointRounding.AwayFromZero)
+                : 0m;
+
+            var allocation = active
+                .GroupBy(i => i.AssetTypeName)
+                .Select(g =>
+                {
+                    var val = g.Sum(x => x.CurrentValue);
+                    return new AssetAllocationItem
+                    {
+                        AssetType = g.Key,
+                        Invested = g.Sum(x => x.TotalInvested),
+                        CurrentValue = val,
+                        Percentage = currentPortfolio > 0m ? decimal.Round((val / currentPortfolio) * 100m, 2, MidpointRounding.AwayFromZero) : 0m
+                    };
+                })
+                .OrderByDescending(a => a.CurrentValue)
+                .ToList();
+
+            return new WealthDashboardDto
+            {
+                TotalInvested = totalInvested,
+                CurrentPortfolioValue = currentPortfolio,
+                VerifiedAssetsValue = verifiedAssets,
+                EstimatedAssetsValue = estimatedAssets,
+                ActiveInvestmentsCount = enrichedInvestments.Count(i => i.Status == InvestmentStatus.Active),
+                ExpectedMaturityValue = expectedMaturity,
+                ExpectedReturns = expectedReturns,
+                OverallGrowthPercentage = growthPct,
+                Investments = enrichedInvestments,
+                Goals = goalDtos,
+                AssetAllocation = allocation
+            };
+        }
+
+        public async Task<InvestmentResponseDto> CreateInvestmentAsync(LoggingProperties loggingProperties, InvestmentCreateDto dto, CancellationToken cancellationToken = default)
+        {
+            var userId = EnsureUserId(loggingProperties);
+            string? linkedGoalName = null;
+            if (!string.IsNullOrWhiteSpace(dto.LinkedGoalId))
+            {
+                var goal = await _goalRepository.GetGoalByIdAsync(loggingProperties, dto.LinkedGoalId, userId, cancellationToken)
+                    ?? throw AppException.NotFound($"Financial goal with ID '{dto.LinkedGoalId}' not found.");
+                linkedGoalName = goal.GoalName;
+            }
+
+            var existing = await _investmentRepository.GetInvestmentsByUserIdAsync(loggingProperties, userId, cancellationToken);
+            var code = $"INV-{(existing.Count + 1):D3}";
+
+            var inv = new Investment
+            {
+                UserId = userId,
+                InvestmentCode = code,
+                InvestmentName = dto.InvestmentName.Trim(),
+                Institution = dto.Institution.Trim(),
+                AssetType = dto.AssetType,
+                LinkedGoalId = dto.LinkedGoalId,
+                InvestmentDate = dto.InvestmentDate ?? DateTime.UtcNow,
+                PrincipalAmount = decimal.Round(dto.PrincipalAmount, 2, MidpointRounding.AwayFromZero),
+                MonthlyContribution = dto.MonthlyContribution,
+                InterestRate = dto.InterestRate,
+                TenureMonths = dto.TenureMonths,
+                MaturityDate = dto.MaturityDate ?? (dto.TenureMonths.HasValue ? (dto.InvestmentDate ?? DateTime.UtcNow).AddMonths(dto.TenureMonths.Value) : null),
+                CurrentValue = decimal.Round(dto.CurrentValue ?? dto.PrincipalAmount, 2, MidpointRounding.AwayFromZero),
+                IsVerifiedBalance = dto.IsVerifiedBalance,
+                Status = InvestmentStatus.Active,
+                Notes = dto.Notes,
+                CreatedBy = userId,
+                ModifiedBy = userId,
+                CreatedOn = DateTime.UtcNow,
+                ModifiedOn = DateTime.UtcNow
+            };
+
+            var created = await _investmentRepository.CreateInvestmentAsync(loggingProperties, inv, cancellationToken);
+            return _investmentCalc.EnrichInvestment(created, linkedGoalName);
+        }
+
+        public async Task<InvestmentResponseDto> UpdateInvestmentAsync(LoggingProperties loggingProperties, string id, InvestmentUpdateDto dto, CancellationToken cancellationToken = default)
+        {
+            var userId = EnsureUserId(loggingProperties);
+            var inv = await _investmentRepository.GetInvestmentByIdAsync(loggingProperties, id, userId, cancellationToken)
+                ?? throw AppException.NotFound($"Investment with ID '{id}' not found.");
+
+            inv.InvestmentName = dto.InvestmentName.Trim();
+            inv.Institution = dto.Institution.Trim();
+            inv.LinkedGoalId = dto.LinkedGoalId;
+            inv.InterestRate = dto.InterestRate;
+            inv.TenureMonths = dto.TenureMonths;
+            inv.MaturityDate = dto.MaturityDate;
+            inv.CurrentValue = decimal.Round(dto.CurrentValue, 2, MidpointRounding.AwayFromZero);
+            inv.IsVerifiedBalance = dto.IsVerifiedBalance;
+            inv.Status = dto.Status;
+            inv.Notes = dto.Notes;
+            inv.ModifiedBy = userId;
+            inv.ModifiedOn = DateTime.UtcNow;
+
+            await _investmentRepository.UpdateInvestmentAsync(loggingProperties, inv, cancellationToken);
+            return _investmentCalc.EnrichInvestment(inv);
+        }
+
+        public async Task<bool> DeleteInvestmentAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        {
+            var userId = EnsureUserId(loggingProperties);
+            var deleted = await _investmentRepository.DeleteInvestmentAsync(loggingProperties, id, userId, cancellationToken);
+            if (!deleted) throw AppException.NotFound($"Investment with ID '{id}' not found.");
+            return true;
+        }
+
+        public async Task<FinancialGoalResponseDto> CreateGoalAsync(LoggingProperties loggingProperties, FinancialGoalCreateDto dto, CancellationToken cancellationToken = default)
+        {
+            var userId = EnsureUserId(loggingProperties);
+            var existing = await _goalRepository.GetGoalsByUserIdAsync(loggingProperties, userId, cancellationToken);
+
+            var goal = new FinancialGoal
+            {
+                UserId = userId,
+                GoalCode = $"GOAL-{(existing.Count + 1):D3}",
+                GoalName = dto.GoalName.Trim(),
+                Category = dto.Category.Trim(),
+                TargetAmount = decimal.Round(dto.TargetAmount, 2, MidpointRounding.AwayFromZero),
+                TargetDate = dto.TargetDate,
+                Notes = dto.Notes,
+                CreatedBy = userId,
+                ModifiedBy = userId,
+                CreatedOn = DateTime.UtcNow,
+                ModifiedOn = DateTime.UtcNow
+            };
+
+            var created = await _goalRepository.CreateGoalAsync(loggingProperties, goal, cancellationToken);
+            return _goalCalc.CalculateGoalProgress(created, Array.Empty<InvestmentResponseDto>());
+        }
+
+        public async Task<FinancialGoalResponseDto> UpdateGoalAsync(LoggingProperties loggingProperties, string id, FinancialGoalUpdateDto dto, CancellationToken cancellationToken = default)
+        {
+            var userId = EnsureUserId(loggingProperties);
+            var goal = await _goalRepository.GetGoalByIdAsync(loggingProperties, id, userId, cancellationToken)
+                ?? throw AppException.NotFound($"Goal with ID '{id}' not found.");
+
+            goal.GoalName = dto.GoalName.Trim();
+            goal.Category = dto.Category.Trim();
+            goal.TargetAmount = decimal.Round(dto.TargetAmount, 2, MidpointRounding.AwayFromZero);
+            goal.TargetDate = dto.TargetDate;
+            goal.Notes = dto.Notes;
+            goal.ModifiedBy = userId;
+            goal.ModifiedOn = DateTime.UtcNow;
+
+            await _goalRepository.UpdateGoalAsync(loggingProperties, goal, cancellationToken);
+
+            var investments = await _investmentRepository.GetInvestmentsByUserIdAsync(loggingProperties, userId, cancellationToken);
+            var linked = investments.Where(i => i.LinkedGoalId == id).Select(i => _investmentCalc.EnrichInvestment(i, goal.GoalName)).ToList();
+            return _goalCalc.CalculateGoalProgress(goal, linked);
+        }
+
+        public async Task<bool> DeleteGoalAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        {
+            var userId = EnsureUserId(loggingProperties);
+            var deleted = await _goalRepository.DeleteGoalAsync(loggingProperties, id, userId, cancellationToken);
+            if (!deleted) throw AppException.NotFound($"Goal with ID '{id}' not found.");
+            return true;
+        }
+
+        public async Task<List<GoalCategoryResponseDto>> GetGoalCategoriesAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default)
+        {
+            var userId = EnsureUserId(loggingProperties);
+            var items = await _goalCategoryRepository.GetGoalCategoriesAsync(loggingProperties, userId, cancellationToken);
+            return items.Select(c => new GoalCategoryResponseDto
+            {
+                Id = c.Id,
+                Name = c.Name,
+                Description = c.Description,
+                IsCustom = c.IsCustom
+            }).ToList();
+        }
+
+        public async Task<GoalCategoryResponseDto> CreateGoalCategoryAsync(LoggingProperties loggingProperties, GoalCategoryCreateDto dto, CancellationToken cancellationToken = default)
+        {
+            var userId = EnsureUserId(loggingProperties);
+            var cleanName = dto.Name.Trim();
+            if (string.IsNullOrWhiteSpace(cleanName))
+                throw AppException.BadRequest("Goal category name is required.");
+
+            var existing = await _goalCategoryRepository.GetGoalCategoriesAsync(loggingProperties, userId, cancellationToken);
+            if (existing.Any(c => string.Equals(c.Name, cleanName, StringComparison.OrdinalIgnoreCase)))
+                throw AppException.BadRequest($"Goal category '{cleanName}' already exists.");
+
+            var created = await _goalCategoryRepository.CreateGoalCategoryAsync(loggingProperties, new GoalCategoryItem
+            {
+                UserId = userId,
+                Name = cleanName,
+                Description = dto.Description?.Trim(),
+                IsCustom = true,
+                CreatedBy = userId,
+                ModifiedBy = userId,
+                CreatedOn = DateTime.UtcNow,
+                ModifiedOn = DateTime.UtcNow
+            }, cancellationToken);
+
+            return new GoalCategoryResponseDto
+            {
+                Id = created.Id,
+                Name = created.Name,
+                Description = created.Description,
+                IsCustom = created.IsCustom
+            };
+        }
+
+        public async Task<bool> DeleteGoalCategoryAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
+        {
+            var userId = EnsureUserId(loggingProperties);
+            var deleted = await _goalCategoryRepository.DeleteGoalCategoryAsync(loggingProperties, id, userId, cancellationToken);
+            if (!deleted) throw AppException.NotFound("Custom goal category not found or is a default category.");
+            return true;
+        }
+
+        public async Task<List<InvestmentTransactionResponseDto>> GetInvestmentTransactionsAsync(LoggingProperties loggingProperties, string investmentId, CancellationToken cancellationToken = default)
+        {
+            var userId = EnsureUserId(loggingProperties);
+            var items = await _investmentTxRepository.GetByInvestmentIdAsync(loggingProperties, investmentId, userId, cancellationToken);
+            return items.Select(t => new InvestmentTransactionResponseDto
+            {
+                Id = t.Id,
+                InvestmentId = t.InvestmentId,
+                TransactionDate = t.TransactionDate,
+                TransactionType = t.TransactionType,
+                Amount = t.Amount,
+                Units = t.Units,
+                Notes = t.Notes
+            }).ToList();
+        }
+
+        public async Task<InvestmentTransactionResponseDto> RecordInvestmentTransactionAsync(LoggingProperties loggingProperties, InvestmentTransactionCreateDto dto, CancellationToken cancellationToken = default)
+        {
+            var userId = EnsureUserId(loggingProperties);
+            if (dto.Amount <= 0m) throw AppException.BadRequest(AppMessage.AmountMustBePositive);
+
+            var inv = await _investmentRepository.GetInvestmentByIdAsync(loggingProperties, dto.InvestmentId, userId, cancellationToken)
+                ?? throw AppException.NotFound($"Investment with ID '{dto.InvestmentId}' not found.");
+
+            var tx = await _investmentTxRepository.CreateAsync(loggingProperties, new InvestmentTransaction
+            {
+                UserId = userId,
+                InvestmentId = inv.Id,
+                TransactionDate = dto.TransactionDate ?? DateTime.UtcNow,
+                TransactionType = dto.TransactionType,
+                Amount = decimal.Round(dto.Amount, 2, MidpointRounding.AwayFromZero),
+                Units = dto.Units,
+                Notes = dto.Notes,
+                CreatedBy = userId,
+                ModifiedBy = userId,
+                CreatedOn = DateTime.UtcNow,
+                ModifiedOn = DateTime.UtcNow
+            }, cancellationToken);
+
+            if (dto.TransactionType is InvestmentTransactionType.Buy or InvestmentTransactionType.SIP)
+            {
+                inv.PrincipalAmount += tx.Amount;
+                inv.CurrentValue += tx.Amount;
+            }
+            else if (dto.TransactionType == InvestmentTransactionType.Redemption)
+            {
+                inv.CurrentValue = Math.Max(0m, inv.CurrentValue - tx.Amount);
+            }
+            inv.ModifiedBy = userId;
+            inv.ModifiedOn = DateTime.UtcNow;
+            await _investmentRepository.UpdateInvestmentAsync(loggingProperties, inv, cancellationToken);
+
+            return new InvestmentTransactionResponseDto
+            {
+                Id = tx.Id,
+                InvestmentId = tx.InvestmentId,
+                TransactionDate = tx.TransactionDate,
+                TransactionType = tx.TransactionType,
+                Amount = tx.Amount,
+                Units = tx.Units,
+                Notes = tx.Notes
+            };
+        }
+
+        private static string EnsureUserId(LoggingProperties loggingProperties)
+        {
+            if (string.IsNullOrWhiteSpace(loggingProperties.UserID))
+                throw AppException.Unauthorized(AppMessage.UserIdentityRequired);
+            return loggingProperties.UserID;
+        }
+    }
+}

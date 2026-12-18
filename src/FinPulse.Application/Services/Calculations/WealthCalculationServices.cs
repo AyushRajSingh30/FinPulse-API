@@ -1,0 +1,379 @@
+using FinPulse.Application.DTOs.ResponseDto;
+using FinPulse.Application.Interfaces.Services;
+using FinPulse.Domain.Entities;
+using FinPulse.Domain.Enums;
+
+namespace FinPulse.Application.Services.Calculations
+{
+    public class LoanCalculationService : ILoanCalculationService
+    {
+        public decimal CalculateRemainingBalance(decimal totalBorrowed, decimal totalRepaid)
+            => Math.Max(0m, decimal.Round(totalBorrowed - totalRepaid, 2, MidpointRounding.AwayFromZero));
+
+        public decimal CalculateRepaymentProgress(decimal totalBorrowed, decimal totalRepaid)
+        {
+            if (totalBorrowed <= 0m) return 0m;
+            var pct = (totalRepaid / totalBorrowed) * 100m;
+            return Math.Min(100m, decimal.Round(pct, 2, MidpointRounding.AwayFromZero));
+        }
+
+        public DebtPayoffPlanDto CalculatePayoffPlan(
+            IReadOnlyCollection<Loan> activeLoans,
+            decimal extraMonthlyPayment,
+            string strategy)
+        {
+            var isSnowball = string.Equals(strategy, "Snowball", StringComparison.OrdinalIgnoreCase);
+            var normalizedStrategy = isSnowball ? "Snowball" : "Avalanche";
+
+            var ordered = activeLoans
+                .Where(l => l.Status == LoanStatus.Active && l.RemainingBalance > 0m)
+                .OrderBy(l => isSnowball ? l.RemainingBalance : -(l.InterestRate ?? 0m))
+                .ThenBy(l => l.RemainingBalance)
+                .Select((l, idx) => new
+                {
+                    Loan = l,
+                    Priority = idx + 1,
+                    BaseEmi = l.MonthlyEmi ?? Math.Max(1000m, decimal.Round(l.RemainingBalance / 12m, 2, MidpointRounding.AwayFromZero)),
+                    Rate = l.InterestRate ?? 0m
+                })
+                .ToList();
+
+            var balances = ordered.ToDictionary(x => x.Loan.Id, x => x.Loan.RemainingBalance);
+            var interestTotals = ordered.ToDictionary(x => x.Loan.Id, _ => 0m);
+            var monthsPaid = ordered.ToDictionary(x => x.Loan.Id, _ => 0);
+
+            var extra = Math.Max(0m, extraMonthlyPayment);
+            int month = 0;
+
+            while (balances.Values.Any(b => b > 0m) && month < 360)
+            {
+                month++;
+                decimal rolloverPool = extra;
+
+                // First accrue interest and collect freed EMIs from already closed loans
+                foreach (var entry in ordered)
+                {
+                    var id = entry.Loan.Id;
+                    if (balances[id] <= 0m)
+                    {
+                        rolloverPool += entry.BaseEmi;
+                        continue;
+                    }
+
+                    var monthlyRate = (double)(entry.Rate / 100m) / 12.0;
+                    var interest = monthlyRate > 0 ? decimal.Round(balances[id] * (decimal)monthlyRate, 2, MidpointRounding.AwayFromZero) : 0m;
+                    balances[id] += interest;
+                    interestTotals[id] += interest;
+                }
+
+                // Pay base EMIs, then apply rolloverPool to the highest-priority remaining loan(s)
+                foreach (var entry in ordered)
+                {
+                    var id = entry.Loan.Id;
+                    if (balances[id] <= 0m) continue;
+
+                    var pay = Math.Min(balances[id], entry.BaseEmi);
+                    balances[id] -= pay;
+                    monthsPaid[id] = month;
+                }
+
+                foreach (var entry in ordered)
+                {
+                    if (rolloverPool <= 0m) break;
+                    var id = entry.Loan.Id;
+                    if (balances[id] <= 0m) continue;
+
+                    var extraPay = Math.Min(balances[id], rolloverPool);
+                    balances[id] -= extraPay;
+                    rolloverPool -= extraPay;
+                    monthsPaid[id] = month;
+                }
+            }
+
+            var items = ordered.Select(entry => new LoanPayoffPlanItemDto
+            {
+                LoanId = entry.Loan.Id,
+                LoanName = entry.Loan.LoanName,
+                Lender = entry.Loan.Lender,
+                RemainingBalance = entry.Loan.RemainingBalance,
+                InterestRate = entry.Rate,
+                MonthlyEmi = entry.BaseEmi,
+                EstimatedMonthsToPayoff = monthsPaid[entry.Loan.Id],
+                EstimatedInterestCost = decimal.Round(interestTotals[entry.Loan.Id], 2, MidpointRounding.AwayFromZero),
+                PriorityOrder = entry.Priority
+            }).ToList();
+
+            return new DebtPayoffPlanDto
+            {
+                Strategy = normalizedStrategy,
+                ExtraMonthlyPayment = decimal.Round(extra, 2, MidpointRounding.AwayFromZero),
+                TotalMonthsToDebtFree = items.Count > 0 ? items.Max(i => i.EstimatedMonthsToPayoff) : 0,
+                TotalEstimatedInterest = decimal.Round(items.Sum(i => i.EstimatedInterestCost), 2, MidpointRounding.AwayFromZero),
+                PayoffOrder = items
+            };
+        }
+    }
+
+    public class InvestmentCalculationService : IInvestmentCalculationService
+    {
+        public InvestmentResponseDto EnrichInvestment(
+            Investment inv,
+            string? linkedGoalName = null,
+            IReadOnlyCollection<InvestmentTransaction>? transactions = null)
+        {
+            var rate = inv.InterestRate ?? 0m;
+            var tenure = inv.TenureMonths ?? 0;
+            var monthly = inv.MonthlyContribution ?? 0m;
+
+            decimal totalInvested = inv.PrincipalAmount;
+            decimal projectedMaturity = inv.CurrentValue;
+            string calcMethod;
+
+            switch (inv.AssetType)
+            {
+                case AssetType.FixedDeposit:
+                    totalInvested = inv.PrincipalAmount;
+                    projectedMaturity = (rate > 0m && tenure > 0)
+                        ? CalculateFixedDepositMaturity(inv.PrincipalAmount, rate, tenure)
+                        : inv.CurrentValue;
+                    calcMethod = "FD Quarterly Compounding: P * (1 + r/4)^(4*t)";
+                    break;
+
+                case AssetType.RecurringDeposit:
+                    totalInvested = inv.PrincipalAmount + (monthly * tenure);
+                    projectedMaturity = (monthly > 0m && rate > 0m && tenure > 0)
+                        ? CalculateRecurringDepositMaturity(monthly, rate, tenure)
+                        : totalInvested;
+                    calcMethod = "RD Quarterly Compounding (Estimated Bank Convention)";
+                    break;
+
+                case AssetType.MutualFund:
+                case AssetType.StocksETF:
+                    totalInvested = inv.PrincipalAmount;
+                    projectedMaturity = (rate > 0m && tenure > 0)
+                        ? CalculateFixedDepositMaturity(inv.CurrentValue > 0m ? inv.CurrentValue : inv.PrincipalAmount, rate, tenure)
+                        : inv.CurrentValue;
+                    calcMethod = "Market Valuation (Projected returns are estimates, not guaranteed)";
+                    break;
+
+                case AssetType.PPF:
+                case AssetType.EPF:
+                case AssetType.Gold:
+                case AssetType.BankBalance:
+                case AssetType.OtherAsset:
+                default:
+                    totalInvested = inv.PrincipalAmount;
+                    projectedMaturity = inv.CurrentValue;
+                    calcMethod = "Direct / Manual Valuation";
+                    break;
+            }
+
+            var currentVal = inv.CurrentValue > 0m ? inv.CurrentValue : totalInvested;
+            var expectedGain = decimal.Round(projectedMaturity - totalInvested, 2, MidpointRounding.AwayFromZero);
+            var returnPct = totalInvested > 0m
+                ? decimal.Round(((currentVal - totalInvested) / totalInvested) * 100m, 2, MidpointRounding.AwayFromZero)
+                : 0m;
+
+            var maturityDate = inv.MaturityDate ?? (tenure > 0 ? inv.InvestmentDate.AddMonths(tenure) : null);
+            var xirr = transactions != null && transactions.Count > 0
+                ? CalculateXirr(transactions, currentVal, DateTime.UtcNow)
+                : null;
+
+            return new InvestmentResponseDto
+            {
+                Id = inv.Id,
+                InvestmentCode = inv.InvestmentCode,
+                InvestmentName = inv.InvestmentName,
+                Institution = inv.Institution,
+                AssetType = inv.AssetType,
+                AssetTypeName = inv.AssetType.ToString(),
+                AssetClass = GetAssetClass(inv.AssetType),
+                LinkedGoalId = inv.LinkedGoalId,
+                LinkedGoalName = linkedGoalName,
+                InvestmentDate = inv.InvestmentDate,
+                PrincipalAmount = decimal.Round(inv.PrincipalAmount, 2, MidpointRounding.AwayFromZero),
+                TotalInvested = decimal.Round(totalInvested, 2, MidpointRounding.AwayFromZero),
+                MonthlyContribution = inv.MonthlyContribution,
+                InterestRate = inv.InterestRate,
+                TenureMonths = inv.TenureMonths,
+                MaturityDate = maturityDate,
+                CurrentValue = decimal.Round(currentVal, 2, MidpointRounding.AwayFromZero),
+                ProjectedMaturityValue = decimal.Round(projectedMaturity, 2, MidpointRounding.AwayFromZero),
+                ExpectedGain = expectedGain,
+                ReturnPercentage = returnPct,
+                XirrPercentage = xirr,
+                IsVerifiedBalance = inv.IsVerifiedBalance,
+                CalculationMethod = calcMethod,
+                ExternalProvider = inv.ExternalProvider,
+                ExternalSymbol = inv.ExternalSymbol,
+                LastSyncedAt = inv.LastSyncedAt,
+                Status = inv.Status,
+                Notes = inv.Notes
+            };
+        }
+
+        public string GetAssetClass(AssetType assetType) => assetType switch
+        {
+            AssetType.MutualFund or AssetType.StocksETF => "Equity",
+            AssetType.FixedDeposit or AssetType.RecurringDeposit or AssetType.PPF or AssetType.EPF => "Fixed Income",
+            AssetType.Gold => "Gold",
+            AssetType.BankBalance => "Liquid Cash",
+            _ => "Other"
+        };
+
+        public decimal? CalculateXirr(IReadOnlyCollection<InvestmentTransaction> transactions, decimal currentValue, DateTime asOfUtc)
+        {
+            if (transactions.Count == 0 || currentValue <= 0m) return null;
+
+            var cashflows = new List<(DateTime Date, double Amount)>();
+            foreach (var tx in transactions.OrderBy(t => t.TransactionDate))
+            {
+                var signed = tx.TransactionType is InvestmentTransactionType.Buy or InvestmentTransactionType.SIP
+                    ? -(double)tx.Amount
+                    : (double)tx.Amount;
+                cashflows.Add((tx.TransactionDate, signed));
+            }
+            cashflows.Add((asOfUtc, (double)currentValue));
+
+            if (!cashflows.Any(c => c.Amount < 0) || !cashflows.Any(c => c.Amount > 0))
+                return null;
+
+            var t0 = cashflows[0].Date;
+            double rate = 0.1; // initial guess 10%
+            for (int iter = 0; iter < 50; iter++)
+            {
+                double npv = 0;
+                double dNpv = 0;
+                foreach (var (date, amt) in cashflows)
+                {
+                    var years = (date - t0).TotalDays / 365.0;
+                    var factor = Math.Pow(1.0 + rate, years);
+                    if (double.IsNaN(factor) || double.IsInfinity(factor) || factor == 0) return null;
+                    npv += amt / factor;
+                    dNpv -= years * amt / (factor * (1.0 + rate));
+                }
+
+                if (Math.Abs(npv) < 1e-5) break;
+                if (Math.Abs(dNpv) < 1e-9) return null;
+
+                var nextRate = rate - (npv / dNpv);
+                if (nextRate <= -0.99 || nextRate > 10.0 || double.IsNaN(nextRate)) return null;
+                if (Math.Abs(nextRate - rate) < 1e-6)
+                {
+                    rate = nextRate;
+                    break;
+                }
+                rate = nextRate;
+            }
+
+            return decimal.Round((decimal)(rate * 100.0), 2, MidpointRounding.AwayFromZero);
+        }
+
+        public decimal CalculateFixedDepositMaturity(decimal principal, decimal annualRatePercent, int tenureMonths)
+        {
+            if (principal <= 0m || annualRatePercent <= 0m || tenureMonths <= 0)
+                return decimal.Round(principal, 2, MidpointRounding.AwayFromZero);
+
+            var r = (double)(annualRatePercent / 100m);
+            var t = tenureMonths / 12.0;
+            var factor = (decimal)Math.Pow(1.0 + (r / 4.0), 4.0 * t);
+            return decimal.Round(principal * factor, 2, MidpointRounding.AwayFromZero);
+        }
+
+        public decimal CalculateRecurringDepositMaturity(decimal monthlyInstallment, decimal annualRatePercent, int tenureMonths)
+        {
+            if (monthlyInstallment <= 0m || tenureMonths <= 0)
+                return 0m;
+
+            if (annualRatePercent <= 0m)
+                return decimal.Round(monthlyInstallment * tenureMonths, 2, MidpointRounding.AwayFromZero);
+
+            var i = (double)(annualRatePercent / 100m) / 4.0;
+            var n = tenureMonths / 3.0;
+            var numerator = Math.Pow(1.0 + i, n) - 1.0;
+            var denominator = 1.0 - Math.Pow(1.0 + i, -1.0 / 3.0);
+            if (denominator <= 0) return decimal.Round(monthlyInstallment * tenureMonths, 2, MidpointRounding.AwayFromZero);
+
+            var maturity = monthlyInstallment * (decimal)(numerator / denominator);
+            return decimal.Round(maturity, 2, MidpointRounding.AwayFromZero);
+        }
+    }
+
+    public class GoalCalculationService : IGoalCalculationService
+    {
+        public FinancialGoalResponseDto CalculateGoalProgress(FinancialGoal goal, IReadOnlyCollection<InvestmentResponseDto> linkedInvestments)
+        {
+            var activeLinked = linkedInvestments.Where(i => i.Status != InvestmentStatus.Closed).ToList();
+            var currentlyInvested = activeLinked.Sum(i => i.TotalInvested);
+            var currentValuation = activeLinked.Sum(i => i.CurrentValue);
+            var projectedValue = activeLinked.Sum(i => i.ProjectedMaturityValue);
+            var remainingGap = Math.Max(0m, decimal.Round(goal.TargetAmount - currentValuation, 2, MidpointRounding.AwayFromZero));
+            var pctFunded = goal.TargetAmount > 0m
+                ? decimal.Round((currentValuation / goal.TargetAmount) * 100m, 2, MidpointRounding.AwayFromZero)
+                : 0m;
+
+            var status = currentValuation <= 0m
+                ? GoalStatus.NotStarted
+                : currentValuation >= goal.TargetAmount
+                    ? GoalStatus.Funded
+                    : GoalStatus.InProgress;
+
+            return new FinancialGoalResponseDto
+            {
+                Id = goal.Id,
+                GoalCode = goal.GoalCode,
+                GoalName = goal.GoalName,
+                Category = goal.Category,
+                CategoryName = goal.Category,
+                TargetAmount = decimal.Round(goal.TargetAmount, 2, MidpointRounding.AwayFromZero),
+                TargetDate = goal.TargetDate,
+                CurrentlyInvested = decimal.Round(currentlyInvested, 2, MidpointRounding.AwayFromZero),
+                CurrentValuation = decimal.Round(currentValuation, 2, MidpointRounding.AwayFromZero),
+                ProjectedValue = decimal.Round(projectedValue, 2, MidpointRounding.AwayFromZero),
+                RemainingGap = remainingGap,
+                PercentageFunded = pctFunded,
+                Status = status,
+                LinkedInvestmentIds = activeLinked.Select(i => i.Id).ToList(),
+                Notes = goal.Notes
+            };
+        }
+    }
+
+    public class NetWorthCalculationService : INetWorthCalculationService
+    {
+        public (decimal TotalAssets, decimal VerifiedAssets, decimal EstimatedAssets, decimal TotalLiabilities, decimal NetWorth)
+            CalculateNetWorth(
+                IReadOnlyCollection<InvestmentResponseDto> investments,
+                IReadOnlyCollection<LoanResponseDto> loans,
+                decimal creditCardOutstanding)
+        {
+            var activeInvestments = investments.Where(i => i.Status != InvestmentStatus.Closed).ToList();
+            var verifiedAssets = activeInvestments.Where(i => i.IsVerifiedBalance).Sum(i => i.CurrentValue);
+            var estimatedAssets = activeInvestments.Where(i => !i.IsVerifiedBalance).Sum(i => i.CurrentValue);
+            var totalAssets = verifiedAssets + estimatedAssets;
+
+            var activeLoanLiability = loans.Where(l => l.Status == LoanStatus.Active).Sum(l => l.RemainingBalance);
+            var totalLiabilities = activeLoanLiability + Math.Max(0m, creditCardOutstanding);
+            var netWorth = decimal.Round(totalAssets - totalLiabilities, 2, MidpointRounding.AwayFromZero);
+
+            return (
+                decimal.Round(totalAssets, 2, MidpointRounding.AwayFromZero),
+                decimal.Round(verifiedAssets, 2, MidpointRounding.AwayFromZero),
+                decimal.Round(estimatedAssets, 2, MidpointRounding.AwayFromZero),
+                decimal.Round(totalLiabilities, 2, MidpointRounding.AwayFromZero),
+                netWorth);
+        }
+
+        public decimal CalculateEmergencyRunwayMonths(IReadOnlyCollection<InvestmentResponseDto> investments, decimal monthlyExpenses)
+        {
+            if (monthlyExpenses <= 0m) return 0m;
+            var liquidAssets = investments
+                .Where(i => i.Status == InvestmentStatus.Active &&
+                            (i.AssetType == AssetType.BankBalance ||
+                             (i.AssetType == AssetType.FixedDeposit && i.IsVerifiedBalance)))
+                .Sum(i => i.CurrentValue);
+
+            return decimal.Round(liquidAssets / monthlyExpenses, 1, MidpointRounding.AwayFromZero);
+        }
+    }
+}
