@@ -14,7 +14,7 @@ on:
 jobs:
   build-and-deploy:
     runs-on: windows-latest
-    if: github.event_name == 'push' && github.ref_name == 'main'
+    if: github.event_name == 'push' && github.ref_name == 'finpulse'
 
     permissions:
       id-token: write # Required for Azure OIDC login
