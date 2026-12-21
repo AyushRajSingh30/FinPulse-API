@@ -187,5 +187,42 @@ namespace FinPulse.Domain.Common
         public const string AmountMustBePositive = "Amount must be greater than 0.";
         public const string CustomCategoryNotFound = "Custom category not found or is a default category.";
         public const string UserIdentityRequired = "User identity is required.";
+        public const string MonthRangeInvalid = "Month must be between 1 and 12.";
+        public const string YearRangeInvalid = "Year must be between 1900 and 2100.";
+
+        // Overview, Loan & Wealth messages
+        public const string OverviewDashboardFetchSuccess = "Overview dashboard fetched successfully.";
+        public const string NetWorthSnapshotCaptureSuccess = "Net worth snapshot captured successfully.";
+        public const string LoanDashboardFetchSuccess = "Loan dashboard fetched successfully.";
+        public const string LoanCreateSuccess = "Loan created successfully.";
+        public const string LoanUpdateSuccess = "Loan updated successfully.";
+        public const string LoanCloseSuccess = "Loan closed successfully.";
+        public const string LoanReopenSuccess = "Loan reopened successfully.";
+        public const string LoanDeleteSuccess = "Loan deleted successfully.";
+        public const string LoanTransactionsFetchSuccess = "Loan transactions fetched successfully.";
+        public const string AllLoanTransactionsFetchSuccess = "All loan transactions fetched successfully.";
+        public const string LoanTransactionRecordSuccess = "Loan transaction recorded successfully.";
+        public const string DebtPayoffPlanSuccess = "Debt payoff plan calculated successfully.";
+        public const string WealthDashboardFetchSuccess = "Wealth dashboard fetched successfully.";
+        public const string InvestmentCreateSuccess = "Investment created successfully.";
+        public const string InvestmentUpdateSuccess = "Investment updated successfully.";
+        public const string InvestmentDeleteSuccess = "Investment deleted successfully.";
+        public const string GoalCreateSuccess = "Financial goal created successfully.";
+        public const string GoalUpdateSuccess = "Financial goal updated successfully.";
+        public const string GoalDeleteSuccess = "Financial goal deleted successfully.";
+        public const string GoalCategoriesFetchSuccess = "Goal categories fetched successfully.";
+        public const string GoalCategoryCreateSuccess = "Goal category created successfully.";
+        public const string GoalCategoryDeleteSuccess = "Goal category deleted successfully.";
+        public const string InvestmentTransactionsFetchSuccess = "Investment transactions fetched successfully.";
+        public const string InvestmentTransactionRecordSuccess = "Investment transaction recorded successfully.";
+
+        // Overview, Loan & Wealth validation & exception messages
+        public const string LoanNotFoundFormat = "Loan with ID '{0}' not found.";
+        public const string LoanRepaymentExceedsBalanceFormat = "Repayment amount ({0:F2}) exceeds remaining balance ({1:F2}). Confirm adjustment to proceed.";
+        public const string InvestmentNotFoundFormat = "Investment with ID '{0}' not found.";
+        public const string GoalNotFoundFormat = "Goal with ID '{0}' not found.";
+        public const string GoalCategoryNameRequired = "Goal category name is required.";
+        public const string GoalCategoryAlreadyExistsFormat = "Goal category '{0}' already exists.";
+        public const string CustomGoalCategoryNotFound = "Custom goal category not found or is a default category.";
     }
 }

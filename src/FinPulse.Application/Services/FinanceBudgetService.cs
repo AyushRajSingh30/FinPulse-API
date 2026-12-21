@@ -38,7 +38,7 @@ namespace FinPulse.Application.Services
 
             if (targetMonth < 1 || targetMonth > 12)
             {
-                throw AppException.BadRequest("Month must be between 1 and 12.");
+                throw AppException.BadRequest(AppMessage.MonthRangeInvalid);
             }
 
             var budgets = await _budgetRepository.GetBudgetsAsync(loggingProperties, loggingProperties.UserID, targetMonth, targetYear, cancellationToken);
@@ -50,14 +50,19 @@ namespace FinPulse.Application.Services
             var startOfMonth = new DateTime(targetYear, targetMonth, 1, 0, 0, 0, DateTimeKind.Utc);
             var endOfMonth = startOfMonth.AddMonths(1).AddSeconds(-1);
 
-            var statusTasks = budgets.Select(async b =>
-            {
-                var spent = await _transactionRepository.GetCategorySpentAsync(
-                    loggingProperties, loggingProperties.UserID, b.Category, startOfMonth, endOfMonth, cancellationToken);
-                return BuildBudgetStatusDto(b, spent);
-            });
+            var spentsByCategory = await _transactionRepository.GetCategorySpentsBatchAsync(
+                loggingProperties,
+                loggingProperties.UserID,
+                budgets.Select(b => b.Category),
+                startOfMonth,
+                endOfMonth,
+                cancellationToken);
 
-            return (await Task.WhenAll(statusTasks)).ToList();
+            return budgets.Select(b =>
+            {
+                spentsByCategory.TryGetValue(b.Category, out var spent);
+                return BuildBudgetStatusDto(b, spent);
+            }).ToList();
         }
 
         public async Task<FinanceBudgetStatusDto> SetBudgetAsync(

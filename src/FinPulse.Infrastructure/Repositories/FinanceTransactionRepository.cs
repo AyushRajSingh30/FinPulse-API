@@ -255,10 +255,7 @@ namespace FinPulse.Infrastructure.Repositories
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetAllCreditCardOutstandingsAsync), watch.ElapsedMilliseconds);
 
-                var filter = Builders<FinanceTransaction>.Filter.And(
-                    Builders<FinanceTransaction>.Filter.Eq(t => t.UserId, userId),
-                    Builders<FinanceTransaction>.Filter.Ne(t => t.CreditCardId, null),
-                    Builders<FinanceTransaction>.Filter.Ne(t => t.CreditCardId, string.Empty));
+                var filter = Filter.Finance.BuildAllCreditCardOutstandingsFilter(userId);
 
                 var grouped = await Collection.Aggregate()
                     .Match(filter)
@@ -319,6 +316,37 @@ namespace FinPulse.Infrastructure.Repositories
             finally
             {
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetCategorySpentAsync), watch.ElapsedMilliseconds);
+            }
+        }
+
+        public async Task<Dictionary<string, decimal>> GetCategorySpentsBatchAsync(LoggingProperties loggingProperties, string userId, IEnumerable<string> categories, DateTime startDate, DateTime endDate, CancellationToken cancellationToken = default)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetCategorySpentsBatchAsync), watch.ElapsedMilliseconds);
+                var categoryList = categories.Where(c => !string.IsNullOrWhiteSpace(c)).Distinct().ToList();
+                if (categoryList.Count == 0)
+                {
+                    return new Dictionary<string, decimal>();
+                }
+
+                var filter = Filter.Finance.BuildCategorySpentsBatchFilter(userId, categoryList, startDate, endDate);
+                var grouped = await Collection.Aggregate()
+                    .Match(filter)
+                    .Group(t => t.Category, g => new { Category = g.Key, Total = g.Sum(x => x.Amount) })
+                    .ToListAsync(cancellationToken);
+
+                return grouped.ToDictionary(g => g.Category, g => g.Total);
+            }
+            catch (Exception ex)
+            {
+                _logger.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(GetCategorySpentsBatchAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetCategorySpentsBatchAsync), watch.ElapsedMilliseconds);
             }
         }
     }

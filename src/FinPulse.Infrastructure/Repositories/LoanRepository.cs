@@ -61,38 +61,30 @@ namespace FinPulse.Infrastructure.Repositories
 
         public async Task<Loan?> GetLoanByIdAsync(LoggingProperties loggingProperties, string id, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<Loan>.Filter.And(
-                Builders<Loan>.Filter.Eq(l => l.Id, id),
-                Builders<Loan>.Filter.Eq(l => l.UserId, userId));
+            var filter = Filter.Wealth.BuildLoanByIdAndUserFilter(id, userId);
             return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
         }
 
         public async Task<List<Loan>> GetLoansByUserIdAsync(LoggingProperties loggingProperties, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<Loan>.Filter.Eq(l => l.UserId, userId);
+            var filter = Filter.Wealth.BuildLoansByUserFilter(userId);
             return await Collection.Find(filter).SortByDescending(l => l.CreatedOn).ToListAsync(cancellationToken);
         }
 
         public async Task<Loan?> UpdateLoanAsync(LoggingProperties loggingProperties, Loan loan, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<Loan>.Filter.And(
-                Builders<Loan>.Filter.Eq(l => l.Id, loan.Id),
-                Builders<Loan>.Filter.Eq(l => l.UserId, loan.UserId));
+            var filter = Filter.Wealth.BuildLoanByIdAndUserFilter(loan.Id, loan.UserId);
             var result = await Collection.ReplaceOneAsync(filter, loan, cancellationToken: cancellationToken);
             return result.ModifiedCount > 0 ? loan : null;
         }
 
         public async Task<bool> DeleteLoanAsync(LoggingProperties loggingProperties, string id, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<Loan>.Filter.And(
-                Builders<Loan>.Filter.Eq(l => l.Id, id),
-                Builders<Loan>.Filter.Eq(l => l.UserId, userId));
+            var filter = Filter.Wealth.BuildLoanByIdAndUserFilter(id, userId);
             var result = await Collection.DeleteOneAsync(filter, cancellationToken);
             if (result.DeletedCount > 0)
             {
-                var txFilter = Builders<LoanTransaction>.Filter.And(
-                    Builders<LoanTransaction>.Filter.Eq(t => t.LoanId, id),
-                    Builders<LoanTransaction>.Filter.Eq(t => t.UserId, userId));
+                var txFilter = Filter.Wealth.BuildLoanTransactionsByLoanFilter(id, userId);
                 await _txCollection.DeleteManyAsync(txFilter, cancellationToken);
                 return true;
             }
@@ -107,15 +99,13 @@ namespace FinPulse.Infrastructure.Repositories
 
         public async Task<List<LoanTransaction>> GetLoanTransactionsAsync(LoggingProperties loggingProperties, string loanId, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<LoanTransaction>.Filter.And(
-                Builders<LoanTransaction>.Filter.Eq(t => t.LoanId, loanId),
-                Builders<LoanTransaction>.Filter.Eq(t => t.UserId, userId));
+            var filter = Filter.Wealth.BuildLoanTransactionsByLoanFilter(loanId, userId);
             return await _txCollection.Find(filter).SortByDescending(t => t.TransactionDate).ToListAsync(cancellationToken);
         }
 
         public async Task<List<LoanTransaction>> GetAllLoanTransactionsByUserIdAsync(LoggingProperties loggingProperties, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<LoanTransaction>.Filter.Eq(t => t.UserId, userId);
+            var filter = Filter.Wealth.BuildLoanTransactionsByUserFilter(userId);
             return await _txCollection.Find(filter).SortByDescending(t => t.TransactionDate).ToListAsync(cancellationToken);
         }
     }

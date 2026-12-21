@@ -26,7 +26,11 @@ namespace FinPulse.Api.Controllers
             _logger = loggerHelper.GetLogger<FinanceCategoriesController>();
         }
 
+        /// <summary>
+        /// Returns system default and custom user-created finance categories with subcategories.
+        /// </summary>
         [HttpGet]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         public Task<IActionResult> GetCategories(CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,
@@ -36,7 +40,12 @@ namespace FinPulse.Api.Controllers
                 AppMessage.FinanceCategoriesFetchSuccess,
                 lp => _categoryService.GetCategoriesAsync(lp, cancellationToken));
 
+        /// <summary>
+        /// Creates a custom finance category and optional subcategories for the authenticated user.
+        /// </summary>
         [HttpPost]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public Task<IActionResult> CreateCategory([FromBody] FinanceCategoryCreateDto dto, CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,
@@ -46,7 +55,12 @@ namespace FinPulse.Api.Controllers
                 AppMessage.FinanceCategoryCreateSuccess,
                 lp => _categoryService.CreateCategoryAsync(lp, dto, cancellationToken));
 
+        /// <summary>
+        /// Deletes a custom finance category (system default categories cannot be deleted).
+        /// </summary>
         [HttpDelete("{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public Task<IActionResult> DeleteCategory(string id, CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,

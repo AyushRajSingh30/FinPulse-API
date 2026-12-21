@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using FinPulse.Api.Authorization.Attributes;
 using FinPulse.Application.DTOs.RequestDto;
 using FinPulse.Application.Interfaces.Services;
+using FinPulse.Domain.Common;
 
 namespace FinPulse.Api.Controllers
 {
@@ -25,75 +26,134 @@ namespace FinPulse.Api.Controllers
             _logger = loggerHelper.GetLogger<WealthController>();
         }
 
+        /// <summary>
+        /// Returns all investments, verified vs. estimated valuations, asset allocation, and financial goal progress.
+        /// </summary>
         [HttpGet("dashboard")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public Task<IActionResult> GetDashboard(CancellationToken cancellationToken)
-            => ExecuteAsync(_logger, nameof(GetDashboard), null, HttpStatusCode.OK, "Wealth dashboard fetched successfully.",
+            => ExecuteAsync(_logger, nameof(GetDashboard), null, HttpStatusCode.OK, AppMessage.WealthDashboardFetchSuccess,
                 lp => _wealthService.GetWealthDashboardAsync(lp, cancellationToken));
 
+        /// <summary>
+        /// Creates a new investment (FD, RD, Mutual Fund, Stocks/ETF, PPF, EPF, Gold, Bank Balance, or Other).
+        /// </summary>
         [HttpPost("investments")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public Task<IActionResult> CreateInvestment([FromBody] InvestmentCreateDto dto, CancellationToken cancellationToken)
             => ExecuteAsync(_logger, nameof(CreateInvestment), new { dto.InvestmentName, dto.AssetType },
-                HttpStatusCode.Created, "Investment created successfully.",
+                HttpStatusCode.Created, AppMessage.InvestmentCreateSuccess,
                 lp => _wealthService.CreateInvestmentAsync(lp, dto, cancellationToken));
 
+        /// <summary>
+        /// Updates an investment's valuation, rate, tenure, goal link, or status.
+        /// </summary>
         [HttpPut("investments/{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public Task<IActionResult> UpdateInvestment(string id, [FromBody] InvestmentUpdateDto dto, CancellationToken cancellationToken)
             => ExecuteAsync(_logger, nameof(UpdateInvestment), new { id, dto.InvestmentName },
-                HttpStatusCode.OK, "Investment updated successfully.",
+                HttpStatusCode.OK, AppMessage.InvestmentUpdateSuccess,
                 lp => _wealthService.UpdateInvestmentAsync(lp, id, dto, cancellationToken));
 
+        /// <summary>
+        /// Deletes an investment record for the authenticated user.
+        /// </summary>
         [HttpDelete("investments/{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public Task<IActionResult> DeleteInvestment(string id, CancellationToken cancellationToken)
             => ExecuteAsync(_logger, nameof(DeleteInvestment), new { id },
-                HttpStatusCode.OK, "Investment deleted successfully.",
+                HttpStatusCode.OK, AppMessage.InvestmentDeleteSuccess,
                 lp => _wealthService.DeleteInvestmentAsync(lp, id, cancellationToken), includeData: false);
 
+        /// <summary>
+        /// Creates a financial goal whose progress is automatically computed from linked investments.
+        /// </summary>
         [HttpPost("goals")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public Task<IActionResult> CreateGoal([FromBody] FinancialGoalCreateDto dto, CancellationToken cancellationToken)
             => ExecuteAsync(_logger, nameof(CreateGoal), new { dto.GoalName, dto.TargetAmount },
-                HttpStatusCode.Created, "Financial goal created successfully.",
+                HttpStatusCode.Created, AppMessage.GoalCreateSuccess,
                 lp => _wealthService.CreateGoalAsync(lp, dto, cancellationToken));
 
+        /// <summary>
+        /// Updates an existing financial goal's target amount, category, target date, or notes.
+        /// </summary>
         [HttpPut("goals/{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public Task<IActionResult> UpdateGoal(string id, [FromBody] FinancialGoalUpdateDto dto, CancellationToken cancellationToken)
             => ExecuteAsync(_logger, nameof(UpdateGoal), new { id, dto.GoalName },
-                HttpStatusCode.OK, "Financial goal updated successfully.",
+                HttpStatusCode.OK, AppMessage.GoalUpdateSuccess,
                 lp => _wealthService.UpdateGoalAsync(lp, id, dto, cancellationToken));
 
+        /// <summary>
+        /// Deletes a financial goal for the authenticated user.
+        /// </summary>
         [HttpDelete("goals/{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public Task<IActionResult> DeleteGoal(string id, CancellationToken cancellationToken)
             => ExecuteAsync(_logger, nameof(DeleteGoal), new { id },
-                HttpStatusCode.OK, "Financial goal deleted successfully.",
+                HttpStatusCode.OK, AppMessage.GoalDeleteSuccess,
                 lp => _wealthService.DeleteGoalAsync(lp, id, cancellationToken), includeData: false);
 
+        /// <summary>
+        /// Returns default and custom user-created financial goal categories.
+        /// </summary>
         [HttpGet("goal-categories")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         public Task<IActionResult> GetGoalCategories(CancellationToken cancellationToken)
             => ExecuteAsync(_logger, nameof(GetGoalCategories), null,
-                HttpStatusCode.OK, "Goal categories fetched successfully.",
+                HttpStatusCode.OK, AppMessage.GoalCategoriesFetchSuccess,
                 lp => _wealthService.GetGoalCategoriesAsync(lp, cancellationToken));
 
+        /// <summary>
+        /// Creates a new custom financial goal category for the authenticated user.
+        /// </summary>
         [HttpPost("goal-categories")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public Task<IActionResult> CreateGoalCategory([FromBody] GoalCategoryCreateDto dto, CancellationToken cancellationToken)
             => ExecuteAsync(_logger, nameof(CreateGoalCategory), new { dto.Name },
-                HttpStatusCode.Created, "Goal category created successfully.",
+                HttpStatusCode.Created, AppMessage.GoalCategoryCreateSuccess,
                 lp => _wealthService.CreateGoalCategoryAsync(lp, dto, cancellationToken));
 
+        /// <summary>
+        /// Deletes a custom financial goal category (default categories cannot be deleted).
+        /// </summary>
         [HttpDelete("goal-categories/{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public Task<IActionResult> DeleteGoalCategory(string id, CancellationToken cancellationToken)
             => ExecuteAsync(_logger, nameof(DeleteGoalCategory), new { id },
-                HttpStatusCode.OK, "Goal category deleted successfully.",
+                HttpStatusCode.OK, AppMessage.GoalCategoryDeleteSuccess,
                 lp => _wealthService.DeleteGoalCategoryAsync(lp, id, cancellationToken), includeData: false);
 
+        /// <summary>
+        /// Returns chronological Buy/SIP/Dividend/Redemption transactions for a specific investment.
+        /// </summary>
         [HttpGet("investments/{investmentId}/transactions")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         public Task<IActionResult> GetInvestmentTransactions(string investmentId, CancellationToken cancellationToken)
             => ExecuteAsync(_logger, nameof(GetInvestmentTransactions), new { investmentId },
-                HttpStatusCode.OK, "Investment transactions fetched successfully.",
+                HttpStatusCode.OK, AppMessage.InvestmentTransactionsFetchSuccess,
                 lp => _wealthService.GetInvestmentTransactionsAsync(lp, investmentId, cancellationToken));
 
+        /// <summary>
+        /// Records a Buy, SIP, Dividend, or Redemption transaction for an investment and updates XIRR/valuation.
+        /// </summary>
         [HttpPost("investments/transactions")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public Task<IActionResult> RecordInvestmentTransaction([FromBody] InvestmentTransactionCreateDto dto, CancellationToken cancellationToken)
             => ExecuteAsync(_logger, nameof(RecordInvestmentTransaction), new { dto.InvestmentId, dto.TransactionType, dto.Amount },
-                HttpStatusCode.Created, "Investment transaction recorded successfully.",
+                HttpStatusCode.Created, AppMessage.InvestmentTransactionRecordSuccess,
                 lp => _wealthService.RecordInvestmentTransactionAsync(lp, dto, cancellationToken));
     }
 }

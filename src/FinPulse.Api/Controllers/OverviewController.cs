@@ -3,6 +3,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using FinPulse.Api.Authorization.Attributes;
 using FinPulse.Application.Interfaces.Services;
+using FinPulse.Domain.Common;
 
 namespace FinPulse.Api.Controllers
 {
@@ -24,14 +25,24 @@ namespace FinPulse.Api.Controllers
             _logger = loggerHelper.GetLogger<OverviewController>();
         }
 
+        /// <summary>
+        /// Returns the executive Net Worth, monthly cashflow, loan/maturity schedules, and goal progress.
+        /// </summary>
         [HttpGet("dashboard")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public Task<IActionResult> GetDashboard(CancellationToken cancellationToken)
-            => ExecuteAsync(_logger, nameof(GetDashboard), null, HttpStatusCode.OK, "Overview dashboard fetched successfully.",
+            => ExecuteAsync(_logger, nameof(GetDashboard), null, HttpStatusCode.OK, AppMessage.OverviewDashboardFetchSuccess,
                 lp => _overviewService.GetOverviewDashboardAsync(lp, cancellationToken));
 
+        /// <summary>
+        /// Captures or refreshes the current month's Net Worth snapshot for historical trend tracking.
+        /// </summary>
         [HttpPost("snapshots/capture")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public Task<IActionResult> CaptureSnapshot(CancellationToken cancellationToken)
-            => ExecuteAsync(_logger, nameof(CaptureSnapshot), null, HttpStatusCode.Created, "Net worth snapshot captured successfully.",
+            => ExecuteAsync(_logger, nameof(CaptureSnapshot), null, HttpStatusCode.Created, AppMessage.NetWorthSnapshotCaptureSuccess,
                 lp => _overviewService.CaptureNetWorthSnapshotAsync(lp, cancellationToken));
     }
 }

@@ -26,7 +26,11 @@ namespace FinPulse.Api.Controllers
             _logger = loggerHelper.GetLogger<FinanceCreditCardsController>();
         }
 
+        /// <summary>
+        /// Returns all credit cards for the authenticated user with computed outstanding balance and utilization.
+        /// </summary>
         [HttpGet]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         public Task<IActionResult> GetCreditCards(CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,
@@ -36,7 +40,12 @@ namespace FinPulse.Api.Controllers
                 AppMessage.CreditCardsFetchSuccess,
                 lp => _creditCardService.GetCreditCardsAsync(lp, cancellationToken));
 
+        /// <summary>
+        /// Registers a new credit card with billing and due dates.
+        /// </summary>
         [HttpPost]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public Task<IActionResult> CreateCreditCard([FromBody] CreditCardCreateDto dto, CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,
@@ -46,7 +55,12 @@ namespace FinPulse.Api.Controllers
                 AppMessage.CreditCardCreateSuccess,
                 lp => _creditCardService.CreateCreditCardAsync(lp, dto, cancellationToken));
 
+        /// <summary>
+        /// Retrieves a single credit card with its current outstanding balance.
+        /// </summary>
         [HttpGet("{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public Task<IActionResult> GetCreditCardById(string id, CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,
@@ -56,7 +70,12 @@ namespace FinPulse.Api.Controllers
                 AppMessage.CreditCardFetchSuccess,
                 lp => _creditCardService.GetCreditCardByIdAsync(lp, id, cancellationToken));
 
+        /// <summary>
+        /// Updates credit card details, credit limit, billing/due dates, or active status.
+        /// </summary>
         [HttpPut("{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public Task<IActionResult> UpdateCreditCard(string id, [FromBody] CreditCardUpdateDto dto, CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,
@@ -66,7 +85,12 @@ namespace FinPulse.Api.Controllers
                 AppMessage.CreditCardUpdateSuccess,
                 lp => _creditCardService.UpdateCreditCardAsync(lp, id, dto, cancellationToken));
 
+        /// <summary>
+        /// Deletes a credit card by its ID.
+        /// </summary>
         [HttpDelete("{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public Task<IActionResult> DeleteCreditCard(string id, CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,

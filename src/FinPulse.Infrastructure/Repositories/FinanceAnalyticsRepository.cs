@@ -207,15 +207,19 @@ namespace FinPulse.Infrastructure.Repositories
                     .Project(t => new { t.TransactionDate, t.TransactionType, t.Amount })
                     .ToListAsync(cancellationToken);
 
+                var byMonth = transactions
+                    .GroupBy(t => t.TransactionDate.Month)
+                    .ToDictionary(g => g.Key, g => g.ToList());
+
                 var months = new List<MonthTrendItem>(12);
                 string[] monthNames = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
                 for (int m = 1; m <= 12; m++)
                 {
-                    var monthTxs = transactions.Where(t => t.TransactionDate.Month == m).ToList();
-                    var income = monthTxs.Where(t => t.TransactionType == FinanceTransactionType.Income).Sum(t => t.Amount);
-                    var expenses = monthTxs.Where(t => t.TransactionType == FinanceTransactionType.Expense).Sum(t => t.Amount);
-                    var investments = monthTxs.Where(t => t.TransactionType == FinanceTransactionType.Investment).Sum(t => t.Amount);
+                    byMonth.TryGetValue(m, out var monthTxs);
+                    var income = monthTxs?.Where(t => t.TransactionType == FinanceTransactionType.Income).Sum(t => t.Amount) ?? 0m;
+                    var expenses = monthTxs?.Where(t => t.TransactionType == FinanceTransactionType.Expense).Sum(t => t.Amount) ?? 0m;
+                    var investments = monthTxs?.Where(t => t.TransactionType == FinanceTransactionType.Investment).Sum(t => t.Amount) ?? 0m;
 
                     months.Add(new MonthTrendItem
                     {
@@ -253,19 +257,24 @@ namespace FinPulse.Infrastructure.Repositories
                     .Project(t => new { t.TransactionDate, t.TransactionType, t.Amount })
                     .ToListAsync(cancellationToken);
 
-                var days = (endDate.Date - startDate.Date).Days + 1;
-                var result = new List<DailyTrendItem>();
+                var byDay = transactions
+                    .GroupBy(t => t.TransactionDate.Date)
+                    .ToDictionary(g => g.Key, g => g.ToList());
 
-                for (int i = 0; i < Math.Min(days, 31); i++)
+                var days = (endDate.Date - startDate.Date).Days + 1;
+                var totalDays = Math.Min(days, 31);
+                var result = new List<DailyTrendItem>(Math.Max(0, totalDays));
+
+                for (int i = 0; i < totalDays; i++)
                 {
                     var currentDay = startDate.Date.AddDays(i);
-                    var dayTxs = transactions.Where(t => t.TransactionDate.Date == currentDay).ToList();
+                    byDay.TryGetValue(currentDay, out var dayTxs);
 
                     result.Add(new DailyTrendItem
                     {
                         Date = currentDay.ToString("dd MMM"),
-                        Expenses = dayTxs.Where(t => t.TransactionType == FinanceTransactionType.Expense).Sum(t => t.Amount),
-                        Income = dayTxs.Where(t => t.TransactionType == FinanceTransactionType.Income).Sum(t => t.Amount)
+                        Expenses = dayTxs?.Where(t => t.TransactionType == FinanceTransactionType.Expense).Sum(t => t.Amount) ?? 0m,
+                        Income = dayTxs?.Where(t => t.TransactionType == FinanceTransactionType.Income).Sum(t => t.Amount) ?? 0m
                     });
                 }
 

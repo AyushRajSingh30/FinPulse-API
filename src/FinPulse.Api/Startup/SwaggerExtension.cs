@@ -43,12 +43,32 @@ namespace FinPulse.Api.Startup
                         Array.Empty<string>()
                     }
                 });
+
+                var apiXml = Path.Combine(AppContext.BaseDirectory, "FinPulse.Api.xml");
+                if (File.Exists(apiXml))
+                {
+                    swagger.IncludeXmlComments(apiXml, includeControllerXmlComments: true);
+                }
+
+                var appXml = Path.Combine(AppContext.BaseDirectory, "FinPulse.Application.xml");
+                if (File.Exists(appXml))
+                {
+                    swagger.IncludeXmlComments(appXml);
+                }
             });
             return services;
         }
 
         internal static WebApplication UseSwaggerConfiguration(this WebApplication app)
         {
+            var swaggerEnabled = app.Environment.IsDevelopment()
+                || app.Configuration.GetValue<bool>("Swagger:Enabled");
+
+            if (!swaggerEnabled)
+            {
+                return app;
+            }
+
             app.UseSwagger();
             app.UseSwaggerUI(options =>
             {

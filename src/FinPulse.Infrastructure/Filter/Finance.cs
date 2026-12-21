@@ -156,6 +156,23 @@ namespace FinPulse.Infrastructure.Filter
             );
         }
 
+        public static FilterDefinition<FinanceTransaction> BuildCategorySpentsBatchFilter(string userId, IEnumerable<string> categories, DateTime startDate, DateTime endDate)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                throw new ArgumentException("UserId is mandatory and cannot be null or empty.", nameof(userId));
+            }
+
+            var builder = Builders<FinanceTransaction>.Filter;
+            return builder.And(
+                builder.Eq(t => t.UserId, userId),
+                builder.In(t => t.Category, categories),
+                builder.Eq(t => t.TransactionType, FinanceTransactionType.Expense),
+                builder.Gte(t => t.TransactionDate, startDate),
+                builder.Lte(t => t.TransactionDate, endDate)
+            );
+        }
+
         #endregion
 
         #region Credit Cards
@@ -214,6 +231,21 @@ namespace FinPulse.Infrastructure.Filter
             );
         }
 
+        public static FilterDefinition<FinanceTransaction> BuildAllCreditCardOutstandingsFilter(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                throw new ArgumentException("UserId is mandatory and cannot be null or empty.", nameof(userId));
+            }
+
+            var builder = Builders<FinanceTransaction>.Filter;
+            return builder.And(
+                builder.Eq(t => t.UserId, userId),
+                builder.Exists(t => t.CreditCardId),
+                builder.Ne(t => t.CreditCardId, null)
+            );
+        }
+
         #endregion
 
         #region Categories
@@ -224,7 +256,7 @@ namespace FinPulse.Infrastructure.Filter
             return builder.Or(
                 builder.Eq(c => c.UserId, userId),
                 builder.Eq(c => c.UserId, null),
-                builder.Eq(c => c.UserId, string.Empty)
+                builder.Exists(c => c.UserId, false)
             );
         }
 

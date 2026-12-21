@@ -4,6 +4,7 @@ using FinPulse.Application.DTOs.RequestDto;
 using FinPulse.Application.DTOs.ResponseDto;
 using FinPulse.Application.Interfaces.Repositories;
 using FinPulse.Application.Interfaces.Services;
+using FinPulse.Domain.Common;
 using FinPulse.Domain.Enums;
 using FinPulse.Domain.Exceptions;
 
@@ -254,7 +255,7 @@ namespace FinPulse.Application.Services
         {
             if (month < 1 || month > 12)
             {
-                throw AppException.BadRequest("Month must be between 1 and 12.");
+                throw AppException.BadRequest(AppMessage.MonthRangeInvalid);
             }
         }
 
@@ -262,7 +263,7 @@ namespace FinPulse.Application.Services
         {
             if (year < 1900 || year > 2100)
             {
-                throw AppException.BadRequest("Year must be between 1900 and 2100.");
+                throw AppException.BadRequest(AppMessage.YearRangeInvalid);
             }
         }
     }

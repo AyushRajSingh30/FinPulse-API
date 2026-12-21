@@ -1,12 +1,18 @@
+using System.Diagnostics;
 using FinPulse.Application.DTOs.Common;
 using FinPulse.Application.DTOs.ResponseDto;
 using FinPulse.Application.Interfaces.Repositories;
 using FinPulse.Application.Interfaces.Services;
+using FinPulse.Application.Logging;
+using FinPulse.Domain.Common;
 using FinPulse.Domain.Entities;
 using FinPulse.Domain.Enums;
+using FinPulse.Domain.Exceptions;
 
 namespace FinPulse.Application.Services
 {
+    using ILogger = Serilog.ILogger;
+
     public class OverviewService : IOverviewService
     {
         private readonly IFinanceAnalyticsRepository _analyticsRepository;
@@ -14,30 +20,38 @@ namespace FinPulse.Application.Services
         private readonly ILoanService _loanService;
         private readonly IWealthService _wealthService;
         private readonly INetWorthCalculationService _netWorthCalc;
+        private readonly ILogger? _logger;
 
         public OverviewService(
             IFinanceAnalyticsRepository analyticsRepository,
             INetWorthSnapshotRepository snapshotRepository,
             ILoanService loanService,
             IWealthService wealthService,
-            INetWorthCalculationService netWorthCalc)
+            INetWorthCalculationService netWorthCalc,
+            ILoggerProvider? loggerProvider = null)
         {
             _analyticsRepository = analyticsRepository;
             _snapshotRepository = snapshotRepository;
             _loanService = loanService;
             _wealthService = wealthService;
             _netWorthCalc = netWorthCalc;
+            _logger = loggerProvider?.GetLogger<OverviewService>();
         }
 
         public async Task<OverviewDashboardDto> GetOverviewDashboardAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default)
         {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger?.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetOverviewDashboardAsync), watch.ElapsedMilliseconds);
+                var userId = EnsureUserId(loggingProperties);
             var now = DateTime.UtcNow;
             var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
             var monthEnd = new DateTime(now.Year, now.Month, DateTime.DaysInMonth(now.Year, now.Month), 23, 59, 59, DateTimeKind.Utc);
 
-            var totalsTask = _analyticsRepository.GetPeriodTotalsAsync(loggingProperties, loggingProperties.UserID, monthStart, monthEnd, cancellationToken);
-            var trendTask = _analyticsRepository.GetMonthlyTrendAsync(loggingProperties, loggingProperties.UserID, now.Year, cancellationToken);
-            var snapshotsTask = _snapshotRepository.GetSnapshotsByUserIdAsync(loggingProperties, loggingProperties.UserID, 12, cancellationToken);
+            var totalsTask = _analyticsRepository.GetPeriodTotalsAsync(loggingProperties, userId, monthStart, monthEnd, cancellationToken);
+            var trendTask = _analyticsRepository.GetMonthlyTrendAsync(loggingProperties, userId, now.Year, cancellationToken);
+            var snapshotsTask = _snapshotRepository.GetSnapshotsByUserIdAsync(loggingProperties, userId, 12, cancellationToken);
             var loanDashTask = _loanService.GetLoanDashboardAsync(loggingProperties, cancellationToken);
             var wealthDashTask = _wealthService.GetWealthDashboardAsync(loggingProperties, cancellationToken);
 
@@ -105,26 +119,36 @@ namespace FinPulse.Application.Services
                 });
             }
 
-            return new OverviewDashboardDto
+                return new OverviewDashboardDto
+                {
+                    TotalAssets = totalAssets,
+                    VerifiedAssets = verifiedAssets,
+                    EstimatedAssets = estimatedAssets,
+                    TotalLoanLiabilities = loanDash.TotalOutstanding,
+                    CreditCardLiabilities = loanDash.CreditCardOutstanding,
+                    TotalLiabilities = totalLiabilities,
+                    NetWorth = netWorth,
+                    MonthlyIncome = income,
+                    MonthlyExpenses = expenses,
+                    MonthlySavings = income - expenses,
+                    EmergencyFundRunwayMonths = runwayMonths,
+                    NetWorthHistory = history,
+                    MonthlyTrend = trendTask.Result,
+                    InvestmentAllocation = wealthDash.AssetAllocation,
+                    UpcomingLoanPayments = upcomingLoans,
+                    UpcomingMaturities = upcomingMaturities,
+                    GoalProgress = wealthDash.Goals
+                };
+            }
+            catch (Exception ex)
             {
-                TotalAssets = totalAssets,
-                VerifiedAssets = verifiedAssets,
-                EstimatedAssets = estimatedAssets,
-                TotalLoanLiabilities = loanDash.TotalOutstanding,
-                CreditCardLiabilities = loanDash.CreditCardOutstanding,
-                TotalLiabilities = totalLiabilities,
-                NetWorth = netWorth,
-                MonthlyIncome = income,
-                MonthlyExpenses = expenses,
-                MonthlySavings = income - expenses,
-                EmergencyFundRunwayMonths = runwayMonths,
-                NetWorthHistory = history,
-                MonthlyTrend = trendTask.Result,
-                InvestmentAllocation = wealthDash.AssetAllocation,
-                UpcomingLoanPayments = upcomingLoans,
-                UpcomingMaturities = upcomingMaturities,
-                GoalProgress = wealthDash.Goals
-            };
+                _logger?.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(GetOverviewDashboardAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger?.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetOverviewDashboardAsync), watch.ElapsedMilliseconds);
+            }
         }
 
         public async Task<NetWorthSnapshotDto> CaptureNetWorthSnapshotAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default)
@@ -157,6 +181,13 @@ namespace FinPulse.Application.Services
                 TotalLiabilities = saved.TotalLiabilities,
                 NetWorth = saved.NetWorth
             };
+        }
+
+        private static string EnsureUserId(LoggingProperties loggingProperties)
+        {
+            if (string.IsNullOrWhiteSpace(loggingProperties.UserID))
+                throw AppException.Unauthorized(AppMessage.UserIdentityRequired);
+            return loggingProperties.UserID;
         }
     }
 }

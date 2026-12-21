@@ -15,5 +15,6 @@ namespace FinPulse.Application.Interfaces.Repositories
         Task<decimal> GetCreditCardOutstandingAsync(LoggingProperties loggingProperties, string cardId, string userId, CancellationToken cancellationToken = default);
         Task<Dictionary<string, decimal>> GetAllCreditCardOutstandingsAsync(LoggingProperties loggingProperties, string userId, CancellationToken cancellationToken = default);
         Task<decimal> GetCategorySpentAsync(LoggingProperties loggingProperties, string userId, string category, DateTime startDate, DateTime endDate, CancellationToken cancellationToken = default);
+        Task<Dictionary<string, decimal>> GetCategorySpentsBatchAsync(LoggingProperties loggingProperties, string userId, IEnumerable<string> categories, DateTime startDate, DateTime endDate, CancellationToken cancellationToken = default);
     }
 }

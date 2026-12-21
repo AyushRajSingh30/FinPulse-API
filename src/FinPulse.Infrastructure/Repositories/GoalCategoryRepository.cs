@@ -34,10 +34,7 @@ namespace FinPulse.Infrastructure.Repositories
             string userId,
             CancellationToken cancellationToken = default)
         {
-            var filter = Builders<GoalCategoryItem>.Filter.Or(
-                Builders<GoalCategoryItem>.Filter.Eq(c => c.UserId, null),
-                Builders<GoalCategoryItem>.Filter.Eq(c => c.UserId, string.Empty),
-                Builders<GoalCategoryItem>.Filter.Eq(c => c.UserId, userId));
+            var filter = Filter.Wealth.BuildGoalCategoriesFilter(userId);
 
             var categories = await Collection.Find(filter).SortBy(c => c.Name).ToListAsync(cancellationToken);
             if (!categories.Any())
@@ -71,10 +68,7 @@ namespace FinPulse.Infrastructure.Repositories
             string userId,
             CancellationToken cancellationToken = default)
         {
-            var filter = Builders<GoalCategoryItem>.Filter.And(
-                Builders<GoalCategoryItem>.Filter.Eq(c => c.Id, id),
-                Builders<GoalCategoryItem>.Filter.Eq(c => c.UserId, userId),
-                Builders<GoalCategoryItem>.Filter.Eq(c => c.IsCustom, true));
+            var filter = Filter.Wealth.BuildGoalCategoryDeleteFilter(id, userId);
 
             var result = await Collection.DeleteOneAsync(filter, cancellationToken);
             return result.DeletedCount > 0;

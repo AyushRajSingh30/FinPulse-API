@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using FinPulse.Application.DTOs.Common;
 using FinPulse.Application.DTOs.RequestDto;
 using FinPulse.Application.DTOs.ResponseDto;
 using FinPulse.Application.Interfaces.Repositories;
 using FinPulse.Application.Interfaces.Services;
+using FinPulse.Application.Logging;
 using FinPulse.Domain.Common;
 using FinPulse.Domain.Entities;
 using FinPulse.Domain.Enums;
@@ -10,68 +12,87 @@ using FinPulse.Domain.Exceptions;
 
 namespace FinPulse.Application.Services
 {
+    using ILogger = Serilog.ILogger;
+
     public class LoanService : ILoanService
     {
         private readonly ILoanRepository _loanRepository;
         private readonly ICreditCardService _creditCardService;
         private readonly ILoanCalculationService _loanCalc;
+        private readonly ILogger? _logger;
 
         public LoanService(
             ILoanRepository loanRepository,
             ICreditCardService creditCardService,
-            ILoanCalculationService loanCalc)
+            ILoanCalculationService loanCalc,
+            ILoggerProvider? loggerProvider = null)
         {
             _loanRepository = loanRepository;
             _creditCardService = creditCardService;
             _loanCalc = loanCalc;
+            _logger = loggerProvider?.GetLogger<LoanService>();
         }
 
         public async Task<LoanDashboardDto> GetLoanDashboardAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default)
         {
-            var userId = EnsureUserId(loggingProperties);
-            var loansTask = _loanRepository.GetLoansByUserIdAsync(loggingProperties, userId, cancellationToken);
-            var cardsTask = _creditCardService.GetCreditCardsAsync(loggingProperties, cancellationToken);
-            await Task.WhenAll(loansTask, cardsTask);
-
-            var loans = loansTask.Result.Select(MapToDto).ToList();
-            var ccOutstanding = cardsTask.Result.Sum(c => c.CurrentOutstanding);
-
-            var lenderBreakdown = loans
-                .GroupBy(l => l.Lender)
-                .Select(g => new LenderBreakdownItem
-                {
-                    Lender = g.Key,
-                    TotalBorrowed = g.Sum(x => x.TotalBorrowed),
-                    TotalRepaid = g.Sum(x => x.TotalRepaid),
-                    Outstanding = g.Sum(x => x.RemainingBalance)
-                })
-                .OrderByDescending(x => x.Outstanding)
-                .ToList();
-
-            var categoryBreakdown = loans
-                .GroupBy(l => l.CategoryName)
-                .Select(g => new LoanCategoryBreakdownItem
-                {
-                    Category = g.Key,
-                    Outstanding = g.Sum(x => x.RemainingBalance),
-                    Count = g.Count()
-                })
-                .OrderByDescending(x => x.Outstanding)
-                .ToList();
-
-            return new LoanDashboardDto
+            var watch = Stopwatch.StartNew();
+            try
             {
-                OpeningBalance = loans.Sum(l => l.OpeningBalance),
-                TotalBorrowed = loans.Sum(l => l.TotalBorrowed),
-                TotalRepaid = loans.Sum(l => l.TotalRepaid),
-                TotalOutstanding = loans.Sum(l => l.RemainingBalance),
-                CreditCardOutstanding = ccOutstanding,
-                ActiveLoansCount = loans.Count(l => l.Status == LoanStatus.Active),
-                ClosedLoansCount = loans.Count(l => l.Status == LoanStatus.Closed),
-                Loans = loans,
-                LenderBreakdown = lenderBreakdown,
-                CategoryBreakdown = categoryBreakdown
-            };
+                _logger?.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetLoanDashboardAsync), watch.ElapsedMilliseconds);
+                var userId = EnsureUserId(loggingProperties);
+                var loansTask = _loanRepository.GetLoansByUserIdAsync(loggingProperties, userId, cancellationToken);
+                var cardsTask = _creditCardService.GetCreditCardsAsync(loggingProperties, cancellationToken);
+                await Task.WhenAll(loansTask, cardsTask);
+
+                var loans = loansTask.Result.Select(MapToDto).ToList();
+                var ccOutstanding = cardsTask.Result.Sum(c => c.CurrentOutstanding);
+
+                var lenderBreakdown = loans
+                    .GroupBy(l => l.Lender)
+                    .Select(g => new LenderBreakdownItem
+                    {
+                        Lender = g.Key,
+                        TotalBorrowed = g.Sum(x => x.TotalBorrowed),
+                        TotalRepaid = g.Sum(x => x.TotalRepaid),
+                        Outstanding = g.Sum(x => x.RemainingBalance)
+                    })
+                    .OrderByDescending(x => x.Outstanding)
+                    .ToList();
+
+                var categoryBreakdown = loans
+                    .GroupBy(l => l.CategoryName)
+                    .Select(g => new LoanCategoryBreakdownItem
+                    {
+                        Category = g.Key,
+                        Outstanding = g.Sum(x => x.RemainingBalance),
+                        Count = g.Count()
+                    })
+                    .OrderByDescending(x => x.Outstanding)
+                    .ToList();
+
+                return new LoanDashboardDto
+                {
+                    OpeningBalance = loans.Sum(l => l.OpeningBalance),
+                    TotalBorrowed = loans.Sum(l => l.TotalBorrowed),
+                    TotalRepaid = loans.Sum(l => l.TotalRepaid),
+                    TotalOutstanding = loans.Sum(l => l.RemainingBalance),
+                    CreditCardOutstanding = ccOutstanding,
+                    ActiveLoansCount = loans.Count(l => l.Status == LoanStatus.Active),
+                    ClosedLoansCount = loans.Count(l => l.Status == LoanStatus.Closed),
+                    Loans = loans,
+                    LenderBreakdown = lenderBreakdown,
+                    CategoryBreakdown = categoryBreakdown
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger?.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(GetLoanDashboardAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger?.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(GetLoanDashboardAsync), watch.ElapsedMilliseconds);
+            }
         }
 
         public async Task<LoanResponseDto> CreateLoanAsync(LoggingProperties loggingProperties, LoanCreateDto dto, CancellationToken cancellationToken = default)
@@ -133,7 +154,7 @@ namespace FinPulse.Application.Services
         {
             var userId = EnsureUserId(loggingProperties);
             var loan = await _loanRepository.GetLoanByIdAsync(loggingProperties, id, userId, cancellationToken)
-                ?? throw AppException.NotFound($"Loan with ID '{id}' not found.");
+                ?? throw AppException.NotFound(string.Format(AppMessage.LoanNotFoundFormat, id));
 
             loan.LoanName = dto.LoanName.Trim();
             loan.Lender = dto.Lender.Trim();
@@ -153,7 +174,7 @@ namespace FinPulse.Application.Services
         {
             var userId = EnsureUserId(loggingProperties);
             var loan = await _loanRepository.GetLoanByIdAsync(loggingProperties, id, userId, cancellationToken)
-                ?? throw AppException.NotFound($"Loan with ID '{id}' not found.");
+                ?? throw AppException.NotFound(string.Format(AppMessage.LoanNotFoundFormat, id));
 
             loan.Status = LoanStatus.Closed;
             loan.ModifiedBy = userId;
@@ -166,7 +187,7 @@ namespace FinPulse.Application.Services
         {
             var userId = EnsureUserId(loggingProperties);
             var loan = await _loanRepository.GetLoanByIdAsync(loggingProperties, id, userId, cancellationToken)
-                ?? throw AppException.NotFound($"Loan with ID '{id}' not found.");
+                ?? throw AppException.NotFound(string.Format(AppMessage.LoanNotFoundFormat, id));
 
             loan.Status = LoanStatus.Active;
             loan.ModifiedBy = userId;
@@ -179,7 +200,7 @@ namespace FinPulse.Application.Services
         {
             var userId = EnsureUserId(loggingProperties);
             var deleted = await _loanRepository.DeleteLoanAsync(loggingProperties, id, userId, cancellationToken);
-            if (!deleted) throw AppException.NotFound($"Loan with ID '{id}' not found.");
+            if (!deleted) throw AppException.NotFound(string.Format(AppMessage.LoanNotFoundFormat, id));
             return true;
         }
 
@@ -203,14 +224,14 @@ namespace FinPulse.Application.Services
             if (dto.Amount <= 0m) throw AppException.BadRequest(AppMessage.AmountMustBePositive);
 
             var loan = await _loanRepository.GetLoanByIdAsync(loggingProperties, dto.LoanId, userId, cancellationToken)
-                ?? throw AppException.NotFound($"Loan with ID '{dto.LoanId}' not found.");
+                ?? throw AppException.NotFound(string.Format(AppMessage.LoanNotFoundFormat, dto.LoanId));
 
             if (dto.TransactionType == LoanTransactionType.Repaid &&
                 dto.Amount > loan.RemainingBalance &&
                 !dto.AllowOverpaymentAdjustment)
             {
                 throw AppException.BadRequest(
-                    $"Repayment amount ({dto.Amount:F2}) exceeds remaining balance ({loan.RemainingBalance:F2}). Confirm adjustment to proceed.");
+                    string.Format(AppMessage.LoanRepaymentExceedsBalanceFormat, dto.Amount, loan.RemainingBalance));
             }
 
             if (dto.TransactionType == LoanTransactionType.Borrowed)

@@ -37,32 +37,26 @@ namespace FinPulse.Infrastructure.Repositories
 
         public async Task<FinancialGoal?> GetGoalByIdAsync(LoggingProperties loggingProperties, string id, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<FinancialGoal>.Filter.And(
-                Builders<FinancialGoal>.Filter.Eq(g => g.Id, id),
-                Builders<FinancialGoal>.Filter.Eq(g => g.UserId, userId));
+            var filter = Filter.Wealth.BuildGoalByIdAndUserFilter(id, userId);
             return await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
         }
 
         public async Task<List<FinancialGoal>> GetGoalsByUserIdAsync(LoggingProperties loggingProperties, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<FinancialGoal>.Filter.Eq(g => g.UserId, userId);
+            var filter = Filter.Wealth.BuildGoalsByUserFilter(userId);
             return await Collection.Find(filter).SortBy(g => g.TargetDate).ToListAsync(cancellationToken);
         }
 
         public async Task<FinancialGoal?> UpdateGoalAsync(LoggingProperties loggingProperties, FinancialGoal goal, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<FinancialGoal>.Filter.And(
-                Builders<FinancialGoal>.Filter.Eq(g => g.Id, goal.Id),
-                Builders<FinancialGoal>.Filter.Eq(g => g.UserId, goal.UserId));
+            var filter = Filter.Wealth.BuildGoalByIdAndUserFilter(goal.Id, goal.UserId);
             var result = await Collection.ReplaceOneAsync(filter, goal, cancellationToken: cancellationToken);
             return result.ModifiedCount > 0 ? goal : null;
         }
 
         public async Task<bool> DeleteGoalAsync(LoggingProperties loggingProperties, string id, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<FinancialGoal>.Filter.And(
-                Builders<FinancialGoal>.Filter.Eq(g => g.Id, id),
-                Builders<FinancialGoal>.Filter.Eq(g => g.UserId, userId));
+            var filter = Filter.Wealth.BuildGoalByIdAndUserFilter(id, userId);
             var result = await Collection.DeleteOneAsync(filter, cancellationToken);
             return result.DeletedCount > 0;
         }

@@ -31,7 +31,7 @@ namespace FinPulse.Infrastructure.Repositories
 
         public async Task<List<NetWorthSnapshot>> GetSnapshotsByUserIdAsync(LoggingProperties loggingProperties, string userId, int months = 12, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<NetWorthSnapshot>.Filter.Eq(s => s.UserId, userId);
+            var filter = Filter.Wealth.BuildSnapshotsByUserFilter(userId);
             var list = await Collection.Find(filter)
                 .SortByDescending(s => s.Year)
                 .ThenByDescending(s => s.Month)
@@ -44,10 +44,7 @@ namespace FinPulse.Infrastructure.Repositories
 
         public async Task<NetWorthSnapshot> UpsertMonthlySnapshotAsync(LoggingProperties loggingProperties, NetWorthSnapshot snapshot, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<NetWorthSnapshot>.Filter.And(
-                Builders<NetWorthSnapshot>.Filter.Eq(s => s.UserId, snapshot.UserId),
-                Builders<NetWorthSnapshot>.Filter.Eq(s => s.Year, snapshot.Year),
-                Builders<NetWorthSnapshot>.Filter.Eq(s => s.Month, snapshot.Month));
+            var filter = Filter.Wealth.BuildSnapshotUpsertFilter(snapshot.UserId, snapshot.Year, snapshot.Month);
 
             var existing = await Collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
             if (existing != null)
@@ -94,15 +91,13 @@ namespace FinPulse.Infrastructure.Repositories
 
         public async Task<List<InvestmentTransaction>> GetByInvestmentIdAsync(LoggingProperties loggingProperties, string investmentId, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<InvestmentTransaction>.Filter.And(
-                Builders<InvestmentTransaction>.Filter.Eq(t => t.UserId, userId),
-                Builders<InvestmentTransaction>.Filter.Eq(t => t.InvestmentId, investmentId));
+            var filter = Filter.Wealth.BuildInvestmentTransactionsByInvestmentFilter(investmentId, userId);
             return await Collection.Find(filter).SortByDescending(t => t.TransactionDate).ToListAsync(cancellationToken);
         }
 
         public async Task<List<InvestmentTransaction>> GetAllByUserIdAsync(LoggingProperties loggingProperties, string userId, CancellationToken cancellationToken = default)
         {
-            var filter = Builders<InvestmentTransaction>.Filter.Eq(t => t.UserId, userId);
+            var filter = Filter.Wealth.BuildInvestmentTransactionsByUserFilter(userId);
             return await Collection.Find(filter).SortByDescending(t => t.TransactionDate).ToListAsync(cancellationToken);
         }
     }

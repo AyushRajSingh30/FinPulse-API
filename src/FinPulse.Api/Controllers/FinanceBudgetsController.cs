@@ -26,7 +26,12 @@ namespace FinPulse.Api.Controllers
             _logger = loggerHelper.GetLogger<FinanceBudgetsController>();
         }
 
+        /// <summary>
+        /// Returns monthly category budgets along with current spending and utilization percentages.
+        /// </summary>
         [HttpGet]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public Task<IActionResult> GetBudgets([FromQuery] int? month, [FromQuery] int? year, CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,
@@ -36,7 +41,12 @@ namespace FinPulse.Api.Controllers
                 AppMessage.BudgetsFetchSuccess,
                 lp => _budgetService.GetBudgetsAsync(lp, month, year, cancellationToken));
 
+        /// <summary>
+        /// Creates or updates a monthly spending limit for a category.
+        /// </summary>
         [HttpPost]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public Task<IActionResult> SetBudget([FromBody] FinanceBudgetCreateDto dto, CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,
@@ -46,7 +56,12 @@ namespace FinPulse.Api.Controllers
                 AppMessage.BudgetSaveSuccess,
                 lp => _budgetService.SetBudgetAsync(lp, dto, cancellationToken));
 
+        /// <summary>
+        /// Deletes a category budget by its ID.
+        /// </summary>
         [HttpDelete("{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public Task<IActionResult> DeleteBudget(string id, CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,

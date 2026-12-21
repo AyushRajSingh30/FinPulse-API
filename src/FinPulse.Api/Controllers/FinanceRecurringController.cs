@@ -26,7 +26,11 @@ namespace FinPulse.Api.Controllers
             _logger = loggerHelper.GetLogger<FinanceRecurringController>();
         }
 
+        /// <summary>
+        /// Returns all recurring transaction rules configured by the authenticated user.
+        /// </summary>
         [HttpGet]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         public Task<IActionResult> GetRecurringTransactions(CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,
@@ -36,7 +40,12 @@ namespace FinPulse.Api.Controllers
                 AppMessage.RecurringTransactionsFetchSuccess,
                 lp => _recurringService.GetRecurringTransactionsAsync(lp, cancellationToken));
 
+        /// <summary>
+        /// Creates a new recurring expense, income, or investment rule.
+        /// </summary>
         [HttpPost]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public Task<IActionResult> CreateRecurringTransaction([FromBody] RecurringTransactionCreateDto dto, CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,
@@ -46,7 +55,12 @@ namespace FinPulse.Api.Controllers
                 AppMessage.RecurringTransactionCreateSuccess,
                 lp => _recurringService.CreateRecurringTransactionAsync(lp, dto, cancellationToken));
 
+        /// <summary>
+        /// Deletes a recurring transaction rule by its ID.
+        /// </summary>
         [HttpDelete("{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public Task<IActionResult> DeleteRecurringTransaction(string id, CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,

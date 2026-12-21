@@ -25,7 +25,11 @@ namespace FinPulse.Api.Controllers
             _logger = loggerHelper.GetLogger<FinanceAnalyticsController>();
         }
 
+        /// <summary>
+        /// Returns the Expense Tracker dashboard metrics, category/payment breakdowns, trends, cards, and active budgets.
+        /// </summary>
         [HttpGet("dashboard")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         public Task<IActionResult> GetDashboard([FromQuery] DateTime? startDate, [FromQuery] DateTime? endDate, CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,
@@ -35,7 +39,12 @@ namespace FinPulse.Api.Controllers
                 AppMessage.FinanceDashboardAnalyticsSuccess,
                 lp => _analyticsService.GetDashboardAsync(lp, startDate, endDate, cancellationToken));
 
+        /// <summary>
+        /// Returns detailed income, expense, investment, and daily breakdown for a specific month and year.
+        /// </summary>
         [HttpGet("monthly-summary")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public Task<IActionResult> GetMonthlySummary([FromQuery] int? month, [FromQuery] int? year, CancellationToken cancellationToken)
         {
             var now = DateTime.UtcNow;
@@ -51,7 +60,12 @@ namespace FinPulse.Api.Controllers
                 lp => _analyticsService.GetMonthlySummaryAsync(lp, targetMonth, targetYear, cancellationToken));
         }
 
+        /// <summary>
+        /// Returns annual totals, 12-month trend, and top expense/investment categories for a given year.
+        /// </summary>
         [HttpGet("yearly-summary")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public Task<IActionResult> GetYearlySummary([FromQuery] int? year, CancellationToken cancellationToken)
         {
             var targetYear = year ?? DateTime.UtcNow.Year;
@@ -65,7 +79,11 @@ namespace FinPulse.Api.Controllers
                 lp => _analyticsService.GetYearlySummaryAsync(lp, targetYear, cancellationToken));
         }
 
+        /// <summary>
+        /// Returns category-wise expense breakdown for a month and year.
+        /// </summary>
         [HttpGet("category-summary")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         public Task<IActionResult> GetCategorySummary([FromQuery] int? month, [FromQuery] int? year, CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,
@@ -75,7 +93,11 @@ namespace FinPulse.Api.Controllers
                 AppMessage.FinanceCategorySummarySuccess,
                 lp => _analyticsService.GetCategorySummaryAsync(lp, month, year, cancellationToken));
 
+        /// <summary>
+        /// Returns payment-method-wise expense breakdown for a month and year.
+        /// </summary>
         [HttpGet("payment-method-summary")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         public Task<IActionResult> GetPaymentMethodSummary([FromQuery] int? month, [FromQuery] int? year, CancellationToken cancellationToken)
             => ExecuteAsync(
                 _logger,
