@@ -152,11 +152,14 @@ namespace FinPulse.Api.Controllers
                     SetRefreshTokenCookie(loginResponse.RefreshToken);
                 }
 
+                var isMobileClient = Request.Headers["X-Client-Type"].ToString().Equals("mobile", StringComparison.OrdinalIgnoreCase);
+
                 response.StatusCode = (int)HttpStatusCode.OK;
                 response.Message = loginResponse.IsTwoFactorRequired ? AppMessage.OtpSentSuccess : AppMessage.LoginSuccess;
                 response.Data = new
                 {
                     token = loginResponse.Token,
+                    refreshToken = isMobileClient ? loginResponse.RefreshToken : null,
                     validTo = loginResponse.ValidTo,
                     isTwoFactorRequired = loginResponse.IsTwoFactorRequired,
                     permissions = loginResponse.Permissions,
@@ -201,11 +204,14 @@ namespace FinPulse.Api.Controllers
                     SetRefreshTokenCookie(loginResponse.RefreshToken);
                 }
 
+                var isMobileClient = Request.Headers["X-Client-Type"].ToString().Equals("mobile", StringComparison.OrdinalIgnoreCase);
+
                 response.StatusCode = (int)HttpStatusCode.OK;
                 response.Message = AppMessage.LoginSuccess;
                 response.Data = new
                 {
                     token = loginResponse.Token,
+                    refreshToken = isMobileClient ? loginResponse.RefreshToken : null,
                     validTo = loginResponse.ValidTo,
                     isTwoFactorRequired = loginResponse.IsTwoFactorRequired,
                     permissions = loginResponse.Permissions,
@@ -289,11 +295,14 @@ namespace FinPulse.Api.Controllers
                     SetRefreshTokenCookie(loginResponse.RefreshToken);
                 }
 
+                var isMobileClient = Request.Headers["X-Client-Type"].ToString().Equals("mobile", StringComparison.OrdinalIgnoreCase);
+
                 response.StatusCode = (int)HttpStatusCode.OK;
                 response.Message = AppMessage.LoginSuccess;
                 response.Data = new
                 {
                     token = loginResponse.Token,
+                    refreshToken = isMobileClient ? loginResponse.RefreshToken : null,
                     validTo = loginResponse.ValidTo,
                     isTwoFactorRequired = loginResponse.IsTwoFactorRequired,
                     permissions = loginResponse.Permissions,
@@ -340,11 +349,14 @@ namespace FinPulse.Api.Controllers
                     SetRefreshTokenCookie(loginResponse.RefreshToken);
                 }
 
+                var isMobileClient = Request.Headers["X-Client-Type"].ToString().Equals("mobile", StringComparison.OrdinalIgnoreCase);
+
                 response.StatusCode = (int)HttpStatusCode.OK;
                 response.Message = AppMessage.LoginSuccess;
                 response.Data = new
                 {
                     token = loginResponse.Token,
+                    refreshToken = isMobileClient ? loginResponse.RefreshToken : null,
                     validTo = loginResponse.ValidTo,
                     isTwoFactorRequired = loginResponse.IsTwoFactorRequired,
                     permissions = loginResponse.Permissions,
@@ -418,7 +430,8 @@ namespace FinPulse.Api.Controllers
             {
                 LoggingHelper.LogRequestReceived(loggingProperties, null, _logger, nameof(Logout), watch);
 
-                var refreshToken = Request.Cookies["refreshToken"];
+                var refreshToken = Request.Cookies["refreshToken"]
+                    ?? Request.Headers["X-Refresh-Token"].FirstOrDefault();
                 if (!string.IsNullOrEmpty(refreshToken))
                 {
                     await _authService.LogoutAsync(loggingProperties, refreshToken, cancellationToken);

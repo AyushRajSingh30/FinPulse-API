@@ -66,7 +66,8 @@ namespace FinPulse.Api.Controllers
             {
                 LoggingHelper.LogRequestReceived(loggingProperties, null, _logger, nameof(Refresh), watch);
 
-                var refreshToken = Request.Cookies["refreshToken"];
+                var refreshToken = Request.Cookies["refreshToken"]
+                    ?? Request.Headers["X-Refresh-Token"].FirstOrDefault();
                 if (string.IsNullOrEmpty(refreshToken))
                 {
                     throw AppException.Unauthorized(AppMessage.SessionTokenMissing);
@@ -78,11 +79,14 @@ namespace FinPulse.Api.Controllers
                 // Set rotated token in response cookie
                 SetRefreshTokenCookie(tokenResponse.RefreshToken!);
 
+                var isMobileClient = Request.Headers["X-Client-Type"].ToString().Equals("mobile", StringComparison.OrdinalIgnoreCase);
+
                 response.StatusCode = (int)HttpStatusCode.OK;
                 response.Message = AppMessage.LoginSuccess;
                 response.Data = new
                 {
                     token = tokenResponse.Token,
+                    refreshToken = isMobileClient ? tokenResponse.RefreshToken : null,
                     validTo = tokenResponse.ValidTo,
                     permissions = tokenResponse.Permissions,
                     user = tokenResponse.User
@@ -119,7 +123,8 @@ namespace FinPulse.Api.Controllers
             {
                 LoggingHelper.LogRequestReceived(loggingProperties, null, _logger, nameof(Revoke), watch);
 
-                var refreshToken = Request.Cookies["refreshToken"];
+                var refreshToken = Request.Cookies["refreshToken"]
+                    ?? Request.Headers["X-Refresh-Token"].FirstOrDefault();
                 if (string.IsNullOrEmpty(refreshToken))
                 {
                     throw AppException.Unauthorized(AppMessage.SessionTokenMissing);
