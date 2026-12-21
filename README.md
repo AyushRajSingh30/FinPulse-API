@@ -2,7 +2,7 @@
   <img src="https://img.shields.io/badge/FinPulse-API-0d1117?style=for-the-badge&logo=dotnet&logoColor=white" alt="FinPulse API" />
 </p>
 
-<h1 align="center">FinPulse API</h1>
+<h1 align="center">FinPulse API.</h1>
 
 <p align="center">
   <strong>Production-grade .NET 9 Web API for Personal Finance, Expense Tracking, Loan Management, and Wealth Management.</strong>
