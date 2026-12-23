@@ -254,11 +254,71 @@ namespace FinPulse.Application.Services
             return _goalCalc.CalculateGoalProgress(goal, linked);
         }
 
+        public async Task<FinancialGoalResponseDto> CloseGoalAsync(LoggingProperties loggingProperties, string id, FinancialGoalCloseDto dto, CancellationToken cancellationToken = default)
+        {
+            var userId = EnsureUserId(loggingProperties);
+            var goalTask = _goalRepository.GetGoalByIdAsync(loggingProperties, id, userId, cancellationToken);
+            var invTask = _investmentRepository.GetInvestmentsByUserIdAsync(loggingProperties, userId, cancellationToken);
+            var txTask = _investmentTxRepository.GetAllByUserIdAsync(loggingProperties, userId, cancellationToken);
+            await Task.WhenAll(goalTask, invTask, txTask);
+
+            var goal = goalTask.Result
+                ?? throw AppException.NotFound(string.Format(AppMessage.GoalNotFoundFormat, id));
+
+            var txByInv = txTask.Result
+                .GroupBy(t => t.InvestmentId)
+                .ToDictionary(g => g.Key, g => (IReadOnlyCollection<InvestmentTransaction>)g.ToList());
+
+            var linkedRaw = invTask.Result.Where(i => i.LinkedGoalId == id).ToList();
+            var updateTasks = new List<Task>();
+            if (dto.CloseLinkedInvestments)
+            {
+                foreach (var inv in linkedRaw.Where(i => i.Status != InvestmentStatus.Closed))
+                {
+                    inv.Status = InvestmentStatus.Closed;
+                    inv.ModifiedBy = userId;
+                    inv.ModifiedOn = DateTime.UtcNow;
+                    updateTasks.Add(_investmentRepository.UpdateInvestmentAsync(loggingProperties, inv, cancellationToken));
+                }
+            }
+
+            var enrichedLinked = linkedRaw
+                .Select(i => _investmentCalc.EnrichInvestment(
+                    i,
+                    goal.GoalName,
+                    txByInv.TryGetValue(i.Id, out var list) ? list : null))
+                .ToList();
+
+            goal.IsClosed = true;
+            goal.ClosedOn = DateTime.UtcNow;
+            goal.AchievedAmount = enrichedLinked.Sum(i => i.CurrentValue);
+            goal.ModifiedBy = userId;
+            goal.ModifiedOn = DateTime.UtcNow;
+
+            updateTasks.Add(_goalRepository.UpdateGoalAsync(loggingProperties, goal, cancellationToken));
+            await Task.WhenAll(updateTasks);
+            return _goalCalc.CalculateGoalProgress(goal, enrichedLinked);
+        }
+
         public async Task<bool> DeleteGoalAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
         {
             var userId = EnsureUserId(loggingProperties);
             var deleted = await _goalRepository.DeleteGoalAsync(loggingProperties, id, userId, cancellationToken);
             if (!deleted) throw AppException.NotFound(string.Format(AppMessage.GoalNotFoundFormat, id));
+
+            // Unlink investments in parallel so mistaken-goal deletion keeps real money active in Total Wealth
+            var investments = await _investmentRepository.GetInvestmentsByUserIdAsync(loggingProperties, userId, cancellationToken);
+            var unlinkTasks = investments
+                .Where(i => i.LinkedGoalId == id)
+                .Select(inv =>
+                {
+                    inv.LinkedGoalId = null;
+                    inv.ModifiedBy = userId;
+                    inv.ModifiedOn = DateTime.UtcNow;
+                    return _investmentRepository.UpdateInvestmentAsync(loggingProperties, inv, cancellationToken);
+                });
+            await Task.WhenAll(unlinkTasks);
+
             return true;
         }
 

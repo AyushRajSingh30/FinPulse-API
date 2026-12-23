@@ -92,6 +92,17 @@ namespace FinPulse.Api.Controllers
                 lp => _wealthService.UpdateGoalAsync(lp, id, dto, cancellationToken));
 
         /// <summary>
+        /// Closes an achieved financial goal and optionally closes linked investments to remove them from Total Wealth.
+        /// </summary>
+        [HttpPatch("goals/{id}/close")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public Task<IActionResult> CloseGoal(string id, [FromBody] FinancialGoalCloseDto? dto, CancellationToken cancellationToken)
+            => ExecuteAsync(_logger, nameof(CloseGoal), new { id, closeLinkedInvestments = dto?.CloseLinkedInvestments ?? true },
+                HttpStatusCode.OK, AppMessage.GoalCloseSuccess,
+                lp => _wealthService.CloseGoalAsync(lp, id, dto ?? new FinancialGoalCloseDto(), cancellationToken));
+
+        /// <summary>
         /// Deletes a financial goal for the authenticated user.
         /// </summary>
         [HttpDelete("goals/{id}")]

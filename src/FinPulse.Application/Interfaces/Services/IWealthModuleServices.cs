@@ -26,6 +26,7 @@ namespace FinPulse.Application.Interfaces.Services
         Task<bool> DeleteInvestmentAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
         Task<FinancialGoalResponseDto> CreateGoalAsync(LoggingProperties loggingProperties, FinancialGoalCreateDto dto, CancellationToken cancellationToken = default);
         Task<FinancialGoalResponseDto> UpdateGoalAsync(LoggingProperties loggingProperties, string id, FinancialGoalUpdateDto dto, CancellationToken cancellationToken = default);
+        Task<FinancialGoalResponseDto> CloseGoalAsync(LoggingProperties loggingProperties, string id, FinancialGoalCloseDto dto, CancellationToken cancellationToken = default);
         Task<bool> DeleteGoalAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default);
         Task<List<GoalCategoryResponseDto>> GetGoalCategoriesAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default);
         Task<GoalCategoryResponseDto> CreateGoalCategoryAsync(LoggingProperties loggingProperties, GoalCategoryCreateDto dto, CancellationToken cancellationToken = default);

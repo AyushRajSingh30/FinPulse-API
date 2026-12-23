@@ -210,6 +210,7 @@ namespace FinPulse.Domain.Common
         public const string GoalCreateSuccess = "Financial goal created successfully.";
         public const string GoalUpdateSuccess = "Financial goal updated successfully.";
         public const string GoalDeleteSuccess = "Financial goal deleted successfully.";
+        public const string GoalCloseSuccess = "Financial goal closed successfully.";
         public const string GoalCategoriesFetchSuccess = "Goal categories fetched successfully.";
         public const string GoalCategoryCreateSuccess = "Goal category created successfully.";
         public const string GoalCategoryDeleteSuccess = "Goal category deleted successfully.";

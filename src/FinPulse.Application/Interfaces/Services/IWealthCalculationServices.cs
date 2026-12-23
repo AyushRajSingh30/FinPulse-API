@@ -6,8 +6,19 @@ namespace FinPulse.Application.Interfaces.Services
 {
     public interface ILoanCalculationService
     {
-        decimal CalculateRemainingBalance(decimal totalBorrowed, decimal totalRepaid);
-        decimal CalculateRepaymentProgress(decimal totalBorrowed, decimal totalRepaid);
+        decimal CalculateRemainingBalance(decimal totalPayable, decimal totalRepaid);
+        decimal CalculateRepaymentProgress(decimal totalPayable, decimal totalRepaid);
+        (decimal MonthlyEmi, decimal TotalPayable, decimal TotalInterest, int? EstimatedTenureMonths) CalculateLoanSummary(
+            decimal principal,
+            LoanInterestType interestType,
+            decimal? annualRatePercent,
+            int? tenureMonths,
+            decimal? monthlyEmi,
+            decimal? customTotalPayable = null);
+        (decimal PrincipalComponent, decimal InterestComponent) SplitRepayment(
+            Loan loan,
+            decimal amount,
+            LoanPaymentType paymentType);
         DebtPayoffPlanDto CalculatePayoffPlan(IReadOnlyCollection<Loan> activeLoans, decimal extraMonthlyPayment, string strategy);
     }
 

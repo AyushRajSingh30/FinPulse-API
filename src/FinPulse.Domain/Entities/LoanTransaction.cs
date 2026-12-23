@@ -24,6 +24,14 @@ namespace FinPulse.Domain.Entities
         [BsonRepresentation(BsonType.Decimal128)]
         public decimal Amount { get; set; }
 
+        public LoanPaymentType PaymentType { get; set; } = LoanPaymentType.EMI;
+
+        [BsonRepresentation(BsonType.Decimal128)]
+        public decimal PrincipalComponent { get; set; }
+
+        [BsonRepresentation(BsonType.Decimal128)]
+        public decimal InterestComponent { get; set; }
+
         public PaymentMethod PaymentMode { get; set; } = PaymentMethod.BankTransfer;
         public string? Notes { get; set; }
     }

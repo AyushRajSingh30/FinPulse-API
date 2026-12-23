@@ -20,6 +20,12 @@ namespace FinPulse.Domain.Entities
         public decimal TargetAmount { get; set; }
 
         public DateTime TargetDate { get; set; } = DateTime.UtcNow.AddYears(1);
+        public bool IsClosed { get; set; }
+        public DateTime? ClosedOn { get; set; }
+
+        [BsonRepresentation(BsonType.Decimal128)]
+        public decimal? AchievedAmount { get; set; }
+
         public string? Notes { get; set; }
     }
 }

@@ -70,14 +70,16 @@ namespace FinPulse.Application.Services
                     .OrderByDescending(x => x.Outstanding)
                     .ToList();
 
+                var activeLoans = loans.Where(l => l.Status == LoanStatus.Active).ToList();
+
                 return new LoanDashboardDto
                 {
-                    OpeningBalance = loans.Sum(l => l.OpeningBalance),
-                    TotalBorrowed = loans.Sum(l => l.TotalBorrowed),
-                    TotalRepaid = loans.Sum(l => l.TotalRepaid),
-                    TotalOutstanding = loans.Sum(l => l.RemainingBalance),
+                    OpeningBalance = activeLoans.Sum(l => l.OpeningBalance),
+                    TotalBorrowed = activeLoans.Sum(l => l.TotalBorrowed),
+                    TotalRepaid = activeLoans.Sum(l => l.TotalRepaid),
+                    TotalOutstanding = activeLoans.Sum(l => l.RemainingBalance),
                     CreditCardOutstanding = ccOutstanding,
-                    ActiveLoansCount = loans.Count(l => l.Status == LoanStatus.Active),
+                    ActiveLoansCount = activeLoans.Count,
                     ClosedLoansCount = loans.Count(l => l.Status == LoanStatus.Closed),
                     Loans = loans,
                     LenderBreakdown = lenderBreakdown,
@@ -102,7 +104,16 @@ namespace FinPulse.Application.Services
 
             var existing = await _loanRepository.GetLoansByUserIdAsync(loggingProperties, userId, cancellationToken);
             var code = $"LN-{DateTime.UtcNow:yyyy}-{(existing.Count + 1):D3}";
-            var opening = dto.OpeningBalance ?? dto.OriginalPrincipal;
+            var principal = decimal.Round(dto.OriginalPrincipal, 2, MidpointRounding.AwayFromZero);
+            var opening = dto.OpeningBalance ?? principal;
+
+            var summary = _loanCalc.CalculateLoanSummary(
+                principal,
+                dto.InterestType,
+                dto.InterestRate,
+                dto.TenureMonths,
+                dto.MonthlyEmi,
+                dto.TotalPayable);
 
             var loan = new Loan
             {
@@ -113,11 +124,17 @@ namespace FinPulse.Application.Services
                 Category = dto.Category,
                 StartDate = dto.StartDate ?? DateTime.UtcNow,
                 OpeningBalance = decimal.Round(opening, 2, MidpointRounding.AwayFromZero),
-                TotalBorrowed = decimal.Round(dto.OriginalPrincipal, 2, MidpointRounding.AwayFromZero),
+                TotalBorrowed = principal,
                 TotalRepaid = 0m,
-                RemainingBalance = decimal.Round(dto.OriginalPrincipal, 2, MidpointRounding.AwayFromZero),
+                TotalPayable = summary.TotalPayable,
+                RemainingPrincipal = principal,
+                TotalInterestPaid = 0m,
+                IsCustomTotalPayable = dto.TotalPayable.HasValue && dto.TotalPayable.Value > 0m,
+                RemainingBalance = summary.TotalPayable,
+                InterestType = dto.InterestType,
+                TenureMonths = dto.TenureMonths ?? summary.EstimatedTenureMonths,
                 InterestRate = dto.InterestRate,
-                MonthlyEmi = dto.MonthlyEmi,
+                MonthlyEmi = dto.MonthlyEmi ?? (summary.MonthlyEmi > 0m ? summary.MonthlyEmi : null),
                 DueDate = dto.DueDate,
                 Status = LoanStatus.Active,
                 Notes = dto.Notes,
@@ -159,10 +176,29 @@ namespace FinPulse.Application.Services
             loan.LoanName = dto.LoanName.Trim();
             loan.Lender = dto.Lender.Trim();
             loan.Category = dto.Category;
+            loan.InterestType = dto.InterestType;
+            loan.TenureMonths = dto.TenureMonths;
             loan.InterestRate = dto.InterestRate;
             loan.MonthlyEmi = dto.MonthlyEmi;
             loan.DueDate = dto.DueDate;
             loan.Notes = dto.Notes;
+
+            var summary = _loanCalc.CalculateLoanSummary(
+                loan.TotalBorrowed,
+                dto.InterestType,
+                dto.InterestRate,
+                dto.TenureMonths,
+                dto.MonthlyEmi,
+                dto.TotalPayable);
+
+            loan.TotalPayable = summary.TotalPayable;
+            loan.IsCustomTotalPayable = dto.TotalPayable.HasValue && dto.TotalPayable.Value > 0m;
+            if (!loan.TenureMonths.HasValue && summary.EstimatedTenureMonths.HasValue)
+                loan.TenureMonths = summary.EstimatedTenureMonths;
+            if (!loan.MonthlyEmi.HasValue && summary.MonthlyEmi > 0m)
+                loan.MonthlyEmi = summary.MonthlyEmi;
+
+            loan.RemainingBalance = _loanCalc.CalculateRemainingBalance(loan.TotalPayable, loan.TotalRepaid);
             loan.ModifiedBy = userId;
             loan.ModifiedOn = DateTime.UtcNow;
 
@@ -176,6 +212,12 @@ namespace FinPulse.Application.Services
             var loan = await _loanRepository.GetLoanByIdAsync(loggingProperties, id, userId, cancellationToken)
                 ?? throw AppException.NotFound(string.Format(AppMessage.LoanNotFoundFormat, id));
 
+            if (loan.RemainingBalance > 0m)
+            {
+                loan.WaivedAmount += loan.RemainingBalance;
+                loan.RemainingBalance = 0m;
+                loan.RemainingPrincipal = 0m;
+            }
             loan.Status = LoanStatus.Closed;
             loan.ModifiedBy = userId;
             loan.ModifiedOn = DateTime.UtcNow;
@@ -189,6 +231,10 @@ namespace FinPulse.Application.Services
             var loan = await _loanRepository.GetLoanByIdAsync(loggingProperties, id, userId, cancellationToken)
                 ?? throw AppException.NotFound(string.Format(AppMessage.LoanNotFoundFormat, id));
 
+            var effectiveTotalPayable = loan.TotalPayable > 0m ? loan.TotalPayable : loan.TotalBorrowed;
+            loan.WaivedAmount = 0m;
+            loan.RemainingBalance = _loanCalc.CalculateRemainingBalance(effectiveTotalPayable, loan.TotalRepaid);
+            loan.RemainingPrincipal = Math.Max(0m, decimal.Round(loan.TotalBorrowed - Math.Max(0m, loan.TotalRepaid - loan.TotalInterestPaid), 2, MidpointRounding.AwayFromZero));
             loan.Status = LoanStatus.Active;
             loan.ModifiedBy = userId;
             loan.ModifiedOn = DateTime.UtcNow;
@@ -199,6 +245,14 @@ namespace FinPulse.Application.Services
         public async Task<bool> DeleteLoanAsync(LoggingProperties loggingProperties, string id, CancellationToken cancellationToken = default)
         {
             var userId = EnsureUserId(loggingProperties);
+            var loan = await _loanRepository.GetLoanByIdAsync(loggingProperties, id, userId, cancellationToken)
+                ?? throw AppException.NotFound(string.Format(AppMessage.LoanNotFoundFormat, id));
+
+            if (loan.TotalRepaid > 0m || loan.Status == LoanStatus.Closed)
+            {
+                throw AppException.BadRequest("Loans with repayment history or closed status cannot be deleted. Use Close instead.");
+            }
+
             var deleted = await _loanRepository.DeleteLoanAsync(loggingProperties, id, userId, cancellationToken);
             if (!deleted) throw AppException.NotFound(string.Format(AppMessage.LoanNotFoundFormat, id));
             return true;
@@ -226,6 +280,12 @@ namespace FinPulse.Application.Services
             var loan = await _loanRepository.GetLoanByIdAsync(loggingProperties, dto.LoanId, userId, cancellationToken)
                 ?? throw AppException.NotFound(string.Format(AppMessage.LoanNotFoundFormat, dto.LoanId));
 
+            var effectiveTotalPayable = loan.TotalPayable > 0m ? loan.TotalPayable : loan.TotalBorrowed;
+            if (loan.RemainingPrincipal <= 0m && loan.TotalRepaid == 0m)
+            {
+                loan.RemainingPrincipal = loan.TotalBorrowed;
+            }
+
             if (dto.TransactionType == LoanTransactionType.Repaid &&
                 dto.Amount > loan.RemainingBalance &&
                 !dto.AllowOverpaymentAdjustment)
@@ -234,20 +294,83 @@ namespace FinPulse.Application.Services
                     string.Format(AppMessage.LoanRepaymentExceedsBalanceFormat, dto.Amount, loan.RemainingBalance));
             }
 
+            decimal principalComp = 0m;
+            decimal interestComp = 0m;
+            var roundedAmount = decimal.Round(dto.Amount, 2, MidpointRounding.AwayFromZero);
+
             if (dto.TransactionType == LoanTransactionType.Borrowed)
             {
-                loan.TotalBorrowed += decimal.Round(dto.Amount, 2, MidpointRounding.AwayFromZero);
+                loan.TotalBorrowed += roundedAmount;
+                loan.RemainingPrincipal += roundedAmount;
+
+                if (dto.UpdatedMonthlyEmi.HasValue && dto.UpdatedMonthlyEmi.Value > 0m)
+                {
+                    loan.MonthlyEmi = decimal.Round(dto.UpdatedMonthlyEmi.Value, 2, MidpointRounding.AwayFromZero);
+                }
+
+                if (dto.UpdatedTotalPayable.HasValue && dto.UpdatedTotalPayable.Value > 0m)
+                {
+                    effectiveTotalPayable = decimal.Round(dto.UpdatedTotalPayable.Value, 2, MidpointRounding.AwayFromZero);
+                    loan.IsCustomTotalPayable = true;
+                }
+                else if (loan.InterestType is LoanInterestType.ReducingFixed or LoanInterestType.Floating && !loan.IsCustomTotalPayable)
+                {
+                    var remainingSummary = _loanCalc.CalculateLoanSummary(
+                        loan.RemainingPrincipal,
+                        loan.InterestType,
+                        loan.InterestRate,
+                        null,
+                        loan.MonthlyEmi);
+                    effectiveTotalPayable = decimal.Round(loan.TotalRepaid + remainingSummary.TotalPayable, 2, MidpointRounding.AwayFromZero);
+                }
+                else
+                {
+                    effectiveTotalPayable += roundedAmount;
+                }
+
+                loan.TotalPayable = effectiveTotalPayable;
                 loan.Status = LoanStatus.Active;
             }
             else
             {
-                loan.TotalRepaid += decimal.Round(dto.Amount, 2, MidpointRounding.AwayFromZero);
+                (principalComp, interestComp) = _loanCalc.SplitRepayment(loan, roundedAmount, dto.PaymentType);
+                loan.TotalRepaid += roundedAmount;
+                loan.RemainingPrincipal = Math.Max(0m, decimal.Round(loan.RemainingPrincipal - principalComp, 2, MidpointRounding.AwayFromZero));
+                loan.TotalInterestPaid += interestComp;
+
+                // Advance / Prepayment on Reducing or Floating loans reduces future interest and shrinks TotalPayable
+                if (dto.PaymentType == LoanPaymentType.Prepayment &&
+                    loan.InterestType is LoanInterestType.ReducingFixed or LoanInterestType.Floating &&
+                    !loan.IsCustomTotalPayable)
+                {
+                    var remainingSummary = _loanCalc.CalculateLoanSummary(
+                        loan.RemainingPrincipal,
+                        loan.InterestType,
+                        loan.InterestRate,
+                        null,
+                        loan.MonthlyEmi);
+                    effectiveTotalPayable = decimal.Round(loan.TotalRepaid + remainingSummary.TotalPayable, 2, MidpointRounding.AwayFromZero);
+                }
+
+                loan.TotalPayable = effectiveTotalPayable;
             }
 
-            loan.RemainingBalance = _loanCalc.CalculateRemainingBalance(loan.TotalBorrowed, loan.TotalRepaid);
-            if (loan.RemainingBalance <= 0m && dto.TransactionType == LoanTransactionType.Repaid)
+            if (dto.TransactionType == LoanTransactionType.Repaid && dto.PaymentType == LoanPaymentType.Settlement)
             {
+                var beforeSettlementRemaining = _loanCalc.CalculateRemainingBalance(effectiveTotalPayable, (loan.TotalRepaid - roundedAmount) + loan.WaivedAmount);
+                var waived = Math.Max(0m, decimal.Round(beforeSettlementRemaining - roundedAmount, 2, MidpointRounding.AwayFromZero));
+                loan.WaivedAmount += waived;
+                loan.RemainingPrincipal = 0m;
+                loan.RemainingBalance = 0m;
                 loan.Status = LoanStatus.Closed;
+            }
+            else
+            {
+                loan.RemainingBalance = _loanCalc.CalculateRemainingBalance(effectiveTotalPayable, loan.TotalRepaid + loan.WaivedAmount);
+                if (loan.RemainingBalance <= 0m && dto.TransactionType == LoanTransactionType.Repaid)
+                {
+                    loan.Status = LoanStatus.Closed;
+                }
             }
             loan.ModifiedBy = userId;
             loan.ModifiedOn = DateTime.UtcNow;
@@ -260,7 +383,10 @@ namespace FinPulse.Application.Services
                 TransactionDate = dto.TransactionDate ?? DateTime.UtcNow,
                 Description = dto.Description.Trim(),
                 TransactionType = dto.TransactionType,
-                Amount = decimal.Round(dto.Amount, 2, MidpointRounding.AwayFromZero),
+                PaymentType = dto.PaymentType,
+                Amount = roundedAmount,
+                PrincipalComponent = principalComp,
+                InterestComponent = interestComp,
                 PaymentMode = dto.PaymentMode,
                 Notes = dto.Notes,
                 CreatedBy = userId,
@@ -269,8 +395,9 @@ namespace FinPulse.Application.Services
                 ModifiedOn = DateTime.UtcNow
             };
 
-            await _loanRepository.CreateLoanTransactionAsync(loggingProperties, tx, cancellationToken);
-            await _loanRepository.UpdateLoanAsync(loggingProperties, loan, cancellationToken);
+            await Task.WhenAll(
+                _loanRepository.CreateLoanTransactionAsync(loggingProperties, tx, cancellationToken),
+                _loanRepository.UpdateLoanAsync(loggingProperties, loan, cancellationToken));
 
             return MapTxToDto(tx);
         }
@@ -286,26 +413,42 @@ namespace FinPulse.Application.Services
             return _loanCalc.CalculatePayoffPlan(loans, extraMonthlyPayment, strategy);
         }
 
-        private LoanResponseDto MapToDto(Loan loan) => new()
+        private LoanResponseDto MapToDto(Loan loan)
         {
-            Id = loan.Id,
-            LoanCode = loan.LoanCode,
-            LoanName = loan.LoanName,
-            Lender = loan.Lender,
-            Category = loan.Category,
-            CategoryName = loan.Category.ToString(),
-            StartDate = loan.StartDate,
-            OpeningBalance = loan.OpeningBalance,
-            TotalBorrowed = loan.TotalBorrowed,
-            TotalRepaid = loan.TotalRepaid,
-            RemainingBalance = loan.RemainingBalance,
-            RepaymentProgressPercentage = _loanCalc.CalculateRepaymentProgress(loan.TotalBorrowed, loan.TotalRepaid),
-            InterestRate = loan.InterestRate,
-            MonthlyEmi = loan.MonthlyEmi,
-            DueDate = loan.DueDate,
-            Status = loan.Status,
-            Notes = loan.Notes
-        };
+            var effectiveTotalPayable = loan.TotalPayable > 0m ? loan.TotalPayable : loan.TotalBorrowed;
+            var effectiveRemainingPrincipal = loan.RemainingPrincipal > 0m || loan.TotalRepaid > 0m
+                ? loan.RemainingPrincipal
+                : loan.TotalBorrowed;
+
+            return new()
+            {
+                Id = loan.Id,
+                LoanCode = loan.LoanCode,
+                LoanName = loan.LoanName,
+                Lender = loan.Lender,
+                Category = loan.Category,
+                CategoryName = loan.Category.ToString(),
+                StartDate = loan.StartDate,
+                OpeningBalance = loan.OpeningBalance,
+                TotalBorrowed = loan.TotalBorrowed,
+                TotalPayable = effectiveTotalPayable,
+                TotalInterest = Math.Max(0m, decimal.Round(effectiveTotalPayable - loan.TotalBorrowed, 2, MidpointRounding.AwayFromZero)),
+                TotalRepaid = loan.TotalRepaid,
+                RemainingBalance = loan.RemainingBalance,
+                RemainingPrincipal = effectiveRemainingPrincipal,
+                TotalInterestPaid = loan.TotalInterestPaid,
+                WaivedAmount = loan.WaivedAmount,
+                RepaymentProgressPercentage = _loanCalc.CalculateRepaymentProgress(effectiveTotalPayable, loan.TotalRepaid + loan.WaivedAmount),
+                InterestType = loan.InterestType,
+                TenureMonths = loan.TenureMonths,
+                IsCustomTotalPayable = loan.IsCustomTotalPayable,
+                InterestRate = loan.InterestRate,
+                MonthlyEmi = loan.MonthlyEmi,
+                DueDate = loan.DueDate,
+                Status = loan.Status,
+                Notes = loan.Notes
+            };
+        }
 
         private static LoanTransactionResponseDto MapTxToDto(LoanTransaction tx) => new()
         {
@@ -315,7 +458,10 @@ namespace FinPulse.Application.Services
             TransactionDate = tx.TransactionDate,
             Description = tx.Description,
             TransactionType = tx.TransactionType,
+            PaymentType = tx.PaymentType,
             Amount = tx.Amount,
+            PrincipalComponent = tx.PrincipalComponent,
+            InterestComponent = tx.InterestComponent,
             PaymentMode = tx.PaymentMode,
             Notes = tx.Notes
         };

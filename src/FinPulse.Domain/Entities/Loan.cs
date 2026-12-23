@@ -31,6 +31,23 @@ namespace FinPulse.Domain.Entities
         [BsonRepresentation(BsonType.Decimal128)]
         public decimal RemainingBalance { get; set; }
 
+        public LoanInterestType InterestType { get; set; } = LoanInterestType.None;
+        public int? TenureMonths { get; set; }
+
+        [BsonRepresentation(BsonType.Decimal128)]
+        public decimal TotalPayable { get; set; }
+
+        [BsonRepresentation(BsonType.Decimal128)]
+        public decimal RemainingPrincipal { get; set; }
+
+        [BsonRepresentation(BsonType.Decimal128)]
+        public decimal TotalInterestPaid { get; set; }
+
+        [BsonRepresentation(BsonType.Decimal128)]
+        public decimal WaivedAmount { get; set; }
+
+        public bool IsCustomTotalPayable { get; set; }
+
         [BsonRepresentation(BsonType.Decimal128)]
         public decimal? InterestRate { get; set; }
 

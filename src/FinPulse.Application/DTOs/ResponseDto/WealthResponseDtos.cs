@@ -13,9 +13,17 @@ namespace FinPulse.Application.DTOs.ResponseDto
         public DateTime StartDate { get; set; }
         public decimal OpeningBalance { get; set; }
         public decimal TotalBorrowed { get; set; }
+        public decimal TotalPayable { get; set; }
+        public decimal TotalInterest { get; set; }
         public decimal TotalRepaid { get; set; }
         public decimal RemainingBalance { get; set; }
+        public decimal RemainingPrincipal { get; set; }
+        public decimal TotalInterestPaid { get; set; }
+        public decimal WaivedAmount { get; set; }
         public decimal RepaymentProgressPercentage { get; set; }
+        public LoanInterestType InterestType { get; set; }
+        public int? TenureMonths { get; set; }
+        public bool IsCustomTotalPayable { get; set; }
         public decimal? InterestRate { get; set; }
         public decimal? MonthlyEmi { get; set; }
         public DateTime? DueDate { get; set; }
@@ -31,7 +39,10 @@ namespace FinPulse.Application.DTOs.ResponseDto
         public DateTime TransactionDate { get; set; }
         public string Description { get; set; } = string.Empty;
         public LoanTransactionType TransactionType { get; set; }
+        public LoanPaymentType PaymentType { get; set; }
         public decimal Amount { get; set; }
+        public decimal PrincipalComponent { get; set; }
+        public decimal InterestComponent { get; set; }
         public PaymentMethod PaymentMode { get; set; }
         public string? Notes { get; set; }
     }
@@ -163,6 +174,8 @@ namespace FinPulse.Application.DTOs.ResponseDto
         public decimal RemainingGap { get; set; }
         public decimal PercentageFunded { get; set; }
         public GoalStatus Status { get; set; }
+        public bool IsClosed { get; set; }
+        public DateTime? ClosedOn { get; set; }
         public List<string> LinkedInvestmentIds { get; set; } = new();
         public string? Notes { get; set; }
     }

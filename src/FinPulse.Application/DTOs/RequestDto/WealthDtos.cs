@@ -18,6 +18,9 @@ namespace FinPulse.Application.DTOs.RequestDto
         public decimal OriginalPrincipal { get; set; }
 
         public decimal? OpeningBalance { get; set; }
+        public LoanInterestType InterestType { get; set; } = LoanInterestType.None;
+        public int? TenureMonths { get; set; }
+        public decimal? TotalPayable { get; set; }
         public decimal? InterestRate { get; set; }
         public decimal? MonthlyEmi { get; set; }
         public DateTime? DueDate { get; set; }
@@ -33,6 +36,9 @@ namespace FinPulse.Application.DTOs.RequestDto
         public string Lender { get; set; } = string.Empty;
 
         public LoanCategory Category { get; set; }
+        public LoanInterestType InterestType { get; set; } = LoanInterestType.None;
+        public int? TenureMonths { get; set; }
+        public decimal? TotalPayable { get; set; }
         public decimal? InterestRate { get; set; }
         public decimal? MonthlyEmi { get; set; }
         public DateTime? DueDate { get; set; }
@@ -50,12 +56,15 @@ namespace FinPulse.Application.DTOs.RequestDto
         public string Description { get; set; } = string.Empty;
 
         public LoanTransactionType TransactionType { get; set; } = LoanTransactionType.Repaid;
+        public LoanPaymentType PaymentType { get; set; } = LoanPaymentType.EMI;
 
         [Range(0.01, double.MaxValue)]
         public decimal Amount { get; set; }
 
         public PaymentMethod PaymentMode { get; set; } = PaymentMethod.BankTransfer;
         public bool AllowOverpaymentAdjustment { get; set; }
+        public decimal? UpdatedMonthlyEmi { get; set; }
+        public decimal? UpdatedTotalPayable { get; set; }
         public string? Notes { get; set; }
     }
 
@@ -129,6 +138,11 @@ namespace FinPulse.Application.DTOs.RequestDto
 
         public DateTime TargetDate { get; set; }
         public string? Notes { get; set; }
+    }
+
+    public class FinancialGoalCloseDto
+    {
+        public bool CloseLinkedInvestments { get; set; } = true;
     }
 
     public class GoalCategoryCreateDto

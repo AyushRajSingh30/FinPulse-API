@@ -60,6 +60,34 @@ namespace FinPulse.Application.Tests.Services
         }
 
         [Fact]
+        public void GoalCalculationService_ClosedGoal_PreservesClosedLinkedInvestmentsAndStatus()
+        {
+            var svc = new GoalCalculationService();
+            var goal = new FinancialGoal
+            {
+                Id = "g1",
+                GoalName = "Buy Mobile",
+                TargetAmount = 50000m,
+                IsClosed = true,
+                ClosedOn = DateTime.UtcNow,
+                AchievedAmount = 50000m
+            };
+            var linked = new List<InvestmentResponseDto>
+            {
+                new() { Id = "i1", TotalInvested = 50000m, CurrentValue = 50000m, ProjectedMaturityValue = 50000m, Status = InvestmentStatus.Closed }
+            };
+
+            var result = svc.CalculateGoalProgress(goal, linked);
+
+            Assert.True(result.IsClosed);
+            Assert.Equal(GoalStatus.Closed, result.Status);
+            Assert.Equal(50000m, result.CurrentValuation);
+            Assert.Equal(100m, result.PercentageFunded);
+            Assert.Equal(0m, result.RemainingGap);
+            Assert.Single(result.LinkedInvestmentIds);
+        }
+
+        [Fact]
         public void NetWorthCalculationService_SeparatesVerifiedAndEstimatedAndSubtractsLiabilities()
         {
             var svc = new NetWorthCalculationService();
@@ -113,6 +141,20 @@ namespace FinPulse.Application.Tests.Services
             Assert.Equal("Avalanche", plan.Strategy);
             Assert.Equal("l2", plan.PayoffOrder[0].LoanId); // Higher interest rate prioritized first
             Assert.True(plan.TotalMonthsToDebtFree > 0);
+        }
+
+        [Fact]
+        public void LoanCalculationService_ReducingFixedWithEmi_ComputesTotalPayableAndAllowsOverride()
+        {
+            var svc = new LoanCalculationService();
+
+            var auto = svc.CalculateLoanSummary(100000m, LoanInterestType.ReducingFixed, 12m, null, 10000m);
+            Assert.True(auto.TotalPayable > 100000m);
+            Assert.True(auto.EstimatedTenureMonths >= 10);
+
+            var custom = svc.CalculateLoanSummary(100000m, LoanInterestType.Flat, 10m, 12, null, 108500m);
+            Assert.Equal(108500m, custom.TotalPayable);
+            Assert.Equal(8500m, custom.TotalInterest);
         }
     }
 }

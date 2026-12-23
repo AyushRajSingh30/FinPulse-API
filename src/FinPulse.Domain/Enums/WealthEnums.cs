@@ -22,6 +22,21 @@ namespace FinPulse.Domain.Enums
         Repaid = 2
     }
 
+    public enum LoanInterestType
+    {
+        None = 1,
+        Flat = 2,
+        ReducingFixed = 3,
+        Floating = 4
+    }
+
+    public enum LoanPaymentType
+    {
+        EMI = 1,
+        Prepayment = 2,
+        Settlement = 3
+    }
+
     public enum AssetType
     {
         FixedDeposit = 1,
@@ -66,6 +81,7 @@ namespace FinPulse.Domain.Enums
     {
         NotStarted = 1,
         InProgress = 2,
-        Funded = 3
+        Funded = 3,
+        Closed = 4
     }
 }

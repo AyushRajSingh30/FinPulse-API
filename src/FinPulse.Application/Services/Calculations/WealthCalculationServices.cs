@@ -7,14 +7,155 @@ namespace FinPulse.Application.Services.Calculations
 {
     public class LoanCalculationService : ILoanCalculationService
     {
-        public decimal CalculateRemainingBalance(decimal totalBorrowed, decimal totalRepaid)
-            => Math.Max(0m, decimal.Round(totalBorrowed - totalRepaid, 2, MidpointRounding.AwayFromZero));
+        public decimal CalculateRemainingBalance(decimal totalPayable, decimal totalRepaid)
+            => Math.Max(0m, decimal.Round(totalPayable - totalRepaid, 2, MidpointRounding.AwayFromZero));
 
-        public decimal CalculateRepaymentProgress(decimal totalBorrowed, decimal totalRepaid)
+        public decimal CalculateRepaymentProgress(decimal totalPayable, decimal totalRepaid)
         {
-            if (totalBorrowed <= 0m) return 0m;
-            var pct = (totalRepaid / totalBorrowed) * 100m;
+            if (totalPayable <= 0m) return 0m;
+            var pct = (totalRepaid / totalPayable) * 100m;
             return Math.Min(100m, decimal.Round(pct, 2, MidpointRounding.AwayFromZero));
+        }
+
+        public (decimal MonthlyEmi, decimal TotalPayable, decimal TotalInterest, int? EstimatedTenureMonths) CalculateLoanSummary(
+            decimal principal,
+            LoanInterestType interestType,
+            decimal? annualRatePercent,
+            int? tenureMonths,
+            decimal? monthlyEmi,
+            decimal? customTotalPayable = null)
+        {
+            var safePrincipal = Math.Max(0m, decimal.Round(principal, 2, MidpointRounding.AwayFromZero));
+            var safeRate = Math.Max(0m, annualRatePercent ?? 0m);
+            var safeTenure = tenureMonths.HasValue && tenureMonths.Value > 0 ? tenureMonths.Value : (int?)null;
+            var safeEmi = monthlyEmi.HasValue && monthlyEmi.Value > 0m
+                ? decimal.Round(monthlyEmi.Value, 2, MidpointRounding.AwayFromZero)
+                : (decimal?)null;
+
+            if (safePrincipal <= 0m)
+                return (safeEmi ?? 0m, 0m, 0m, safeTenure);
+
+            decimal computedEmi = safeEmi ?? 0m;
+            decimal computedTotal = safePrincipal;
+            int? estimatedTenure = safeTenure;
+
+            switch (interestType)
+            {
+                case LoanInterestType.None:
+                    computedTotal = safePrincipal;
+                    if (!safeEmi.HasValue && safeTenure.HasValue)
+                        computedEmi = decimal.Round(safePrincipal / safeTenure.Value, 2, MidpointRounding.AwayFromZero);
+                    else if (safeEmi.HasValue && !safeTenure.HasValue && safeEmi.Value > 0m)
+                        estimatedTenure = (int)Math.Ceiling(safePrincipal / safeEmi.Value);
+                    break;
+
+                case LoanInterestType.Flat:
+                    if (safeEmi.HasValue && safeTenure.HasValue)
+                    {
+                        computedTotal = decimal.Round(safeEmi.Value * safeTenure.Value, 2, MidpointRounding.AwayFromZero);
+                    }
+                    else if (safeRate > 0m && safeTenure.HasValue)
+                    {
+                        var flatInterest = safePrincipal * (safeRate / 100m) * (safeTenure.Value / 12m);
+                        computedTotal = decimal.Round(safePrincipal + flatInterest, 2, MidpointRounding.AwayFromZero);
+                        computedEmi = decimal.Round(computedTotal / safeTenure.Value, 2, MidpointRounding.AwayFromZero);
+                    }
+                    else if (safeEmi.HasValue && safeRate > 0m)
+                    {
+                        // Estimate 12-month cycle if tenure omitted
+                        var flatInterest = safePrincipal * (safeRate / 100m);
+                        computedTotal = decimal.Round(safePrincipal + flatInterest, 2, MidpointRounding.AwayFromZero);
+                        estimatedTenure = (int)Math.Ceiling(computedTotal / safeEmi.Value);
+                    }
+                    break;
+
+                case LoanInterestType.ReducingFixed:
+                case LoanInterestType.Floating:
+                    var r = (double)(safeRate / 100m) / 12.0;
+                    if (r > 0 && safeTenure.HasValue)
+                    {
+                        var factor = Math.Pow(1.0 + r, safeTenure.Value);
+                        var emiDouble = (double)safePrincipal * r * factor / (factor - 1.0);
+                        computedEmi = safeEmi ?? decimal.Round((decimal)emiDouble, 2, MidpointRounding.AwayFromZero);
+                        computedTotal = decimal.Round(computedEmi * safeTenure.Value, 2, MidpointRounding.AwayFromZero);
+                    }
+                    else if (r > 0 && safeEmi.HasValue && (double)safeEmi.Value > (double)safePrincipal * r)
+                    {
+                        // User selected Fixed/Floating and entered EMI: compute tenure & TotalPayable
+                        var nDouble = Math.Log((double)safeEmi.Value / ((double)safeEmi.Value - (double)safePrincipal * r)) / Math.Log(1.0 + r);
+                        var months = Math.Max(1, (int)Math.Ceiling(nDouble));
+                        estimatedTenure = months;
+
+                        // Simulate exact final month so TotalPayable doesn't overcount fractional last EMI
+                        var bal = safePrincipal;
+                        decimal totalPaid = 0m;
+                        for (int m = 0; m < months && bal > 0m; m++)
+                        {
+                            var interest = decimal.Round(bal * (decimal)r, 2, MidpointRounding.AwayFromZero);
+                            var due = bal + interest;
+                            var pay = Math.Min(due, safeEmi.Value);
+                            bal = Math.Max(0m, due - pay);
+                            totalPaid += pay;
+                        }
+                        computedTotal = decimal.Round(totalPaid, 2, MidpointRounding.AwayFromZero);
+                    }
+                    else if (safeEmi.HasValue && safeTenure.HasValue)
+                    {
+                        computedTotal = decimal.Round(safeEmi.Value * safeTenure.Value, 2, MidpointRounding.AwayFromZero);
+                    }
+                    break;
+            }
+
+            if (customTotalPayable.HasValue && customTotalPayable.Value > 0m)
+            {
+                computedTotal = decimal.Round(customTotalPayable.Value, 2, MidpointRounding.AwayFromZero);
+            }
+
+            var totalInterest = Math.Max(0m, decimal.Round(computedTotal - safePrincipal, 2, MidpointRounding.AwayFromZero));
+            return (computedEmi, computedTotal, totalInterest, estimatedTenure);
+        }
+
+        public (decimal PrincipalComponent, decimal InterestComponent) SplitRepayment(
+            Loan loan,
+            decimal amount,
+            LoanPaymentType paymentType)
+        {
+            var safeAmount = Math.Max(0m, decimal.Round(amount, 2, MidpointRounding.AwayFromZero));
+            var remainingPrincipal = loan.RemainingPrincipal > 0m || loan.TotalRepaid > 0m
+                ? loan.RemainingPrincipal
+                : loan.TotalBorrowed;
+
+            if (paymentType is LoanPaymentType.Prepayment or LoanPaymentType.Settlement ||
+                loan.InterestType == LoanInterestType.None)
+            {
+                var p = Math.Min(safeAmount, remainingPrincipal);
+                var i = Math.Max(0m, decimal.Round(safeAmount - p, 2, MidpointRounding.AwayFromZero));
+                return (p, i);
+            }
+
+            if (loan.InterestType is LoanInterestType.ReducingFixed or LoanInterestType.Floating)
+            {
+                var monthlyRate = ((loan.InterestRate ?? 0m) / 100m) / 12m;
+                var monthlyInterest = monthlyRate > 0m
+                    ? decimal.Round(remainingPrincipal * monthlyRate, 2, MidpointRounding.AwayFromZero)
+                    : 0m;
+                var interestComp = Math.Min(safeAmount, monthlyInterest);
+                var principalComp = Math.Min(remainingPrincipal, decimal.Round(safeAmount - interestComp, 2, MidpointRounding.AwayFromZero));
+                return (principalComp, interestComp);
+            }
+
+            // Flat rate: split proportionally between principal and interest
+            var effectiveTotal = loan.TotalPayable > 0m ? loan.TotalPayable : loan.TotalBorrowed;
+            var totalInterest = Math.Max(0m, effectiveTotal - loan.TotalBorrowed);
+            if (effectiveTotal > 0m && totalInterest > 0m)
+            {
+                var interestRatio = totalInterest / effectiveTotal;
+                var interestComp = decimal.Round(safeAmount * interestRatio, 2, MidpointRounding.AwayFromZero);
+                var principalComp = Math.Min(remainingPrincipal, decimal.Round(safeAmount - interestComp, 2, MidpointRounding.AwayFromZero));
+                return (principalComp, interestComp);
+            }
+
+            return (Math.Min(safeAmount, remainingPrincipal), 0m);
         }
 
         public DebtPayoffPlanDto CalculatePayoffPlan(
@@ -303,20 +444,33 @@ namespace FinPulse.Application.Services.Calculations
     {
         public FinancialGoalResponseDto CalculateGoalProgress(FinancialGoal goal, IReadOnlyCollection<InvestmentResponseDto> linkedInvestments)
         {
-            var activeLinked = linkedInvestments.Where(i => i.Status != InvestmentStatus.Closed).ToList();
-            var currentlyInvested = activeLinked.Sum(i => i.TotalInvested);
-            var currentValuation = activeLinked.Sum(i => i.CurrentValue);
-            var projectedValue = activeLinked.Sum(i => i.ProjectedMaturityValue);
-            var remainingGap = Math.Max(0m, decimal.Round(goal.TargetAmount - currentValuation, 2, MidpointRounding.AwayFromZero));
+            // Closed goals preserve all linked investments (including Closed ones) so achieved history stays visible,
+            // while WealthService excludes Closed investments from Total Wealth.
+            var relevantLinked = goal.IsClosed
+                ? linkedInvestments.ToList()
+                : linkedInvestments.Where(i => i.Status != InvestmentStatus.Closed).ToList();
+
+            var currentlyInvested = relevantLinked.Sum(i => i.TotalInvested);
+            var currentValuation = relevantLinked.Sum(i => i.CurrentValue);
+            if (goal.IsClosed && currentValuation <= 0m && goal.AchievedAmount.HasValue)
+            {
+                currentValuation = goal.AchievedAmount.Value;
+            }
+            var projectedValue = relevantLinked.Sum(i => i.ProjectedMaturityValue);
+            var remainingGap = goal.IsClosed
+                ? 0m
+                : Math.Max(0m, decimal.Round(goal.TargetAmount - currentValuation, 2, MidpointRounding.AwayFromZero));
             var pctFunded = goal.TargetAmount > 0m
                 ? decimal.Round((currentValuation / goal.TargetAmount) * 100m, 2, MidpointRounding.AwayFromZero)
                 : 0m;
 
-            var status = currentValuation <= 0m
-                ? GoalStatus.NotStarted
-                : currentValuation >= goal.TargetAmount
-                    ? GoalStatus.Funded
-                    : GoalStatus.InProgress;
+            var status = goal.IsClosed
+                ? GoalStatus.Closed
+                : currentValuation <= 0m
+                    ? GoalStatus.NotStarted
+                    : currentValuation >= goal.TargetAmount
+                        ? GoalStatus.Funded
+                        : GoalStatus.InProgress;
 
             return new FinancialGoalResponseDto
             {
@@ -333,7 +487,9 @@ namespace FinPulse.Application.Services.Calculations
                 RemainingGap = remainingGap,
                 PercentageFunded = pctFunded,
                 Status = status,
-                LinkedInvestmentIds = activeLinked.Select(i => i.Id).ToList(),
+                IsClosed = goal.IsClosed,
+                ClosedOn = goal.ClosedOn,
+                LinkedInvestmentIds = relevantLinked.Select(i => i.Id).ToList(),
                 Notes = goal.Notes
             };
         }
