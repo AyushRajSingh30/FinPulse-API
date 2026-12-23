@@ -250,7 +250,7 @@ namespace FinPulse.Application.Services
 
             if (loan.TotalRepaid > 0m || loan.Status == LoanStatus.Closed)
             {
-                throw AppException.BadRequest("Loans with repayment history or closed status cannot be deleted. Use Close instead.");
+                throw AppException.BadRequest(AppMessage.LoanDeleteWithHistoryNotAllowed);
             }
 
             var deleted = await _loanRepository.DeleteLoanAsync(loggingProperties, id, userId, cancellationToken);

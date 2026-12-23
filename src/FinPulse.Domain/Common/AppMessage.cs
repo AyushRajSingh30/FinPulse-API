@@ -219,6 +219,7 @@ namespace FinPulse.Domain.Common
 
         // Overview, Loan & Wealth validation & exception messages
         public const string LoanNotFoundFormat = "Loan with ID '{0}' not found.";
+        public const string LoanDeleteWithHistoryNotAllowed = "Loans with repayment history or closed status cannot be deleted. Use Close instead.";
         public const string LoanRepaymentExceedsBalanceFormat = "Repayment amount ({0:F2}) exceeds remaining balance ({1:F2}). Confirm adjustment to proceed.";
         public const string InvestmentNotFoundFormat = "Investment with ID '{0}' not found.";
         public const string GoalNotFoundFormat = "Goal with ID '{0}' not found.";
