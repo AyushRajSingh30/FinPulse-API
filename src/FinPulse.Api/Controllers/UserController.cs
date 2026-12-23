@@ -46,7 +46,7 @@ namespace FinPulse.Api.Controllers
 
             try
             {
-                
+
                 LoggingHelper.LogRequestReceived(loggingProperties, filter, _logger, nameof(GetCompany), watch);
 
                 var result = await _userService.GetUserCompanyDetailsAsync(loggingProperties, filter, cancellationToken);

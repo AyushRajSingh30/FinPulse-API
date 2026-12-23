@@ -48,7 +48,7 @@ namespace FinPulse.Infrastructure.Filter
             return filters.Count > 0 ? builder.And(filters) : builder.Empty;
         }
 
-        public static FilterDefinition<Users> BuildUserCompanyFilter(string companyId ,UserCompanyFilterDto filter)
+        public static FilterDefinition<Users> BuildUserCompanyFilter(string companyId, UserCompanyFilterDto filter)
         {
             var builder = Builders<Users>.Filter;
             var filters = new List<FilterDefinition<Users>>();

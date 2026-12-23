@@ -222,7 +222,7 @@ namespace FinPulse.Infrastructure.Repositories
                 _logger.Enrich(loggingProperties)
                     .Debug(LogMessages.MethodExecutionStart, nameof(GetUserCompanyDetailsAsync), watch.ElapsedMilliseconds);
 
-                var matchFilter = Filter.User.BuildUserCompanyFilter(loggingProperties.CompanyId,filter);
+                var matchFilter = Filter.User.BuildUserCompanyFilter(loggingProperties.CompanyId, filter);
 
                 var result = await Collection.Aggregate()
                     .Match(matchFilter)

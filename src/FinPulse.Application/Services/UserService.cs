@@ -589,7 +589,7 @@ namespace FinPulse.Application.Services
                 _logger.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetUserCompanyDetailsAsync), watch.ElapsedMilliseconds);
 
                 var result = await _userRepository.GetUserCompanyDetailsAsync(loggingProperties, filter, cancellationToken);
-               
+
                 return result;
             }
             catch (Exception ex)

@@ -45,79 +45,79 @@ namespace FinPulse.Application.Services
             {
                 _logger?.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(GetOverviewDashboardAsync), watch.ElapsedMilliseconds);
                 var userId = EnsureUserId(loggingProperties);
-            var now = DateTime.UtcNow;
-            var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-            var monthEnd = new DateTime(now.Year, now.Month, DateTime.DaysInMonth(now.Year, now.Month), 23, 59, 59, DateTimeKind.Utc);
+                var now = DateTime.UtcNow;
+                var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+                var monthEnd = new DateTime(now.Year, now.Month, DateTime.DaysInMonth(now.Year, now.Month), 23, 59, 59, DateTimeKind.Utc);
 
-            var totalsTask = _analyticsRepository.GetPeriodTotalsAsync(loggingProperties, userId, monthStart, monthEnd, cancellationToken);
-            var trendTask = _analyticsRepository.GetMonthlyTrendAsync(loggingProperties, userId, now.Year, cancellationToken);
-            var snapshotsTask = _snapshotRepository.GetSnapshotsByUserIdAsync(loggingProperties, userId, 12, cancellationToken);
-            var loanDashTask = _loanService.GetLoanDashboardAsync(loggingProperties, cancellationToken);
-            var wealthDashTask = _wealthService.GetWealthDashboardAsync(loggingProperties, cancellationToken);
+                var totalsTask = _analyticsRepository.GetPeriodTotalsAsync(loggingProperties, userId, monthStart, monthEnd, cancellationToken);
+                var trendTask = _analyticsRepository.GetMonthlyTrendAsync(loggingProperties, userId, now.Year, cancellationToken);
+                var snapshotsTask = _snapshotRepository.GetSnapshotsByUserIdAsync(loggingProperties, userId, 12, cancellationToken);
+                var loanDashTask = _loanService.GetLoanDashboardAsync(loggingProperties, cancellationToken);
+                var wealthDashTask = _wealthService.GetWealthDashboardAsync(loggingProperties, cancellationToken);
 
-            await Task.WhenAll(totalsTask, trendTask, snapshotsTask, loanDashTask, wealthDashTask);
+                await Task.WhenAll(totalsTask, trendTask, snapshotsTask, loanDashTask, wealthDashTask);
 
-            var (income, expenses, _, _) = totalsTask.Result;
-            var loanDash = loanDashTask.Result;
-            var wealthDash = wealthDashTask.Result;
+                var (income, expenses, _, _) = totalsTask.Result;
+                var loanDash = loanDashTask.Result;
+                var wealthDash = wealthDashTask.Result;
 
-            var (totalAssets, verifiedAssets, estimatedAssets, totalLiabilities, netWorth) =
-                _netWorthCalc.CalculateNetWorth(wealthDash.Investments, loanDash.Loans, loanDash.CreditCardOutstanding);
+                var (totalAssets, verifiedAssets, estimatedAssets, totalLiabilities, netWorth) =
+                    _netWorthCalc.CalculateNetWorth(wealthDash.Investments, loanDash.Loans, loanDash.CreditCardOutstanding);
 
-            var runwayMonths = _netWorthCalc.CalculateEmergencyRunwayMonths(wealthDash.Investments, expenses);
+                var runwayMonths = _netWorthCalc.CalculateEmergencyRunwayMonths(wealthDash.Investments, expenses);
 
-            var upcomingLoans = loanDash.Loans
-                .Where(l => l.Status == LoanStatus.Active && l.DueDate.HasValue)
-                .OrderBy(l => l.DueDate)
-                .Take(5)
-                .ToList();
+                var upcomingLoans = loanDash.Loans
+                    .Where(l => l.Status == LoanStatus.Active && l.DueDate.HasValue)
+                    .OrderBy(l => l.DueDate)
+                    .Take(5)
+                    .ToList();
 
-            var upcomingMaturities = wealthDash.Investments
-                .Where(i => i.Status == InvestmentStatus.Active && i.MaturityDate.HasValue && i.MaturityDate.Value >= now.Date)
-                .OrderBy(i => i.MaturityDate)
-                .Take(5)
-                .ToList();
+                var upcomingMaturities = wealthDash.Investments
+                    .Where(i => i.Status == InvestmentStatus.Active && i.MaturityDate.HasValue && i.MaturityDate.Value >= now.Date)
+                    .OrderBy(i => i.MaturityDate)
+                    .Take(5)
+                    .ToList();
 
-            var history = snapshotsTask.Result.Select(s => new NetWorthSnapshotDto
-            {
-                Year = s.Year,
-                Month = s.Month,
-                Label = s.Label,
-                TotalAssets = s.TotalAssets,
-                TotalLiabilities = s.TotalLiabilities,
-                NetWorth = s.NetWorth
-            }).ToList();
-
-            // Auto-capture current month snapshot when user has live data and current month is missing
-            if ((totalAssets > 0m || totalLiabilities > 0m) &&
-                !history.Any(h => h.Year == now.Year && h.Month == now.Month))
-            {
-                var captured = await _snapshotRepository.UpsertMonthlySnapshotAsync(loggingProperties, new NetWorthSnapshot
+                var history = snapshotsTask.Result.Select(s => new NetWorthSnapshotDto
                 {
-                    UserId = loggingProperties.UserID,
-                    Year = now.Year,
-                    Month = now.Month,
-                    Label = now.ToString("MMM yyyy"),
-                    TotalAssets = totalAssets,
-                    TotalLiabilities = totalLiabilities,
-                    NetWorth = netWorth,
-                    CapturedAt = now,
-                    CreatedBy = loggingProperties.UserID,
-                    ModifiedBy = loggingProperties.UserID,
-                    CreatedOn = now,
-                    ModifiedOn = now
-                }, cancellationToken);
+                    Year = s.Year,
+                    Month = s.Month,
+                    Label = s.Label,
+                    TotalAssets = s.TotalAssets,
+                    TotalLiabilities = s.TotalLiabilities,
+                    NetWorth = s.NetWorth
+                }).ToList();
 
-                history.Add(new NetWorthSnapshotDto
+                // Auto-capture current month snapshot when user has live data and current month is missing
+                if ((totalAssets > 0m || totalLiabilities > 0m) &&
+                    !history.Any(h => h.Year == now.Year && h.Month == now.Month))
                 {
-                    Year = captured.Year,
-                    Month = captured.Month,
-                    Label = captured.Label,
-                    TotalAssets = captured.TotalAssets,
-                    TotalLiabilities = captured.TotalLiabilities,
-                    NetWorth = captured.NetWorth
-                });
-            }
+                    var captured = await _snapshotRepository.UpsertMonthlySnapshotAsync(loggingProperties, new NetWorthSnapshot
+                    {
+                        UserId = loggingProperties.UserID,
+                        Year = now.Year,
+                        Month = now.Month,
+                        Label = now.ToString("MMM yyyy"),
+                        TotalAssets = totalAssets,
+                        TotalLiabilities = totalLiabilities,
+                        NetWorth = netWorth,
+                        CapturedAt = now,
+                        CreatedBy = loggingProperties.UserID,
+                        ModifiedBy = loggingProperties.UserID,
+                        CreatedOn = now,
+                        ModifiedOn = now
+                    }, cancellationToken);
+
+                    history.Add(new NetWorthSnapshotDto
+                    {
+                        Year = captured.Year,
+                        Month = captured.Month,
+                        Label = captured.Label,
+                        TotalAssets = captured.TotalAssets,
+                        TotalLiabilities = captured.TotalLiabilities,
+                        NetWorth = captured.NetWorth
+                    });
+                }
 
                 return new OverviewDashboardDto
                 {

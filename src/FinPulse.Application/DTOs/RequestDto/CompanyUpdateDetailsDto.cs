@@ -15,7 +15,7 @@ namespace FinPulse.Application.DTOs.RequestDto
         public string? PhoneNumber { get; set; }
 
         public string? LogoUrl { get; set; }
- 
+
         public AddressDto? Address { get; set; }
     }
 }
