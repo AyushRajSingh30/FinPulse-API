@@ -1,19 +1,26 @@
+using System.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using MongoDB.Driver;
 using FinPulse.Application.DTOs.Common;
 using FinPulse.Application.Interfaces.Repositories;
+using FinPulse.Application.Interfaces.Services;
+using FinPulse.Application.Logging;
 using FinPulse.Domain.Common;
 using FinPulse.Domain.Entities;
 
 namespace FinPulse.Infrastructure.Repositories
 {
+    using ILogger = Serilog.ILogger;
+
     public class GoalCategoryRepository : BaseRepository<GoalCategoryItem>, IGoalCategoryRepository
     {
         public override string DbCollectionName => Constants.Collection.GoalCategories;
+        private readonly ILogger? _logger;
 
-        public GoalCategoryRepository(IConfiguration configuration, IMongoClient client)
+        public GoalCategoryRepository(IConfiguration configuration, IMongoClient client, ILoggerProvider? logger = null)
             : base(configuration, client)
         {
+            _logger = logger?.GetLogger<GoalCategoryRepository>();
             DefineIndexes();
         }
 
@@ -29,49 +36,71 @@ namespace FinPulse.Infrastructure.Repositories
             catch { }
         }
 
-        public async Task<List<GoalCategoryItem>> GetGoalCategoriesAsync(
+        public Task<List<GoalCategoryItem>> GetGoalCategoriesAsync(
             LoggingProperties loggingProperties,
             string userId,
             CancellationToken cancellationToken = default)
-        {
-            var filter = Filter.Wealth.BuildGoalCategoriesFilter(userId);
-
-            var categories = await Collection.Find(filter).SortBy(c => c.Name).ToListAsync(cancellationToken);
-            if (!categories.Any())
+            => ExecuteWithLoggingAsync(loggingProperties, nameof(GetGoalCategoriesAsync), async () =>
             {
-                categories = GetDefaultGoalCategories();
-                try
-                {
-                    await Collection.InsertManyAsync(categories, cancellationToken: cancellationToken);
-                }
-                catch
-                {
-                    // Ignore concurrent seed race
-                }
-            }
+                var filter = Filter.Wealth.BuildGoalCategoriesFilter(userId);
 
-            return categories;
-        }
+                var categories = await Collection.Find(filter).SortBy(c => c.Name).ToListAsync(cancellationToken);
+                if (!categories.Any())
+                {
+                    categories = GetDefaultGoalCategories();
+                    try
+                    {
+                        await Collection.InsertManyAsync(categories, cancellationToken: cancellationToken);
+                    }
+                    catch
+                    {
+                        // Ignore concurrent seed race
+                    }
+                }
 
-        public async Task<GoalCategoryItem> CreateGoalCategoryAsync(
+                return categories;
+            });
+
+        public Task<GoalCategoryItem> CreateGoalCategoryAsync(
             LoggingProperties loggingProperties,
             GoalCategoryItem category,
             CancellationToken cancellationToken = default)
-        {
-            await Collection.InsertOneAsync(category, cancellationToken: cancellationToken);
-            return category;
-        }
+            => ExecuteWithLoggingAsync(loggingProperties, nameof(CreateGoalCategoryAsync), async () =>
+            {
+                await Collection.InsertOneAsync(category, cancellationToken: cancellationToken);
+                return category;
+            });
 
-        public async Task<bool> DeleteGoalCategoryAsync(
+        public Task<bool> DeleteGoalCategoryAsync(
             LoggingProperties loggingProperties,
             string id,
             string userId,
             CancellationToken cancellationToken = default)
-        {
-            var filter = Filter.Wealth.BuildGoalCategoryDeleteFilter(id, userId);
+            => ExecuteWithLoggingAsync(loggingProperties, nameof(DeleteGoalCategoryAsync), async () =>
+            {
+                var filter = Filter.Wealth.BuildGoalCategoryDeleteFilter(id, userId);
 
-            var result = await Collection.DeleteOneAsync(filter, cancellationToken);
-            return result.DeletedCount > 0;
+                var result = await Collection.DeleteOneAsync(filter, cancellationToken);
+                return result.DeletedCount > 0;
+            });
+
+        private async Task<T> ExecuteWithLoggingAsync<T>(LoggingProperties loggingProperties, string methodName, Func<Task<T>> operation)
+        {
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                _logger?.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, methodName, watch.ElapsedMilliseconds);
+                return await operation();
+            }
+            catch (Exception ex)
+            {
+                _logger?.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, methodName, ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger?.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, methodName, watch.ElapsedMilliseconds);
+            }
         }
 
         private static List<GoalCategoryItem> GetDefaultGoalCategories() => new()

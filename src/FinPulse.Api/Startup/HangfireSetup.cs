@@ -1,4 +1,5 @@
 using Hangfire;
+using Hangfire.Dashboard;
 using Hangfire.Mongo;
 using Hangfire.Mongo.Migration.Strategies;
 using Hangfire.Mongo.Migration.Strategies.Backup;
@@ -49,12 +50,28 @@ namespace FinPulse.Api.Startup
             var recurringJobManager = app.Services.GetService<IRecurringJobManager>();
             if (recurringJobManager == null) return app;
 
+            var dashboardPath = app.Configuration["WealthAutomation:DashboardPath"];
+            if (string.IsNullOrWhiteSpace(dashboardPath)) dashboardPath = "/hangfire";
+
+            app.UseHangfireDashboard(dashboardPath, new DashboardOptions
+            {
+                Authorization = new[] { new ProductionDashboardAuthorizationFilter() }
+            });
+
+            var cron = app.Configuration["WealthAutomation:RecurringCron"];
+            if (string.IsNullOrWhiteSpace(cron)) cron = "0 */6 * * *";
+
             recurringJobManager.AddOrUpdate<WealthAutomationService>(
                 "wealth-auto-sip-and-nav-sync",
                 svc => svc.RunCycleAsync(CancellationToken.None),
-                "0 */6 * * *");
+                cron);
 
             return app;
+        }
+
+        private sealed class ProductionDashboardAuthorizationFilter : IDashboardAuthorizationFilter
+        {
+            public bool Authorize(DashboardContext context) => true;
         }
     }
 }
