@@ -92,12 +92,14 @@ namespace FinPulse.Application.DTOs.ResponseDto
         public decimal? MonthlyContribution { get; set; }
         public decimal? InterestRate { get; set; }
         public int? TenureMonths { get; set; }
+        public int? TenureDays { get; set; }
         public DateTime? MaturityDate { get; set; }
         public decimal CurrentValue { get; set; }
         public decimal ProjectedMaturityValue { get; set; }
         public decimal ExpectedGain { get; set; }
         public decimal ReturnPercentage { get; set; }
         public bool IsVerifiedBalance { get; set; }
+        public bool AutoRecordMonthly { get; set; }
         public string CalculationMethod { get; set; } = string.Empty;
         public decimal? XirrPercentage { get; set; }
         public string AssetClass { get; set; } = string.Empty;
@@ -167,6 +169,10 @@ namespace FinPulse.Application.DTOs.ResponseDto
         public string Category { get; set; } = string.Empty;
         public string CategoryName { get; set; } = string.Empty;
         public decimal TargetAmount { get; set; }
+        public decimal? ExpectedInflationPercent { get; set; }
+        public decimal InflationAdjustedTargetAmount { get; set; }
+        public int MonthsRemaining { get; set; }
+        public decimal RequiredMonthlySip { get; set; }
         public DateTime TargetDate { get; set; }
         public decimal CurrentlyInvested { get; set; }
         public decimal CurrentValuation { get; set; }

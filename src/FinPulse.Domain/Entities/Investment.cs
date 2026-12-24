@@ -30,12 +30,14 @@ namespace FinPulse.Domain.Entities
         public decimal? InterestRate { get; set; }
 
         public int? TenureMonths { get; set; }
+        public int? TenureDays { get; set; }
         public DateTime? MaturityDate { get; set; }
 
         [BsonRepresentation(BsonType.Decimal128)]
         public decimal CurrentValue { get; set; }
 
         public bool IsVerifiedBalance { get; set; } = true;
+        public bool AutoRecordMonthly { get; set; }
         public InvestmentStatus Status { get; set; } = InvestmentStatus.Active;
         public string ExternalProvider { get; set; } = "Manual";
         public string? ExternalSymbol { get; set; }

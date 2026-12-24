@@ -153,34 +153,48 @@ namespace FinPulse.Application.Services
 
         public async Task<NetWorthSnapshotDto> CaptureNetWorthSnapshotAsync(LoggingProperties loggingProperties, CancellationToken cancellationToken = default)
         {
-            var overview = await GetOverviewDashboardAsync(loggingProperties, cancellationToken);
-            var now = DateTime.UtcNow;
-
-            var saved = await _snapshotRepository.UpsertMonthlySnapshotAsync(loggingProperties, new NetWorthSnapshot
+            var watch = Stopwatch.StartNew();
+            try
             {
-                UserId = loggingProperties.UserID,
-                Year = now.Year,
-                Month = now.Month,
-                Label = now.ToString("MMM yyyy"),
-                TotalAssets = overview.TotalAssets,
-                TotalLiabilities = overview.TotalLiabilities,
-                NetWorth = overview.NetWorth,
-                CapturedAt = now,
-                CreatedBy = loggingProperties.UserID,
-                ModifiedBy = loggingProperties.UserID,
-                CreatedOn = now,
-                ModifiedOn = now
-            }, cancellationToken);
+                _logger?.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionStart, nameof(CaptureNetWorthSnapshotAsync), watch.ElapsedMilliseconds);
+                var overview = await GetOverviewDashboardAsync(loggingProperties, cancellationToken);
+                var now = DateTime.UtcNow;
 
-            return new NetWorthSnapshotDto
+                var saved = await _snapshotRepository.UpsertMonthlySnapshotAsync(loggingProperties, new NetWorthSnapshot
+                {
+                    UserId = loggingProperties.UserID,
+                    Year = now.Year,
+                    Month = now.Month,
+                    Label = now.ToString("MMM yyyy"),
+                    TotalAssets = overview.TotalAssets,
+                    TotalLiabilities = overview.TotalLiabilities,
+                    NetWorth = overview.NetWorth,
+                    CapturedAt = now,
+                    CreatedBy = loggingProperties.UserID,
+                    ModifiedBy = loggingProperties.UserID,
+                    CreatedOn = now,
+                    ModifiedOn = now
+                }, cancellationToken);
+
+                return new NetWorthSnapshotDto
+                {
+                    Year = saved.Year,
+                    Month = saved.Month,
+                    Label = saved.Label,
+                    TotalAssets = saved.TotalAssets,
+                    TotalLiabilities = saved.TotalLiabilities,
+                    NetWorth = saved.NetWorth
+                };
+            }
+            catch (Exception ex)
             {
-                Year = saved.Year,
-                Month = saved.Month,
-                Label = saved.Label,
-                TotalAssets = saved.TotalAssets,
-                TotalLiabilities = saved.TotalLiabilities,
-                NetWorth = saved.NetWorth
-            };
+                _logger?.Enrich(loggingProperties).Error(LogMessages.ErrorOccurred, nameof(CaptureNetWorthSnapshotAsync), ex.Message);
+                throw;
+            }
+            finally
+            {
+                _logger?.Enrich(loggingProperties).Debug(LogMessages.MethodExecutionEnd, nameof(CaptureNetWorthSnapshotAsync), watch.ElapsedMilliseconds);
+            }
         }
 
         private static string EnsureUserId(LoggingProperties loggingProperties)

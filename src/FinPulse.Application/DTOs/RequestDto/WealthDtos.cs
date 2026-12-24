@@ -86,9 +86,12 @@ namespace FinPulse.Application.DTOs.RequestDto
         public decimal? MonthlyContribution { get; set; }
         public decimal? InterestRate { get; set; }
         public int? TenureMonths { get; set; }
+        public int? TenureDays { get; set; }
         public DateTime? MaturityDate { get; set; }
         public decimal? CurrentValue { get; set; }
         public bool IsVerifiedBalance { get; set; } = true;
+        public bool AutoRecordMonthly { get; set; }
+        public string? ExternalSymbol { get; set; }
         public string? Notes { get; set; }
     }
 
@@ -103,9 +106,12 @@ namespace FinPulse.Application.DTOs.RequestDto
         public string? LinkedGoalId { get; set; }
         public decimal? InterestRate { get; set; }
         public int? TenureMonths { get; set; }
+        public int? TenureDays { get; set; }
         public DateTime? MaturityDate { get; set; }
         public decimal CurrentValue { get; set; }
         public bool IsVerifiedBalance { get; set; } = true;
+        public bool AutoRecordMonthly { get; set; }
+        public string? ExternalSymbol { get; set; }
         public InvestmentStatus Status { get; set; } = InvestmentStatus.Active;
         public string? Notes { get; set; }
     }
@@ -121,6 +127,7 @@ namespace FinPulse.Application.DTOs.RequestDto
         [Range(1, double.MaxValue)]
         public decimal TargetAmount { get; set; }
 
+        public decimal? ExpectedInflationPercent { get; set; }
         public DateTime TargetDate { get; set; } = DateTime.UtcNow.AddYears(1);
         public string? Notes { get; set; }
     }
@@ -137,6 +144,7 @@ namespace FinPulse.Application.DTOs.RequestDto
         public decimal TargetAmount { get; set; }
 
         public DateTime TargetDate { get; set; }
+        public decimal? ExpectedInflationPercent { get; set; }
         public string? Notes { get; set; }
     }
 
