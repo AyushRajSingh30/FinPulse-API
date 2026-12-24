@@ -400,6 +400,7 @@ namespace FinPulse.Application.Services.Calculations
                 ReturnPercentage = returnPct,
                 XirrPercentage = xirr,
                 IsVerifiedBalance = inv.IsVerifiedBalance,
+                AutoRecordMonthly = inv.AutoRecordMonthly,
                 CalculationMethod = calcMethod,
                 ExternalProvider = inv.ExternalProvider,
                 ExternalSymbol = inv.ExternalSymbol,
@@ -539,18 +540,45 @@ namespace FinPulse.Application.Services.Calculations
                 currentValuation = goal.AchievedAmount.Value;
             }
             var projectedValue = relevantLinked.Sum(i => i.ProjectedMaturityValue);
+            var now = DateTime.UtcNow;
+            var rawMonths = ((goal.TargetDate.Year - now.Year) * 12) + goal.TargetDate.Month - now.Month;
+            var monthsRemaining = goal.IsClosed ? 0 : Math.Max(1, rawMonths);
+            var inflationRate = goal.ExpectedInflationPercent ?? 0m;
+            var inflationAdjustedTarget = (!goal.IsClosed && inflationRate > 0m && monthsRemaining > 0)
+                ? decimal.Round(goal.TargetAmount * (decimal)Math.Pow(1.0 + (double)(inflationRate / 100m), monthsRemaining / 12.0), 2, MidpointRounding.AwayFromZero)
+                : decimal.Round(goal.TargetAmount, 2, MidpointRounding.AwayFromZero);
+
             var remainingGap = goal.IsClosed
                 ? 0m
-                : Math.Max(0m, decimal.Round(goal.TargetAmount - currentValuation, 2, MidpointRounding.AwayFromZero));
-            var pctFunded = goal.TargetAmount > 0m
-                ? decimal.Round((currentValuation / goal.TargetAmount) * 100m, 2, MidpointRounding.AwayFromZero)
+                : Math.Max(0m, decimal.Round(inflationAdjustedTarget - currentValuation, 2, MidpointRounding.AwayFromZero));
+            var pctFunded = inflationAdjustedTarget > 0m
+                ? decimal.Round((currentValuation / inflationAdjustedTarget) * 100m, 2, MidpointRounding.AwayFromZero)
                 : 0m;
+
+            decimal requiredMonthlySip = 0m;
+            if (!goal.IsClosed && remainingGap > 0m && monthsRemaining > 0)
+            {
+                var weightedRates = relevantLinked.Where(i => (i.InterestRate ?? 0m) > 0m).ToList();
+                var avgAnnualRate = weightedRates.Count > 0 ? weightedRates.Average(i => i.InterestRate!.Value) : 0m;
+                if (avgAnnualRate > 0m)
+                {
+                    var monthlyRate = (double)(avgAnnualRate / 1200m);
+                    var denom = Math.Pow(1.0 + monthlyRate, monthsRemaining) - 1.0;
+                    requiredMonthlySip = denom > 0
+                        ? decimal.Round(remainingGap * (decimal)(monthlyRate / denom), 2, MidpointRounding.AwayFromZero)
+                        : decimal.Round(remainingGap / monthsRemaining, 2, MidpointRounding.AwayFromZero);
+                }
+                else
+                {
+                    requiredMonthlySip = decimal.Round(remainingGap / monthsRemaining, 2, MidpointRounding.AwayFromZero);
+                }
+            }
 
             var status = goal.IsClosed
                 ? GoalStatus.Closed
                 : currentValuation <= 0m
                     ? GoalStatus.NotStarted
-                    : currentValuation >= goal.TargetAmount
+                    : currentValuation >= inflationAdjustedTarget
                         ? GoalStatus.Funded
                         : GoalStatus.InProgress;
 
@@ -562,6 +590,10 @@ namespace FinPulse.Application.Services.Calculations
                 Category = goal.Category,
                 CategoryName = goal.Category,
                 TargetAmount = decimal.Round(goal.TargetAmount, 2, MidpointRounding.AwayFromZero),
+                ExpectedInflationPercent = goal.ExpectedInflationPercent,
+                InflationAdjustedTargetAmount = inflationAdjustedTarget,
+                MonthsRemaining = monthsRemaining,
+                RequiredMonthlySip = requiredMonthlySip,
                 TargetDate = goal.TargetDate,
                 CurrentlyInvested = decimal.Round(currentlyInvested, 2, MidpointRounding.AwayFromZero),
                 CurrentValuation = decimal.Round(currentValuation, 2, MidpointRounding.AwayFromZero),

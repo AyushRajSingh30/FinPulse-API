@@ -160,6 +160,8 @@ namespace FinPulse.Application.Services
                 MaturityDate = dto.MaturityDate ?? (hasTenure ? invDate.AddMonths(dto.TenureMonths ?? 0).AddDays(dto.TenureDays ?? 0) : null),
                 CurrentValue = decimal.Round(dto.CurrentValue ?? dto.PrincipalAmount, 2, MidpointRounding.AwayFromZero),
                 IsVerifiedBalance = dto.IsVerifiedBalance,
+                AutoRecordMonthly = dto.AutoRecordMonthly,
+                ExternalSymbol = string.IsNullOrWhiteSpace(dto.ExternalSymbol) ? null : dto.ExternalSymbol.Trim(),
                 Status = InvestmentStatus.Active,
                 Notes = dto.Notes,
                 CreatedBy = userId,
@@ -196,6 +198,8 @@ namespace FinPulse.Application.Services
             inv.MaturityDate = dto.MaturityDate;
             inv.CurrentValue = decimal.Round(dto.CurrentValue, 2, MidpointRounding.AwayFromZero);
             inv.IsVerifiedBalance = dto.IsVerifiedBalance;
+            inv.AutoRecordMonthly = dto.AutoRecordMonthly;
+            inv.ExternalSymbol = string.IsNullOrWhiteSpace(dto.ExternalSymbol) ? null : dto.ExternalSymbol.Trim();
             inv.Status = dto.Status;
             inv.Notes = dto.Notes;
             inv.ModifiedBy = userId;
@@ -225,6 +229,7 @@ namespace FinPulse.Application.Services
                 GoalName = dto.GoalName.Trim(),
                 Category = dto.Category.Trim(),
                 TargetAmount = decimal.Round(dto.TargetAmount, 2, MidpointRounding.AwayFromZero),
+                ExpectedInflationPercent = dto.ExpectedInflationPercent,
                 TargetDate = dto.TargetDate,
                 Notes = dto.Notes,
                 CreatedBy = userId,
@@ -246,6 +251,7 @@ namespace FinPulse.Application.Services
             goal.GoalName = dto.GoalName.Trim();
             goal.Category = dto.Category.Trim();
             goal.TargetAmount = decimal.Round(dto.TargetAmount, 2, MidpointRounding.AwayFromZero);
+            goal.ExpectedInflationPercent = dto.ExpectedInflationPercent;
             goal.TargetDate = dto.TargetDate;
             goal.Notes = dto.Notes;
             goal.ModifiedBy = userId;

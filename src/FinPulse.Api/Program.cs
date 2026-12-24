@@ -1,4 +1,5 @@
 using FinPulse.Api.Middlewares;
+using FinPulse.Api.Services;
 using FinPulse.Api.Startup;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,7 +13,9 @@ builder.Services.AddAzureBlobConfiguration(builder.Configuration);
 builder.Services.AddMongoDbConfiguration(builder.Configuration);
 builder.Services.AddRepositoryInjection();
 builder.Services.AddServiceInjection();
-builder.Services.AddHttpClient(); // Required by GoogleTokenValidator (userinfo endpoint)
+builder.Services.AddHttpClient(); // Required by GoogleTokenValidator (userinfo endpoint) & AMFI NAV sync
+builder.Services.AddMemoryCache();
+builder.Services.AddHangfireConfiguration(builder.Configuration);
 builder.Services.AddHealthCheckerServices(builder.Configuration);
 builder.Services.AddRateLimitingConfiguration(builder.Configuration);
 builder.Services.AddMvcConfiguration();
@@ -33,6 +36,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHealthChecksConfiguration();
+app.UseHangfireJobs();
 
 app.Run();
 

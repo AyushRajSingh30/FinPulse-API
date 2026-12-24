@@ -158,6 +158,67 @@ namespace FinPulse.Application.Tests.Services
         }
 
         [Fact]
+        public void GoalCalculationService_ComputesInflationAdjustedTargetAndRequiredMonthlySip()
+        {
+            var svc = new GoalCalculationService();
+            var goal = new FinancialGoal
+            {
+                Id = "goal-1",
+                GoalName = "House Downpayment",
+                TargetAmount = 100000m,
+                ExpectedInflationPercent = 6m,
+                TargetDate = DateTime.UtcNow.AddMonths(24)
+            };
+
+            var res = svc.CalculateGoalProgress(goal, Array.Empty<InvestmentResponseDto>());
+
+            Assert.True(res.InflationAdjustedTargetAmount > 100000m);
+            Assert.Equal(24, res.MonthsRemaining);
+            Assert.True(res.RequiredMonthlySip > 0m);
+            Assert.Equal(decimal.Round(res.RemainingGap / 24m, 2, MidpointRounding.AwayFromZero), res.RequiredMonthlySip);
+        }
+
+        [Fact]
+        public void AutoSipPlanner_GeneratesIdempotentDueInstallments_AndClampsMonthEnd()
+        {
+            var inv = new Investment
+            {
+                Id = "rd-auto-1",
+                UserId = "u1",
+                AssetType = AssetType.RecurringDeposit,
+                Status = InvestmentStatus.Active,
+                AutoRecordMonthly = true,
+                MonthlyContribution = 2000m,
+                TenureMonths = 24,
+                InvestmentDate = new DateTime(2026, 1, 31, 0, 0, 0, DateTimeKind.Utc)
+            };
+
+            var feb28 = new DateTime(2026, 2, 28, 0, 0, 0, DateTimeKind.Utc);
+            var firstRun = AutoSipPlanner.BuildDueInstallments(new[] { inv }, Array.Empty<InvestmentTransaction>(), feb28);
+            Assert.Single(firstRun);
+            Assert.Equal("rd-auto-1:2026-02", firstRun[0].IdempotencyKey);
+            Assert.Equal(2000m, firstRun[0].Amount);
+
+            var secondRun = AutoSipPlanner.BuildDueInstallments(new[] { inv }, firstRun, feb28);
+            Assert.Empty(secondRun);
+        }
+
+        [Fact]
+        public void AmfiNavParser_ParsesValidSchemesAndSkipsInvalidLines()
+        {
+            var feed = """
+                Scheme Code;ISIN Div Payout/ISIN Growth;ISIN Div Reinvestment;Scheme Name;Net Asset Value;Date
+                119551;INF209K01UN8;-;Aditya Birla Sun Life Frontline Equity Fund - Direct;512.45;23-Dec-2026
+                120503;INF846K01EW2;-;Axis ELSS Tax Saver Fund - Direct;N.A.;23-Dec-2026
+                """;
+
+            var map = AmfiNavParser.ParseNavFeed(feed);
+
+            Assert.Single(map);
+            Assert.Equal(512.45m, map["119551"]);
+        }
+
+        [Fact]
         public void GoalCalculationService_ComputesFundedPercentageAndStatus()
         {
             var svc = new GoalCalculationService();
