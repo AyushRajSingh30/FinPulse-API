@@ -37,6 +37,7 @@ namespace FinPulse.Domain.Entities
         public decimal CurrentValue { get; set; }
 
         public bool IsVerifiedBalance { get; set; } = true;
+        public bool AutoRecordMonthly { get; set; }
         public InvestmentStatus Status { get; set; } = InvestmentStatus.Active;
         public string ExternalProvider { get; set; } = "Manual";
         public string? ExternalSymbol { get; set; }

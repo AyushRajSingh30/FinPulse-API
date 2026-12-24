@@ -79,6 +79,9 @@ namespace FinPulse.Infrastructure.Repositories
                 Collection.Indexes.CreateOne(new CreateIndexModel<InvestmentTransaction>(
                     keys.Combine(keys.Ascending(t => t.UserId), keys.Ascending(t => t.InvestmentId), keys.Descending(t => t.TransactionDate)),
                     new CreateIndexOptions { Name = "idx_invtx_user_inv_date" }));
+                Collection.Indexes.CreateOne(new CreateIndexModel<InvestmentTransaction>(
+                    keys.Combine(keys.Ascending(t => t.InvestmentId), keys.Ascending(t => t.IdempotencyKey)),
+                    new CreateIndexOptions { Name = "idx_invtx_idempotency", Unique = true, Sparse = true }));
             }
             catch { }
         }

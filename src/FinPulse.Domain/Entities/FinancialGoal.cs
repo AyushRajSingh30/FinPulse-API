@@ -19,6 +19,9 @@ namespace FinPulse.Domain.Entities
         [BsonRepresentation(BsonType.Decimal128)]
         public decimal TargetAmount { get; set; }
 
+        [BsonRepresentation(BsonType.Decimal128)]
+        public decimal? ExpectedInflationPercent { get; set; }
+
         public DateTime TargetDate { get; set; } = DateTime.UtcNow.AddYears(1);
         public bool IsClosed { get; set; }
         public DateTime? ClosedOn { get; set; }

@@ -25,6 +25,7 @@ namespace FinPulse.Domain.Entities
         [BsonRepresentation(BsonType.Decimal128)]
         public decimal? Units { get; set; }
 
+        public string? IdempotencyKey { get; set; }
         public string? Notes { get; set; }
     }
 }

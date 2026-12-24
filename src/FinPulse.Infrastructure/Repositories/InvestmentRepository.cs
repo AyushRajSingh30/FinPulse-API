@@ -60,5 +60,22 @@ namespace FinPulse.Infrastructure.Repositories
             var result = await Collection.DeleteOneAsync(filter, cancellationToken);
             return result.DeletedCount > 0;
         }
+
+        public async Task<List<Investment>> GetActiveInvestmentsForAutomationAsync(CancellationToken cancellationToken = default)
+        {
+            var builder = Builders<Investment>.Filter;
+            var filter = builder.And(
+                builder.Eq(i => i.Status, Domain.Enums.InvestmentStatus.Active),
+                builder.Or(
+                    builder.Eq(i => i.AutoRecordMonthly, true),
+                    builder.And(
+                        builder.Eq(i => i.AssetType, Domain.Enums.AssetType.MutualFund),
+                        builder.Ne(i => i.ExternalSymbol, null),
+                        builder.Ne(i => i.ExternalSymbol, string.Empty)
+                    )
+                )
+            );
+            return await Collection.Find(filter).ToListAsync(cancellationToken);
+        }
     }
 }
