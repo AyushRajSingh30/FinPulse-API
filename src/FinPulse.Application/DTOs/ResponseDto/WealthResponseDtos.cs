@@ -92,6 +92,7 @@ namespace FinPulse.Application.DTOs.ResponseDto
         public decimal? MonthlyContribution { get; set; }
         public decimal? InterestRate { get; set; }
         public int? TenureMonths { get; set; }
+        public int? TenureDays { get; set; }
         public DateTime? MaturityDate { get; set; }
         public decimal CurrentValue { get; set; }
         public decimal ProjectedMaturityValue { get; set; }

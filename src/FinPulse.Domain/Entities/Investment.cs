@@ -30,6 +30,7 @@ namespace FinPulse.Domain.Entities
         public decimal? InterestRate { get; set; }
 
         public int? TenureMonths { get; set; }
+        public int? TenureDays { get; set; }
         public DateTime? MaturityDate { get; set; }
 
         [BsonRepresentation(BsonType.Decimal128)]

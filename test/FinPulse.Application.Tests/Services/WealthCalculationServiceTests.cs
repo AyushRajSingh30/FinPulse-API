@@ -38,6 +38,126 @@ namespace FinPulse.Application.Tests.Services
         }
 
         [Fact]
+        public void EnrichInvestment_RecurringDeposit_TracksElapsedInstallmentsSeparatelyFromProjectedMaturity()
+        {
+            var svc = new InvestmentCalculationService();
+            var rdStartedToday = new Investment
+            {
+                Id = "rd-1",
+                InvestmentName = "5Y RD",
+                AssetType = AssetType.RecurringDeposit,
+                InvestmentDate = DateTime.UtcNow.Date,
+                PrincipalAmount = 0m,
+                MonthlyContribution = 1000m,
+                InterestRate = 7m,
+                TenureMonths = 60,
+                CurrentValue = 0m
+            };
+
+            var result = svc.EnrichInvestment(rdStartedToday);
+
+            Assert.Equal(1000m, result.TotalInvested);
+            Assert.True(result.CurrentValue >= 1000m && result.CurrentValue < 1100m);
+            Assert.True(result.ProjectedMaturityValue > 60000m);
+            Assert.Equal(result.ProjectedMaturityValue - 60000m, result.ExpectedGain);
+        }
+
+        [Fact]
+        public void EnrichInvestment_RecurringDeposit_AtFullTenure_CapsInvestedAtTotalPlanned()
+        {
+            var svc = new InvestmentCalculationService();
+            var maturedRd = new Investment
+            {
+                Id = "rd-2",
+                InvestmentName = "Matured 5Y RD",
+                AssetType = AssetType.RecurringDeposit,
+                InvestmentDate = DateTime.UtcNow.Date.AddMonths(-70),
+                PrincipalAmount = 0m,
+                MonthlyContribution = 1000m,
+                InterestRate = 7m,
+                TenureMonths = 60,
+                CurrentValue = 0m
+            };
+
+            var result = svc.EnrichInvestment(maturedRd);
+
+            Assert.Equal(60000m, result.TotalInvested);
+            Assert.Equal(result.ProjectedMaturityValue, result.CurrentValue);
+        }
+
+        [Fact]
+        public void EnrichInvestment_RecurringDeposit_HybridLedgerMode_IncludesTopUpsAndCompoundsFromDepositDate()
+        {
+            var svc = new InvestmentCalculationService();
+            var startDate = DateTime.UtcNow.AddMonths(-6);
+            var rd = new Investment
+            {
+                Id = "rd-hybrid-1",
+                InvestmentName = "Flexi TopUp RD",
+                AssetType = AssetType.RecurringDeposit,
+                InvestmentDate = startDate,
+                PrincipalAmount = 0m,
+                MonthlyContribution = 1000m,
+                InterestRate = 7m,
+                TenureMonths = 60,
+                CurrentValue = 0m
+            };
+
+            var txs = new List<InvestmentTransaction>
+            {
+                new() { InvestmentId = rd.Id, TransactionType = InvestmentTransactionType.SIP, Amount = 1000m, TransactionDate = startDate },
+                new() { InvestmentId = rd.Id, TransactionType = InvestmentTransactionType.SIP, Amount = 1000m, TransactionDate = startDate.AddMonths(1) },
+                new() { InvestmentId = rd.Id, TransactionType = InvestmentTransactionType.Buy, Amount = 5000m, TransactionDate = startDate.AddMonths(2) }
+            };
+
+            var result = svc.EnrichInvestment(rd, transactions: txs);
+
+            Assert.Equal(7000m, result.TotalInvested);
+            Assert.True(result.CurrentValue > 7000m);
+            Assert.Equal("RD Hybrid Ledger (Per-Deposit Quarterly Compounding)", result.CalculationMethod);
+            Assert.True(result.ProjectedMaturityValue > result.CurrentValue);
+        }
+
+        [Fact]
+        public void EnrichInvestment_FixedDeposit_SupportsMixedMonthsAndPureDaysTenure()
+        {
+            var svc = new InvestmentCalculationService();
+            var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+            var fd36m1d = new Investment
+            {
+                Id = "fd-36m1d",
+                InvestmentName = "36M 1D Special FD",
+                AssetType = AssetType.FixedDeposit,
+                InvestmentDate = start,
+                PrincipalAmount = 100000m,
+                InterestRate = 7.2m,
+                TenureMonths = 36,
+                TenureDays = 1
+            };
+
+            var fd666d = new Investment
+            {
+                Id = "fd-666d",
+                InvestmentName = "666D Special FD",
+                AssetType = AssetType.FixedDeposit,
+                InvestmentDate = start,
+                PrincipalAmount = 100000m,
+                InterestRate = 7.2m,
+                TenureMonths = 0,
+                TenureDays = 666
+            };
+
+            var res36m1d = svc.EnrichInvestment(fd36m1d);
+            var res666d = svc.EnrichInvestment(fd666d);
+
+            Assert.Equal(start.AddMonths(36).AddDays(1), res36m1d.MaturityDate);
+            Assert.True(res36m1d.ProjectedMaturityValue > 100000m);
+            Assert.Equal(start.AddDays(666), res666d.MaturityDate);
+            Assert.True(res666d.ProjectedMaturityValue > 100000m);
+        }
+
+        [Fact]
         public void GoalCalculationService_ComputesFundedPercentageAndStatus()
         {
             var svc = new GoalCalculationService();

@@ -86,6 +86,7 @@ namespace FinPulse.Application.DTOs.RequestDto
         public decimal? MonthlyContribution { get; set; }
         public decimal? InterestRate { get; set; }
         public int? TenureMonths { get; set; }
+        public int? TenureDays { get; set; }
         public DateTime? MaturityDate { get; set; }
         public decimal? CurrentValue { get; set; }
         public bool IsVerifiedBalance { get; set; } = true;
@@ -103,6 +104,7 @@ namespace FinPulse.Application.DTOs.RequestDto
         public string? LinkedGoalId { get; set; }
         public decimal? InterestRate { get; set; }
         public int? TenureMonths { get; set; }
+        public int? TenureDays { get; set; }
         public DateTime? MaturityDate { get; set; }
         public decimal CurrentValue { get; set; }
         public bool IsVerifiedBalance { get; set; } = true;

@@ -141,6 +141,8 @@ namespace FinPulse.Application.Services
             var existing = await _investmentRepository.GetInvestmentsByUserIdAsync(loggingProperties, userId, cancellationToken);
             var code = $"INV-{(existing.Count + 1):D3}";
 
+            var invDate = dto.InvestmentDate ?? DateTime.UtcNow;
+            var hasTenure = (dto.TenureMonths ?? 0) > 0 || (dto.TenureDays ?? 0) > 0;
             var inv = new Investment
             {
                 UserId = userId,
@@ -149,12 +151,13 @@ namespace FinPulse.Application.Services
                 Institution = dto.Institution.Trim(),
                 AssetType = dto.AssetType,
                 LinkedGoalId = string.IsNullOrWhiteSpace(dto.LinkedGoalId) ? null : dto.LinkedGoalId.Trim(),
-                InvestmentDate = dto.InvestmentDate ?? DateTime.UtcNow,
+                InvestmentDate = invDate,
                 PrincipalAmount = decimal.Round(dto.PrincipalAmount, 2, MidpointRounding.AwayFromZero),
                 MonthlyContribution = dto.MonthlyContribution,
                 InterestRate = dto.InterestRate,
                 TenureMonths = dto.TenureMonths,
-                MaturityDate = dto.MaturityDate ?? (dto.TenureMonths.HasValue ? (dto.InvestmentDate ?? DateTime.UtcNow).AddMonths(dto.TenureMonths.Value) : null),
+                TenureDays = dto.TenureDays,
+                MaturityDate = dto.MaturityDate ?? (hasTenure ? invDate.AddMonths(dto.TenureMonths ?? 0).AddDays(dto.TenureDays ?? 0) : null),
                 CurrentValue = decimal.Round(dto.CurrentValue ?? dto.PrincipalAmount, 2, MidpointRounding.AwayFromZero),
                 IsVerifiedBalance = dto.IsVerifiedBalance,
                 Status = InvestmentStatus.Active,
@@ -189,6 +192,7 @@ namespace FinPulse.Application.Services
             inv.LinkedGoalId = normalizedGoalId;
             inv.InterestRate = dto.InterestRate;
             inv.TenureMonths = dto.TenureMonths;
+            inv.TenureDays = dto.TenureDays;
             inv.MaturityDate = dto.MaturityDate;
             inv.CurrentValue = decimal.Round(dto.CurrentValue, 2, MidpointRounding.AwayFromZero);
             inv.IsVerifiedBalance = dto.IsVerifiedBalance;
@@ -414,14 +418,17 @@ namespace FinPulse.Application.Services
                 ModifiedOn = DateTime.UtcNow
             }, cancellationToken);
 
-            if (dto.TransactionType is InvestmentTransactionType.Buy or InvestmentTransactionType.SIP)
+            if (inv.AssetType != AssetType.RecurringDeposit)
             {
-                inv.PrincipalAmount += tx.Amount;
-                inv.CurrentValue += tx.Amount;
-            }
-            else if (dto.TransactionType == InvestmentTransactionType.Redemption)
-            {
-                inv.CurrentValue = Math.Max(0m, inv.CurrentValue - tx.Amount);
+                if (dto.TransactionType is InvestmentTransactionType.Buy or InvestmentTransactionType.SIP)
+                {
+                    inv.PrincipalAmount += tx.Amount;
+                    inv.CurrentValue += tx.Amount;
+                }
+                else if (dto.TransactionType == InvestmentTransactionType.Redemption)
+                {
+                    inv.CurrentValue = Math.Max(0m, inv.CurrentValue - tx.Amount);
+                }
             }
             inv.ModifiedBy = userId;
             inv.ModifiedOn = DateTime.UtcNow;
